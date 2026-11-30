@@ -40,8 +40,15 @@ var Identities = map[string]Identity{
 	"voting":  {"poll-ballots@example.com", "parity-token-voting", "", "Poll Ballots API"},
 }
 
+// Tokens overrides identity tokens, for targets whose tokens have their own
+// format (Tsuzuri's personal access tokens).
+var Tokens = map[string]string{}
+
 // Token returns the bearer token for an identity name ("" for anon).
 func Token(as string) string {
+	if t, ok := Tokens[as]; ok {
+		return t
+	}
 	switch as {
 	case "anon":
 		return ""

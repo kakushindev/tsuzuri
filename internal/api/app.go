@@ -1,0 +1,265 @@
+package api
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+	"sync"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"tsuzuri/internal/access"
+	"tsuzuri/internal/auth"
+	"tsuzuri/internal/items"
+	"tsuzuri/internal/query"
+	"tsuzuri/internal/schema"
+)
+
+// App is the v2 REST API (PRD API-1, API-5, API-8).
+type App struct {
+	DB      *pgxpool.Pool
+	Auth    *auth.Service
+	Items   *items.Service
+	Origin  string // public origin for CSRF checks and OIDC callbacks, e.g. https://cms.example.com
+	Project string // shown by /server/info
+	Version string
+	Secure  bool   // Secure cookies (false only for plain-http local development)
+	Key     []byte // signs cursors
+
+	server *Server
+
+	mu      sync.Mutex
+	engine  *query.Engine
+	version int64
+}
+
+// Cookie names.
+const (
+	SessionCookie = "tsuzuri_session"
+	RefreshCookie = "tsuzuri_refresh"
+)
+
+// Handler builds the API handler, mounted under BasePath.
+func (a *App) Handler() http.Handler {
+	a.server = New("Tsuzuri", a.Version)
+	a.routes()
+	return a.server.Handler()
+}
+
+// Engine returns the query engine for the current schema, reloading it
+// after schema changes (tsuzuri_migrations grows on every apply).
+func (a *App) Engine(ctx context.Context) (*query.Engine, error) {
+	var v int64
+	if err := a.DB.QueryRow(ctx, `SELECT coalesce(max(id), 0) FROM public.tsuzuri_migrations`).Scan(&v); err != nil {
+		return nil, err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.engine != nil && v == a.version {
+		return a.engine, nil
+	}
+	s, _, err := schema.Read(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	a.engine = &query.Engine{Model: query.NewModel(schema.WithSystem(s)), Limits: query.DefaultLimits}
+	a.version = v
+	return a.engine, nil
+}
+
+// cachedEngine is for the items service, which runs after Engine() was
+// called for the request.
+func (a *App) cachedEngine() *query.Engine {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.engine
+}
+
+// ---------------------------------------------------------------- callers
+
+type callerKey struct{}
+
+// Caller is the resolved request identity.
+type Caller struct {
+	Principal *auth.Principal // nil: public
+	Perms     query.Permissions
+	Writer    items.Writer
+	Set       *access.Set
+	IP        netip.Addr
+}
+
+func (c *Caller) User() string {
+	if c.Principal == nil {
+		return ""
+	}
+	return c.Principal.User
+}
+
+// caller resolves credentials once per request: a bearer token or the
+// session cookie. Bad credentials are 401, never anonymous access.
+func (a *App) caller(r *http.Request) (*Caller, error) {
+	if c, ok := r.Context().Value(callerKey{}).(*Caller); ok {
+		return c, nil
+	}
+	ctx := r.Context()
+	ip := clientIP(r)
+	bearer := ""
+	if h := r.Header.Get("Authorization"); h != "" {
+		scheme, tok, ok := strings.Cut(h, " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") || tok == "" {
+			return nil, &Error{Status: 401, Code: "invalid_token", Message: "Authorization must be a Bearer token."}
+		}
+		bearer = tok
+	} else if q := r.URL.Query().Get("access_token"); q != "" {
+		bearer = q // Directus-compatible (TOK-6); prefer the header
+	}
+	session := ""
+	if ck, err := r.Cookie(SessionCookie); err == nil {
+		session = ck.Value
+	}
+	p, err := a.Auth.Authenticate(ctx, bearer, session, auth.Client{IP: ip, UserAgent: r.UserAgent()})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	c := &Caller{Principal: p, IP: ip}
+	var acc *access.Accountability
+	if p == nil {
+		acc, err = access.Public(ctx, a.DB, ip)
+	} else {
+		if !p.Allows("api") {
+			return nil, &Error{Status: 403, Code: "forbidden", Message: "This token isn't allowed to use the REST API."}
+		}
+		acc, err = access.ForUser(ctx, a.DB, p.User, ip)
+	}
+	if errors.Is(err, access.ErrInactive) {
+		return nil, &Error{Status: 401, Code: "invalid_token", Message: "Invalid or revoked credentials."}
+	}
+	if err != nil {
+		return nil, err
+	}
+	set, err := access.Load(ctx, a.DB, acc)
+	if err != nil {
+		return nil, err
+	}
+	c.Set, c.Perms, c.Writer = set, set, set
+	if p != nil && p.Via == "personal_token" && (p.ReadOnly || p.Collections != nil) {
+		r := &access.Restricted{Set: set, ReadOnly: p.ReadOnly, Collections: p.Collections}
+		c.Perms, c.Writer = r, r
+	}
+	return c, nil
+}
+
+// withCaller resolves the caller and enforces CSRF for cookie-authenticated
+// writes: the browser's Origin must be ours.
+func (a *App) withCaller(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := a.caller(r)
+		if err != nil {
+			writeError(w, r, toError(err))
+			return
+		}
+		if c.Principal != nil && c.Principal.Via == "session" && !safeMethod(r.Method) && !a.sameOrigin(r) {
+			writeError(w, r, &Error{Status: 403, Code: "csrf", Message: "Cross-site request refused."})
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), callerKey{}, c)))
+	})
+}
+
+func safeMethod(m string) bool {
+	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
+}
+
+func (a *App) sameOrigin(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		// Browsers send Origin on cross-site writes; Sec-Fetch-Site is a
+		// second signal for clients that omit it.
+		return r.Header.Get("Sec-Fetch-Site") == "same-origin"
+	}
+	if a.Origin != "" {
+		return origin == a.Origin
+	}
+	return origin == "http://"+r.Host || origin == "https://"+r.Host
+}
+
+func clientIP(r *http.Request) netip.Addr {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	ip, _ := netip.ParseAddr(host)
+	return ip.Unmap()
+}
+
+// ---------------------------------------------------------------- errors
+
+func mapError(err error) error {
+	var ae *auth.Error
+	var qe *query.Error
+	var ie *items.Error
+	var we *access.WriteError
+	switch {
+	case errors.As(err, &ae):
+		return &Error{Status: ae.Status, Code: ae.Code, Message: ae.Msg}
+	case errors.As(err, &qe):
+		return &Error{Status: qe.Status, Code: qe.Code, Message: qe.Msg}
+	case errors.As(err, &ie):
+		e := &Error{Status: ie.Status, Code: ie.Code, Message: ie.Msg}
+		if ie.Field != "" {
+			e.Details = map[string]any{"field": ie.Field}
+		}
+		return e
+	case errors.As(err, &we):
+		e := &Error{Status: we.Status, Code: we.Code, Message: we.Msg}
+		if we.Field != "" {
+			e.Details = map[string]any{"field": we.Field}
+		}
+		return e
+	}
+	return err
+}
+
+func toError(err error) *Error {
+	var e *Error
+	if errors.As(mapError(err), &e) {
+		return e
+	}
+	return handleError(context.Background(), err).(*Error)
+}
+
+// ---------------------------------------------------------------- cursors
+
+// signCursor makes an opaque, tamper-proof cursor bound to the collection,
+// the query shape and the caller.
+func (a *App) signCursor(values []any, binding string) string {
+	raw, _ := json.Marshal(values)
+	mac := hmac.New(sha256.New, a.Key)
+	mac.Write([]byte(binding))
+	mac.Write(raw)
+	return base64.RawURLEncoding.EncodeToString(append(mac.Sum(nil), raw...))
+}
+
+func (a *App) openCursor(token, binding string) ([]any, bool) {
+	b, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil || len(b) < sha256.Size {
+		return nil, false
+	}
+	mac := hmac.New(sha256.New, a.Key)
+	mac.Write([]byte(binding))
+	mac.Write(b[sha256.Size:])
+	if !hmac.Equal(mac.Sum(nil), b[:sha256.Size]) {
+		return nil, false
+	}
+	var values []any
+	if json.Unmarshal(b[sha256.Size:], &values) != nil {
+		return nil, false
+	}
+	return values, true
+}

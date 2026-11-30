@@ -13,8 +13,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # shellcheck disable=SC2086
 docker exec "$C" pg_dump -U directus -d directus --data-only --column-inserts --rows-per-insert=200 --no-owner --no-privileges $tables > "$tmp/rows.sql"
-docker exec "$C" psql -U directus -d directus -At -F, -c "SELECT id, email FROM directus_users ORDER BY email" > "$tmp/users.csv"
-docker exec "$C" psql -U directus -d directus -At -F, -c "SELECT id, coalesce(folder::text, '') FROM directus_files ORDER BY id" > "$tmp/files.csv"
+docker exec "$C" psql -U directus -d directus -At -F, -c "SELECT id, email, coalesce(first_name, ''), coalesce(last_name, '') FROM directus_users ORDER BY id" > "$tmp/users.csv"
+docker exec "$C" psql -U directus -d directus -At -F, -c "SELECT id, coalesce(folder::text, ''), coalesce(type, ''), filename_download FROM directus_files ORDER BY id" > "$tmp/files.csv"
 python3 -I - "$tmp" <<'PY'
 import json, sys
 tmp = sys.argv[1]
@@ -30,11 +30,12 @@ q = lambda s: "'" + s.replace("'", "''") + "'"
 out = ["-- Seeded rows of the parity reference dataset, exported from Directus 11.16.1",
        "-- by export-data.sh (synthetic data only). Load after applying schema.snapshot.json.",
        "BEGIN;",
-       "INSERT INTO public.tsuzuri_users (id) VALUES " + ", ".join("(%s)" % q(u) for u, _ in users) + ";",
+       "INSERT INTO public.tsuzuri_users (id, email, first_name, last_name, status) VALUES " + ", ".join(
+           "(%s, %s, %s, %s, 'active')" % (q(u), q(e), q(fn), q(ln)) for u, e, fn, ln in users) + ";",
        "INSERT INTO public.tsuzuri_folders (id, name, parent) VALUES " + ", ".join(
            "(%s, %s, %s)" % (q(f["id"]), q(f["name"]), q(f["parent"]) if f["parent"] else "NULL") for f in folders) + ";",
-       "INSERT INTO public.tsuzuri_files (id, folder) VALUES " + ", ".join(
-           "(%s, %s)" % (q(i), q(fo) if fo else "NULL") for i, fo in files) + ";"]
+       "INSERT INTO public.tsuzuri_files (id, folder, type, filename_download) VALUES " + ", ".join(
+           "(%s, %s, %s, %s)" % (q(i), q(fo) if fo else "NULL", q(t) if t else "NULL", q(fd)) for i, fo, t, fd in files) + ";"]
 for line in open(tmp + "/rows.sql"):
     line = line.rstrip("\n")
     if not line or line.startswith(("--", "SET ", "\\", "SELECT pg_catalog.set_config")):
@@ -42,6 +43,6 @@ for line in open(tmp + "/rows.sql"):
     out.append(line)
 out.append("COMMIT;")
 open("fixture/data.sql", "w").write("\n".join(out) + "\n")
-json.dump({email: uid for uid, email in users}, open("fixture/users.json", "w"), indent=2)
+json.dump({email: uid for uid, email, _, _ in users}, open("fixture/users.json", "w"), indent=2)
 print("wrote fixture/data.sql (%d users, %d files)" % (len(users), len(files)))
 PY

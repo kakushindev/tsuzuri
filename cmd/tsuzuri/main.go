@@ -18,7 +18,7 @@ import (
 	"tsuzuri/internal/schema"
 )
 
-const usage = "usage: tsuzuri api|worker|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema configure TABLE...|schema inspect SCHEMA TABLE|schema remove NAME|schema sync-grants|account bootstrap EMAIL|auth bootstrap EMAIL|auth set-password EMAIL|auth unlock EMAIL|auth enable-local|policy apply FILE|policy remove ROLE COLLECTION|policy list"
+const usage = "usage: tsuzuri api|api-v1|worker|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema configure TABLE...|schema inspect SCHEMA TABLE|schema remove NAME|schema sync-grants|account bootstrap EMAIL|auth bootstrap EMAIL|auth set-password EMAIL|auth unlock EMAIL|auth enable-local|policy apply FILE|policy remove ROLE COLLECTION|policy list"
 
 // Offline operator commands; they use the operator DATABASE_URL, never an HTTP route.
 var operatorCommands = map[string]func(context.Context, *pgxpool.Pool, []string) error{
@@ -64,7 +64,7 @@ func main() {
 		}
 		return
 	}
-	if len(os.Args) != 2 || (os.Args[1] != "api" && os.Args[1] != "worker") {
+	if len(os.Args) != 2 || (os.Args[1] != "api" && os.Args[1] != "api-v1" && os.Args[1] != "worker") {
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}

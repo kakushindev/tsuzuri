@@ -36,7 +36,7 @@ type Result struct {
 // collection returns c when the caller may read it.
 func (e *Engine) collection(name string, perms Permissions) (*Collection, error) {
 	c := e.Model.Collections[name]
-	if c == nil || strings.HasPrefix(name, "tsuzuri_") {
+	if c == nil {
 		return nil, forbidden("collection %q doesn't exist or isn't permitted", name)
 	}
 	if perms != nil && !perms.Admin() {

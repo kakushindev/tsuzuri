@@ -47,3 +47,16 @@ func (r *Restricted) PrepareWrite(collection, action string, payload map[string]
 }
 
 var _ query.Permissions = (*Restricted)(nil)
+
+// Rules applies the token scope to every action: read-only tokens have no
+// create, update, delete or share rules, and out-of-scope collections have
+// none at all. Admin owners get an unconditional rule in scope.
+func (r *Restricted) Rules(collection, action string) ([]Rule, bool) {
+	if !r.inScope(collection) || (r.ReadOnly && action != "read") {
+		return nil, false
+	}
+	if r.Set.Admin() {
+		return []Rule{{Fields: []string{"*"}}}, true
+	}
+	return r.Set.Rules(collection, action)
+}

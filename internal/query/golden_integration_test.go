@@ -63,7 +63,7 @@ func loadReference(t *testing.T) (*pgxpool.Pool, *query.Engine) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return pool, &query.Engine{Model: query.NewModel(live), Limits: query.DefaultLimits}
+	return pool, &query.Engine{Model: query.NewModel(schema.WithSystem(live)), Limits: query.DefaultLimits}
 }
 
 func adminID(t *testing.T) string {

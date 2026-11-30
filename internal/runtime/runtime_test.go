@@ -133,3 +133,15 @@ func TestAPI(t *testing.T) {
 		t.Fatal(w.Code)
 	}
 }
+
+func TestCORSOrigins(t *testing.T) {
+	got, err := corsOrigins(" https://app.example.com, http://localhost:5173 ,")
+	if err != nil || len(got) != 2 || !got["https://app.example.com"] || !got["http://localhost:5173"] {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	for _, bad := range []string{"*", "https://app.example.com/", "app.example.com", "ftp://x"} {
+		if _, err := corsOrigins(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

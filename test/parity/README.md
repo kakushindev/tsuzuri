@@ -34,8 +34,12 @@ Write cases change state, so reset the target before each run.
 
 ```sh
 go run ./test/parity/compare -target directus                     # harness self-check: 211/211 match
-go run ./test/parity/compare -target tsuzuri -url http://127.0.0.1:8080 -matrix test/parity/MATRIX.md
+go run ./test/parity/compare -target tsuzuri -url http://127.0.0.1:8080 -tokens tokens.json -matrix test/parity/MATRIX.md
 ```
+
+Tsuzuri personal access tokens have their own format, so for a manually started Tsuzuri pass `-tokens`, a JSON object mapping identity names (`admin`, `shop`, `newsroom`, `gallery`, `voting`) to tokens created for the fixture users. The automated runs do this themselves: `TestParity` in `internal/api` (in-process, `-tags integration`) and `test/e2e` (the built binary as the runtime role, `-tags e2e`) both load the fixture, mint tokens and fail on any mismatch. Current result: 211 requests, 206 match, 5 documented differences, 0 mismatches.
+
+The goldens sort text with Directus's PostgreSQL collation (glibc `en_US.UTF-8`, which ignores punctuation at the first level: "Totebag" before "T-Shirt"). The test cluster uses ICU `en-US-u-ka-shifted` for the same order.
 
 For Tsuzuri the runner prefixes `/api/v1`, reads `data` from the `{meta, data, error}` envelope, and classifies deliberate differences (for example 404 instead of Directus's 403 for hidden or missing items) as "documented difference" rather than mismatch. Error codes are compared by status only, since Tsuzuri uses its own codes. The command exits non-zero on any mismatch.
 

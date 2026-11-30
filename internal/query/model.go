@@ -33,6 +33,16 @@ type Field struct {
 	Related   string // ManyToOne: target collection. OneToMany: child collection
 	RelatedOn string // OneToMany: child column pointing to this collection
 	SortField string // OneToMany: child sort field, if any
+
+	// Write-side metadata.
+	Required     bool
+	Readonly     bool
+	Validation   map[string]any
+	ValidMessage string
+	Nullable     bool
+	HasDefault   bool
+	AutoKey      bool // auto-increment primary key
+	Unknown      bool // unsupported column type: never written
 }
 
 // Collection is a table-backed collection.
@@ -41,6 +51,7 @@ type Collection struct {
 	PrimaryKey string
 	Fields     map[string]*Field
 	Order      []string // field order for "*": by meta sort, then name
+	Singleton  bool
 }
 
 // Permissions limit what a caller may read. A nil Permissions, or one whose
@@ -81,7 +92,7 @@ func NewModel(s *schema.Snapshot) *Model {
 	sortKey := map[[2]string]int{}
 	for _, c := range s.Collections {
 		if c.Schema != nil {
-			m.Collections[c.Collection] = &Collection{Name: c.Collection, Fields: map[string]*Field{}}
+			m.Collections[c.Collection] = &Collection{Name: c.Collection, Fields: map[string]*Field{}, Singleton: c.Meta != nil && c.Meta.Singleton}
 		}
 	}
 	for _, f := range s.Fields {
@@ -95,9 +106,20 @@ func NewModel(s *schema.Snapshot) *Model {
 			if f.Meta.Sort != nil {
 				sortKey[[2]string{f.Collection, f.Field}] = *f.Meta.Sort
 			}
+			fd.Required, fd.Readonly = f.Meta.Required, f.Meta.Readonly
+			if v, ok := f.Meta.Validation.(map[string]any); ok {
+				fd.Validation = v
+			}
+			if f.Meta.ValidationMessage != nil {
+				fd.ValidMessage = *f.Meta.ValidationMessage
+			}
 		}
+		fd.Unknown = f.Type == "unknown"
 		if f.Schema != nil {
 			fd.DataType = f.Schema.DataType
+			fd.Nullable = f.Schema.IsNullable
+			fd.HasDefault = f.Schema.DefaultValue != nil
+			fd.AutoKey = f.Schema.IsPrimaryKey && f.Schema.HasAutoIncrement
 			if f.Schema.IsPrimaryKey {
 				c.PrimaryKey = f.Field
 			}

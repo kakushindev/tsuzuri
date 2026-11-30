@@ -75,6 +75,9 @@ func Options(name string) fx.Option {
 	var start fx.Option
 	switch name {
 	case "api":
+		start = fx.Invoke(startV2API)
+	case "api-v1":
+		// The v1 API, kept only while its packages are retired.
 		start = fx.Options(fx.Provide(identity.New, content.New, editorial.New, views.New), fx.Invoke(startAPI))
 	case "worker":
 		start = fx.Invoke(startWorker)

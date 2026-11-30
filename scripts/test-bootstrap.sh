@@ -37,7 +37,7 @@ export TSUZURI_RUNTIME_PASSWORD=isolated-test-password
 grant_runtime() { psql "$DATABASE_URL" -Xq -v ON_ERROR_STOP=1 -f deploy/runtime-role.sql; }
 grant_runtime
 runtime_url="postgresql:///postgres?user=tsuzuri_runtime&host=$tmp"
-DATABASE_URL="$runtime_url" "$bin" api >"$tmp/api.log" 2>&1 & api=$!
+DATABASE_URL="$runtime_url" "$bin" api-v1 >"$tmp/api.log" 2>&1 & api=$!
 DATABASE_URL="$runtime_url" "$bin" worker >"$tmp/worker.log" 2>&1 & worker=$!
 for ((i=0;i<100;i++)); do
   kill -0 "$api" "$worker"

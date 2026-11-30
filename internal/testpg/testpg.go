@@ -1,4 +1,4 @@
-//go:build integration
+//go:build integration || e2e
 
 // Package testpg runs a disposable PostgreSQL cluster for integration tests
 // (IMPLEMENTATION.md §3 "Go integration tests"). One cluster per test binary,
@@ -48,7 +48,7 @@ func run(m *testing.M) (int, error) {
 	}
 	defer os.RemoveAll(dir)
 	data := filepath.Join(dir, "data")
-	if out, err := exec.Command(filepath.Join(bin, "initdb"), "-A", "trust", "--no-locale", "-E", "UTF8", "-U", "tsuzuri", "-D", data).CombinedOutput(); err != nil {
+	if out, err := exec.Command(filepath.Join(bin, "initdb"), "-A", "trust", "--locale=C", "--locale-provider=icu", "--icu-locale=en-US-u-ka-shifted", "-E", "UTF8", "-U", "tsuzuri", "-D", data).CombinedOutput(); err != nil {
 		return 0, fmt.Errorf("initdb: %v\n%s", err, out)
 	}
 	socketDir = dir
@@ -99,21 +99,35 @@ func exec_(ctx context.Context, database, sql string) error {
 	return err
 }
 
+// Database creates a fresh migrated database for one test, dropped
+// afterwards, and returns its name.
+func Database(t testing.TB) string {
+	t.Helper()
+	name := fmt.Sprintf("t%d_%d", os.Getpid(), counter.Add(1))
+	if err := exec_(context.Background(), "postgres", "CREATE DATABASE "+name+" TEMPLATE template_tsuzuri"); err != nil {
+		t.Fatalf("create test database: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = exec_(context.Background(), "postgres", "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+	})
+	return name
+}
+
+// SocketDir is the cluster's Unix socket directory.
+func SocketDir() string { return socketDir }
+
+// BinDir is where the PostgreSQL client programs (psql) are.
+func BinDir() (string, error) { return binDir() }
+
 // DB creates a fresh migrated database for one test and drops it afterwards.
 func DB(t testing.TB) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
-	name := fmt.Sprintf("t%d_%d", os.Getpid(), counter.Add(1))
-	if err := exec_(ctx, "postgres", "CREATE DATABASE "+name+" TEMPLATE template_tsuzuri"); err != nil {
-		t.Fatalf("create test database: %v", err)
-	}
+	name := Database(t)
 	pool, err := pgxpool.New(ctx, URL(name))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		pool.Close()
-		_ = exec_(context.Background(), "postgres", "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
-	})
+	t.Cleanup(pool.Close)
 	return pool
 }

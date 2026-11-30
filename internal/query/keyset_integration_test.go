@@ -152,7 +152,9 @@ func TestQueryErrors(t *testing.T) {
 			t.Errorf("%s: got %v, want status %d", c.params, err, c.status)
 		}
 	}
-	if _, err := e.List(ctx, pool, "tsuzuri_users", &query.Query{Limit: 1}, nil); err == nil {
-		t.Error("system tables must not be readable as collections")
+	// Only system collections defined in schema.WithSystem are models;
+	// credential tables never are. (/items/tsuzuri_* is refused by the API.)
+	if _, err := e.List(ctx, pool, "tsuzuri_sessions", &query.Query{Limit: 1}, nil); err == nil {
+		t.Error("credential tables must not be readable as collections")
 	}
 }

@@ -10,7 +10,7 @@ Directus is the product reference: Tsuzuri aims to match its capabilities and AP
 
 ## Status
 
-**In development.** The documents below describe v2, the target. **The code in this repository still implements the v1 slice** (operator-enrolled tables, fixed roles, read API, drafts), which v2 replaces step by step. Nothing in v2 is built yet.
+**In development.** The documents below describe v2, the target, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. Steps 1–8 of [IMPLEMENTATION.md](IMPLEMENTATION.md) are built: the metadata core and DDL engine, adoption, the Directus query engine, roles and policies, authentication (local, OIDC, TOTP, personal access tokens) and the v2 REST surface. `tsuzuri api` now serves v2; the v1 API runs as `tsuzuri api-v1` until its studio is replaced (steps 9–11).
 
 | Document | Contents |
 |---|---|
@@ -29,11 +29,12 @@ Key v2 decisions, summarized from the PRD:
 
 ## Run the current build locally
 
-These instructions run the **v1** code that's in the repository today. With Docker and Compose v2, from this directory:
+With Docker and Compose v2, from this directory:
 
 ```sh
 export TSUZURI_DB_PASSWORD="$(openssl rand -hex 24)"      # save and reuse for this volume
 export TSUZURI_RUNTIME_PASSWORD="$(openssl rand -hex 24)" # separate from the database owner password
+export TSUZURI_SECRET_KEY="$(openssl rand -base64 32)"    # encrypts 2FA and SSO secrets; back it up with the database
 export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 24)"   # optional local observability profile
 docker compose up --build -d
 ```
@@ -42,11 +43,13 @@ Open `http://localhost:8080/`. `/readyz` checks the database, migrations, runtim
 
 The session cookie is `Secure`. Browsers accept it on `http://localhost`; for any other hostname serve the studio over HTTPS and set `PUBLIC_ORIGIN` to the browser-visible origin.
 
-Create the first administrator once (the password is read from standard input):
+Create the first administrator once (the password is read from standard input), then sign in with `POST /api/v1/auth/login`:
 
 ```sh
-printf '%s\n' "$ADMIN_PASSWORD" | docker compose run --rm -T migrate account bootstrap admin@example.com
+printf '%s\n' "$ADMIN_PASSWORD" | docker compose run --rm -T migrate auth bootstrap admin@example.com
 ```
+
+Other settings: `CORS_ORIGINS` (comma-separated exact origins allowed to call the API from a browser; bearer tokens only, since session cookies are refused cross-site), `TSUZURI_PROJECT_NAME`, `HTTP_ADDR`, `STORAGE_DIR`, `STUDIO_DIR`. Sorting follows the database collation: create the database with a glibc `en_US.UTF-8` or ICU `en-US-u-ka-shifted` collation to order text like Directus (the Compose PostgreSQL image already does).
 
 Migrations run once via the `migrate` service (`tsuzuri migrate up`). Check them with `docker compose run --rm migrate migrate status`. To enable local telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318` and run `docker compose --profile observability up -d`; Grafana is on `localhost:3000` with Prometheus and Tempo data sources.
 
@@ -72,9 +75,10 @@ Use Go (version in `go.mod`), Node 24/npm, PostgreSQL server and client binaries
 (cd studio && npm ci && npm run build && npx --no-install playwright install --with-deps chromium)
 go test ./...
 go test -tags integration ./...   # v2 packages against a disposable PostgreSQL (needs initdb/pg_ctl)
-bash scripts/test-bootstrap.sh
+go test -tags e2e ./test/e2e/     # the built binary as the runtime role, incl. the full Directus parity corpus
+bash scripts/test-bootstrap.sh    # v1 (api-v1) smoke suites until v1 is retired
 ```
 
 On macOS, run the PostgreSQL-based commands with `LC_ALL=C` set (Homebrew PostgreSQL refuses to start without a valid locale); `internal/testpg` sets it for integration tests.
 
-`test-bootstrap.sh` starts a disposable PostgreSQL, migrates as owner, serves the API and worker as the restricted runtime role, and runs the enrollment, identity, content and editorial smoke suites plus the studio's Playwright tests. Run it as a non-root user; `TSUZURI_TEST_PORT` overrides the default port 18082. No shared database or cloud storage needed. Python and these scripts are removed once the Go `test/e2e` suite lands (IMPLEMENTATION.md step 8 onward).
+`test-bootstrap.sh` starts a disposable PostgreSQL, migrates as owner, serves the API and worker as the restricted runtime role, and runs the enrollment, identity, content and editorial smoke suites plus the studio's Playwright tests. Run it as a non-root user; `TSUZURI_TEST_PORT` overrides the default port 18082. No shared database or cloud storage needed. It covers the v1 surface (`tsuzuri api-v1`); it and the Python scripts are removed with v1. The v2 surface is covered by `test/e2e` (Go): it builds the binary, migrates, runs `auth bootstrap` and `schema apply` as the owner, applies `deploy/runtime-role.sql`, serves the API as `tsuzuri_runtime`, and checks the studio shell, probes, JSON and cookie sign-in, CSRF, OpenAPI and all 211 parity requests.

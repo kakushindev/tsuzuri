@@ -129,6 +129,14 @@ func (d *dependencies) check(ctx context.Context) error {
 		checks = append(checks, goqu.Func("coalesce",
 			goqu.Func("has_table_privilege", goqu.Func("to_regclass", database.CMSName(grant.table)), grant.privilege), false))
 	}
+	// v2 tables (public schema).
+	for _, grant := range []struct{ table, privilege string }{
+		{"tsuzuri_collections", "SELECT"}, {"tsuzuri_users", "UPDATE"}, {"tsuzuri_sessions", "INSERT"},
+		{"tsuzuri_tokens", "UPDATE"}, {"tsuzuri_permissions", "SELECT"}, {"tsuzuri_files", "INSERT"},
+	} {
+		checks = append(checks, goqu.Func("coalesce",
+			goqu.Func("has_table_privilege", goqu.Func("to_regclass", "public."+grant.table), grant.privilege), false))
+	}
 	query, args, buildErr := database.Dialect.Select(goqu.And(checks...)).Prepared(true).ToSQL()
 	if buildErr != nil {
 		return errors.New("database readiness query unavailable")

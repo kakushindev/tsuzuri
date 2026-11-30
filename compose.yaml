@@ -6,6 +6,8 @@ x-runtime: &runtime
     DATABASE_URL: "postgres://tsuzuri_runtime:${TSUZURI_RUNTIME_PASSWORD:?Set a separate URL-safe TSUZURI_RUNTIME_PASSWORD}@postgres:5432/tsuzuri?sslmode=disable"
     OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
     PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+    CORS_ORIGINS: "${CORS_ORIGINS:-}"
+    TSUZURI_SECRET_KEY: "${TSUZURI_SECRET_KEY:?Set TSUZURI_SECRET_KEY (openssl rand -base64 32)}"
 services:
   postgres:
     image: postgres:17-bookworm

@@ -189,7 +189,26 @@ func Load(ctx context.Context, db DB, acc *Accountability) (*Set, error) {
 		key := [2]string{collection, action}
 		s.rules[key] = append(s.rules[key], r)
 	}
-	return s, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if acc.App {
+		for _, m := range appMinimum {
+			key := [2]string{m.collection, "read"}
+			filter := substitute(map[string]any{"id": map[string]any{m.op: m.value}}, acc).(map[string]any)
+			s.rules[key] = append(s.rules[key], Rule{Filter: filter, Fields: []string{"*"}})
+		}
+	}
+	return s, nil
+}
+
+// appMinimum is what every studio user can read, whatever their policies
+// grant (Directus' app access minimum permissions): their own user, roles
+// and policies.
+var appMinimum = []struct{ collection, op, value string }{
+	{"tsuzuri_users", "_eq", "$CURRENT_USER"},
+	{"tsuzuri_roles", "_in", "$CURRENT_ROLES"},
+	{"tsuzuri_policies", "_in", "$CURRENT_POLICIES"},
 }
 
 func decode(raw []byte, acc *Accountability) (map[string]any, error) {

@@ -20,10 +20,22 @@ GRANT SELECT, INSERT, UPDATE ON TABLE cms.editorial_items TO tsuzuri_runtime;
 GRANT SELECT, INSERT ON TABLE cms.editorial_revisions TO tsuzuri_runtime;
 GRANT INSERT ON TABLE cms.editorial_audit TO tsuzuri_runtime;
 GRANT SELECT, INSERT, UPDATE ON TABLE cms.outbox TO tsuzuri_runtime;
--- v2 metadata (locked mode): read-only. Schema changes go through
--- `tsuzuri schema apply` with the owner credential.
-GRANT SELECT ON TABLE public.tsuzuri_collections, public.tsuzuri_fields, public.tsuzuri_relations TO tsuzuri_runtime;
-GRANT SELECT ON TABLE public.tsuzuri_roles, public.tsuzuri_policies, public.tsuzuri_access, public.tsuzuri_permissions,
-    public.tsuzuri_users TO tsuzuri_runtime;
--- Business tables: column-level SELECT only, granted per enrollment by `tsuzuri schema apply|sync-grants`.
+-- v2 (locked mode). Metadata is read-only: schema changes go through
+-- `tsuzuri schema apply` with the owner credential. Everything else in
+-- public is ordinary data the API manages within its own permission checks.
+GRANT USAGE ON SCHEMA public TO tsuzuri_runtime;
+GRANT SELECT ON TABLE public.tsuzuri_collections, public.tsuzuri_fields, public.tsuzuri_relations,
+    public.tsuzuri_migrations, public.tsuzuri_auth_providers TO tsuzuri_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.tsuzuri_users, public.tsuzuri_roles, public.tsuzuri_policies,
+    public.tsuzuri_access, public.tsuzuri_permissions, public.tsuzuri_sessions, public.tsuzuri_access_tokens,
+    public.tsuzuri_tokens, public.tsuzuri_oidc_states, public.tsuzuri_files, public.tsuzuri_folders TO tsuzuri_runtime;
+GRANT SELECT, UPDATE ON TABLE public.tsuzuri_auth_settings TO tsuzuri_runtime;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO tsuzuri_runtime;
+-- Collection tables: DML on every table that isn't a tsuzuri_ system table,
+-- now and for collections the owner creates later.
+SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO tsuzuri_runtime', c.relname)
+FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v') AND c.relname NOT LIKE 'tsuzuri\_%' \gexec
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO tsuzuri_runtime;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE ON SEQUENCES TO tsuzuri_runtime;
 COMMIT;

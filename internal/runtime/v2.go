@@ -1,0 +1,221 @@
+package runtime
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
+	"go.uber.org/fx"
+	"go.uber.org/zap"
+	v2api "tsuzuri/internal/api"
+	"tsuzuri/internal/auth"
+	"tsuzuri/internal/items"
+	"tsuzuri/internal/query"
+)
+
+// Version is the v2 API version reported by /server/info.
+const Version = "2.0.0-dev"
+
+// startV2API serves the v2 REST API under /api/v1, health probes, public
+// assets and the studio shell (step 8). It replaces v1's handler.
+func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, l *zap.Logger, shutdown fx.Shutdowner) {
+	var server *http.Server
+	var studio *os.Root
+	lc.Append(fx.Hook{OnStart: func(context.Context) error {
+		key := os.Getenv("TSUZURI_SECRET_KEY")
+		if key == "" {
+			return errors.New("TSUZURI_SECRET_KEY is required (32 bytes, or base64 of 32 bytes); it encrypts 2FA and SSO secrets")
+		}
+		box, err := auth.NewBox(key)
+		if err != nil {
+			return err
+		}
+		if !disjoint(c.storage, c.studio) {
+			return errors.New("studio build must exist outside storage")
+		}
+		if studio, err = os.OpenRoot(c.studio); err != nil {
+			return errors.New("studio directory unavailable")
+		}
+		cursorKey := sha256.Sum256([]byte("tsuzuri cursor key\x00" + key))
+		app := &v2api.App{
+			DB:      pool,
+			Auth:    &auth.Service{DB: pool, Box: box},
+			Origin:  c.origin,
+			Project: envOr("TSUZURI_PROJECT_NAME", "Tsuzuri"),
+			Version: Version,
+			Secure:  !strings.HasPrefix(c.origin, "http://"),
+			Key:     cursorKey[:],
+		}
+		app.Items = &items.Service{Engine: func() *query.Engine {
+			e, _ := app.Engine(context.Background())
+			return e
+		}, Hash: auth.HashPassword}
+		cors, err := corsOrigins(os.Getenv("CORS_ORIGINS"))
+		if err != nil {
+			return err
+		}
+		h := &v2Handler{cors: cors, api: app.Handler(), studio: studio, public: d.volumes.public, ready: d.check, tele: d.tele, log: l}
+		listener, err := net.Listen("tcp", c.addr)
+		if err != nil {
+			studio.Close()
+			return err
+		}
+		server = &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10, ErrorLog: zap.NewStdLog(l.Named("http"))}
+		go func() {
+			if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				l.Error("http listener failed")
+				_ = shutdown.Shutdown(fx.ExitCode(1))
+			}
+		}()
+		l.Info("http listening", zap.String("address", listener.Addr().String()), zap.String("api", "v2"))
+		return nil
+	}, OnStop: func(ctx context.Context) error {
+		if server == nil {
+			return nil
+		}
+		drain, cancel := context.WithTimeout(ctx, 8*time.Second)
+		defer cancel()
+		err := server.Shutdown(drain)
+		if err != nil {
+			_ = server.Close()
+		}
+		return errors.Join(err, studio.Close())
+	}})
+}
+
+// corsOrigins parses CORS_ORIGINS: a comma-separated list of exact origins
+// (scheme://host[:port]) allowed to call the API from a browser. Wildcards
+// aren't accepted: responses carry credentials.
+func corsOrigins(v string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, o := range strings.Split(v, ",") {
+		o = strings.TrimSpace(o)
+		if o == "" {
+			continue
+		}
+		u, err := url.Parse(o)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || o != u.Scheme+"://"+u.Host {
+			return nil, fmt.Errorf("CORS_ORIGINS: %q must be scheme://host[:port]", o)
+		}
+		out[o] = true
+	}
+	return out, nil
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+type v2Handler struct {
+	cors           map[string]bool // allowed browser origins for the API
+	api            http.Handler
+	studio, public *os.Root
+	ready          func(context.Context) error
+	tele           *telemetry
+	log            *zap.Logger
+}
+
+func v2Route(p string) string {
+	switch {
+	case p == "/healthz" || p == "/readyz":
+		return p
+	case strings.HasPrefix(p, v2api.BasePath+"/items/"):
+		return v2api.BasePath + "/items/*"
+	case strings.HasPrefix(p, v2api.BasePath+"/"):
+		return v2api.BasePath + "/*"
+	case strings.HasPrefix(p, "/assets/"):
+		return "/assets/*"
+	case strings.HasPrefix(p, "/studio-static/"):
+		return "/studio-static/*"
+	}
+	return "/studio"
+}
+
+func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
+	start := time.Now()
+	route := v2Route(r.URL.Path)
+	ctx := propagation.TraceContext{}.Extract(r.Context(), propagation.HeaderCarrier(r.Header))
+	ctx, span := h.tele.tracer.Start(ctx, route, trace.WithSpanKind(trace.SpanKindServer))
+	defer span.End()
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	w := &responseStatus{out, 200}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	r = r.WithContext(ctx)
+	switch {
+	case route == v2api.BasePath+"/*" || route == v2api.BasePath+"/items/*":
+		if origin := r.Header.Get("Origin"); origin != "" && h.cors[origin] {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
+			w.Header().Set("Access-Control-Expose-Headers", "X-Request-ID")
+			w.Header().Add("Vary", "Origin")
+			if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, SEARCH")
+				w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+				w.Header().Set("Access-Control-Max-Age", "600")
+				w.WriteHeader(http.StatusNoContent)
+				break
+			}
+		}
+		h.api.ServeHTTP(w, r)
+	case route == "/healthz" || route == "/readyz":
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		body := `{"status":"ok"}`
+		if route == "/readyz" {
+			body = `{"status":"ready"}`
+			if h.ready(ctx) != nil || !hasShell(h.studio) {
+				body = `{"status":"unavailable"}`
+				w.WriteHeader(http.StatusServiceUnavailable)
+			}
+		}
+		_, _ = w.Write([]byte(body))
+	case r.Method != "GET" && r.Method != "HEAD":
+		w.Header().Set("Allow", "GET, HEAD")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	case route == "/assets/*":
+		name := strings.TrimPrefix(r.URL.Path, "/assets/")
+		if strings.Count(name, "/") != 1 || r.URL.RawQuery != "" {
+			http.NotFound(w, r)
+			break
+		}
+		serveFile(w, r, h.public, name, true)
+	case route == "/studio-static/*":
+		serveFile(w, r, h.studio, strings.TrimPrefix(r.URL.Path, "/"), false)
+	default:
+		// The studio is a single-page app: every other path gets the shell.
+		w.Header().Set("Cache-Control", "no-cache")
+		serveFile(w, r, h.studio, "index.html", false)
+	}
+	method := r.Method
+	switch method {
+	case "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS":
+	default:
+		method = "_OTHER"
+	}
+	attrs := []attribute.KeyValue{attribute.String("http.route", route), attribute.String("http.request.method", method), attribute.Int("http.response.status_code", w.status)}
+	span.SetAttributes(attrs...)
+	if w.status >= 500 {
+		span.SetStatus(codes.Error, "server error")
+	}
+	h.tele.duration.Record(ctx, time.Since(start).Seconds(), metric.WithAttributes(attrs...))
+	// Route templates and status only: never paths, query strings, tokens or bodies.
+	h.log.Info("http request", zap.String("request_id", w.Header().Get("X-Request-ID")), zap.String("trace_id", span.SpanContext().TraceID().String()),
+		zap.String("method", method), zap.String("route", route), zap.Int("status", w.status), zap.Duration("duration", time.Since(start)))
+}

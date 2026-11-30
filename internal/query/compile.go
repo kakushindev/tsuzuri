@@ -68,6 +68,9 @@ func (b *builder) rulesCond(c *Collection, ta string, rules []ReadRule) (string,
 	if rules == nil {
 		return "", nil
 	}
+	if len(rules) == 0 {
+		return "false", nil
+	}
 	var ors []string
 	for _, r := range rules {
 		if len(r.Filter) == 0 {
@@ -385,6 +388,9 @@ func format(expr string, f *Field) string {
 	case "bigInteger", "decimal", "unknown", "geometry", "binary":
 		return expr + "::text"
 	case "csv":
+		if strings.HasSuffix(f.DataType, "[]") { // native arrays (system collections)
+			return fmt.Sprintf("to_json(%s)", expr)
+		}
 		return fmt.Sprintf("CASE WHEN %s IS NULL THEN NULL ELSE to_json(string_to_array(%s, ',')) END", expr, expr)
 	case "hash":
 		return fmt.Sprintf("CASE WHEN %s IS NULL THEN NULL ELSE '**********' END", expr)
@@ -889,7 +895,11 @@ func (b *builder) search(c *Collection, ta, term string) string {
 		}
 		switch f.Type {
 		case "string", "text", "csv":
-			conds = append(conds, fmt.Sprintf("%s ILIKE %s ESCAPE '\\'", col(ta, name), b.arg("%"+likeEscaper.Replace(term)+"%", "text")))
+			c := col(ta, name)
+			if strings.HasSuffix(f.DataType, "[]") {
+				c = "array_to_string(" + c + ", ',')"
+			}
+			conds = append(conds, fmt.Sprintf("%s ILIKE %s ESCAPE '\\'", c, b.arg("%"+likeEscaper.Replace(term)+"%", "text")))
 		case "integer", "bigInteger", "float", "decimal":
 			if numErr == nil {
 				conds = append(conds, fmt.Sprintf("%s = %s", col(ta, name), b.arg(term, castFor(f))))

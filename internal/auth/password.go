@@ -139,3 +139,8 @@ func hashParam(s, prefix string, limit uint32) (uint32, bool) {
 	}
 	return uint32(n), true
 }
+
+// HashPassword hashes a secret with Argon2id (hash fields, user passwords).
+func HashPassword(ctx context.Context, password string) (string, error) {
+	return hashPassword(ctx, password)
+}
