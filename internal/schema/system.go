@@ -63,7 +63,7 @@ var systemCollections = []sysCollection{
 		field("provider", "string", "required", "default"), field("external_identifier", "string"),
 		field("last_access", "timestamp", "readonly"), field("last_page", "string"),
 		field("created_at", "timestamp", "required", "default", "readonly"),
-	}},
+	}, aliases: map[string][2]string{"policies": {"tsuzuri_access", "user"}}},
 	{name: "tsuzuri_roles", icon: "supervised_user_circle", display: "{{name}}", fields: []sysField{
 		field("id", "uuid", "uuid", "required", "default", "readonly"),
 		field("name", "string", "required"), field("icon", "string", "required", "default"), field("description", "text"),

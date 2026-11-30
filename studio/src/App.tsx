@@ -16,7 +16,7 @@ import { AppearanceSettings, ProjectSettings, SettingsNav, settingsTitle } from 
 import { CollectionPage, collectionTitle, DataModel } from "./pages/DataModel.tsx";
 import { Policies, PolicyPage } from "./pages/Policies.tsx";
 import { Translations } from "./pages/Translations.tsx";
-import { Users } from "./pages/Users.tsx";
+import { Users, UsersNav } from "./pages/Users.tsx";
 import { ContentPage } from "./pages/Content.tsx";
 import { FileLibrary, FilesNav } from "./pages/Files.tsx";
 import { ForgotPassword, SetPassword, SharedView } from "./pages/Public.tsx";
@@ -75,7 +75,7 @@ function Studio() {
         }}
       </Match>
       <Match when={route().name === "users"}>
-        <Shell navLabel={t("User directory")} nav={<></>} title={t("User directory")}><Users /></Shell>
+        <Shell navLabel={t("User directory")} nav={<UsersNav />} title={t("User directory")}><Users /></Shell>
       </Match>
       <Match when={route().name === "files"}>
         <Shell navLabel={t("Folders")} nav={<FilesNav />} title={t("File library")}><FileLibrary /></Shell>

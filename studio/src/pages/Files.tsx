@@ -7,6 +7,7 @@ import { ApiError, get, request } from "../lib/api.ts";
 import { canWrite } from "../lib/content.ts";
 import { assetURL, fileFields, fileIcon, formatSize, isImage, thumbURL, uploadFile, type FileRow, type Folder } from "../lib/files.ts";
 import { lang, t } from "../lib/i18n.ts";
+import { isOpen, openAll, setOpen } from "../lib/navstate.ts";
 import { BASE, location } from "../lib/router.ts";
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : String(e));
@@ -24,16 +25,40 @@ export function FilesNav() {
   const [name, setName] = createSignal("");
   const [error, setError] = createSignal<string | undefined>();
   const children = (parent: string | null) => folders().filter(f => f.parent === parent);
-  function Branch(p: { parent: string | null }) {
+  // Open the folders above the current one.
+  createEffect(() => [currentFolder(), folders()] as const, ([cur, list]) => {
+    const byId = new Map(list.map(f => [f.id, f]));
+    const ids: string[] = [];
+    for (let p = cur ? byId.get(cur)?.parent : null; p; p = byId.get(p)?.parent ?? null) ids.push("f:" + p);
+    if (ids.length) openAll(ids);
+  });
+  function Branch(p: { parent: string | null; depth: number }) {
     return (
-      <ul class={p.parent ? "" : "nav-list"}>
-        <For each={children(p.parent)}>{f => (
-          <li>
-            <a class="nav-item" href={`${BASE}/files?folder=${f.id}`} aria-current={currentFolder() === f.id ? "page" : undefined}>
-              <Icon name="folder" /><span class="label">{f.name}</span></a>
-            <Show when={children(f.id).length}><Branch parent={f.id} /></Show>
-          </li>
-        )}</For>
+      <ul class={p.parent ? "tree-children" : "tree"}>
+        <For each={children(p.parent)}>{f => {
+          const hasChildren = () => children(f.id).length > 0;
+          const open = () => isOpen("f:" + f.id, false);
+          return (
+            <li>
+              <div class="tree-row">
+                <a class="tree-item" href={`${BASE}/files?folder=${f.id}`} aria-current={currentFolder() === f.id ? "page" : undefined} title={f.name}>
+                  <Show when={p.depth === 0}><span class="tree-tile" aria-hidden="true"><Icon name="folder" /></span></Show>
+                  <span class="label">{f.name}</span>
+                </a>
+                <Show when={hasChildren()}>
+                  <button type="button" class="tree-toggle" aria-expanded={open() ? "true" : "false"}
+                    aria-label={open() ? t("Collapse {name}", { name: f.name }) : t("Expand {name}", { name: f.name })}
+                    onClick={() => setOpen("f:" + f.id, !open())}><Icon name="expand_more" class="tree-chevron" /></button>
+                </Show>
+              </div>
+              <Show when={hasChildren()}>
+                <div class="tree-collapse" data-open={open() ? "true" : "false"} inert={!open() || undefined}>
+                  <Branch parent={f.id} depth={p.depth + 1} />
+                </div>
+              </Show>
+            </li>
+          );
+        }}</For>
       </ul>
     );
   }
@@ -47,10 +72,11 @@ export function FilesNav() {
   }
   return (
     <div class="grid">
-      <ul class="nav-list">
-        <li><a class="nav-item" href={`${BASE}/files`} aria-current={!currentFolder() ? "page" : undefined}><Icon name="folder_special" /><span class="label">{t("All files")}</span></a></li>
+      <ul class="tree">
+        <li><a class="tree-item" href={`${BASE}/files`} aria-current={!currentFolder() ? "page" : undefined}>
+          <span class="tree-tile" aria-hidden="true"><Icon name="folder_special" /></span><span class="label">{t("All files")}</span></a></li>
       </ul>
-      <Branch parent={null} />
+      <Branch parent={null} depth={0} />
       <Show when={canWrite("tsuzuri_folders", "create")}>
         <div class="px-2">
           <button type="button" class="btn btn-outline btn-block" onClick={() => setCreating(true)}><Icon name="create_new_folder" />{t("Create folder")}</button>

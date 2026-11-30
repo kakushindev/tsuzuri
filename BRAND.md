@@ -132,7 +132,10 @@ The studio keeps Directus' layout and behaviour: rail, navigation, header, conte
 - **Chrome and panels.** The rail and navigation sit on a neutral chrome (`background-normal`: `#F4F4F5` light, `#09090B` dark). The page and the context sidebar are floating panels: white (`#111114` dark), 1 px `border-color`, 14 px radius, a small shadow, and 8 px from the window edges.
 - **Neutrals** are zinc-based: `foreground` `#3F3F46`, `foreground-accent` `#18181B` and `foreground-subdued` `#62626B` on white, with dark counterparts. Every text pair passes 4.5:1. Input borders `#8A8A93` pass 3:1.
 - **Rail** is light, not Ink Night. Module buttons are 38 px with a 10 px radius; the active one is a raised white tile with the icon in the project color. The logo tile is 34 px with a 10 px radius.
-- **Navigation:** 32 px rows with an 8 px radius. The active row is a raised white pill with the icon in the project color.
+- **Navigation tree** (after the Elysia docs sidebar): top-level groups and collections lead with a 24 px icon tile tinted from the collection's color. Groups are buttons with a chevron that turns from right to down as the group opens and closes with an animated height. Children sit along a 1 px guide line; the current child turns primary with a 2 px bar on that line, and a current top-level item is a raised white pill. Open groups are remembered per browser, and the groups above the current collection open on their own. File folders use the same tree, with a separate chevron button so the folder name stays a link.
+- **Navigation pane:** the search field sticks to the top while the tree scrolls. Names that don't fit end in "…" and show the full name as a tooltip. The pane is resizable from 200 to 440 px by dragging its edge or with the arrow keys on the separator (Shift for bigger steps); double-click resets it to 260 px. The width is remembered per browser.
+- **User directory** navigation lists all users, then roles (with user counts and "No role") and policies; choosing one filters the list. Pages without context-sidebar sections drop the sidebar column.
+- **Selects** use a custom chevron 12 px from the right edge, with 36 px of end padding.
 - **Header:** 56 px, translucent with a backdrop blur, and a hairline under it on scroll; 17 px semibold title.
 - **Controls:** buttons 36 px high (500 weight, 8 px radius, a slight press scale); inputs 40 px (36 compact) with a 1 px border and a soft 3 px focus halo in the project color, plus the focus outline for keyboards. Cards have a 12 px radius; tables have muted 12 px headers and row hover.
 - **Drawers** float 8 px from the right edge with a 16 px radius, over a blurred scrim. Confirmations are centered dialogs.
@@ -147,11 +150,11 @@ The studio keeps Directus' layout and behaviour: rail, navigation, header, conte
 │ l  │  search,     │ (layout / form)                   │  sections,   │
 │    │  tree)       │                                   │  AI at foot) │
 └────┴──────────────┴───────────────────────────────────┴──────────────┘
- 60px  240–320px      fluid, form max 2 × 380px + 32px gap   284px
+ 60px  200–440px      fluid, form max 2 × 380px + 32px gap   284px
 ```
 
 - **Module rail** (60 px, Ink Night): project logo tile on top (60×60, project color fill); module icons (Content, Users, Files, Insights, custom links, Settings); notifications bell and the current user's avatar at the bottom. Active module: `background-normal` tile with `foreground-accent` icon. Inactive: `#9AA8BC` (7.43:1); hover turns it white.
-- **Navigation pane** (default 260 px, resizable 240–320, collapsible): project name + descriptor block, a "Search collection…" field, then the collection tree. Folders show a folder icon and chevron; collections show their icon in the project color. Truncated names get a tooltip and the full name in the header breadcrumb (PRD §2 gaps).
+- **Navigation pane** (default 260 px, resizable 200–440, collapsible): project name + descriptor block, a "Search collection…" field, then the collection tree. Folders show a folder icon and chevron; collections show their icon in the project color. Truncated names get a tooltip and the full name in the header breadcrumb (PRD §2 gaps).
 - **Header bar** (60 px, sticky, soft bottom shadow on scroll): back button (round, 44 px target), breadcrumb + title, bookmark toggle, then right-aligned actions: count "1–25 of 200 items", search/filter pill, primary round action (`+` create or `✓` save), and a sidebar toggle.
 - **Context sidebar** (284 px, collapsible to a 60 px icon strip): accordion sections whose content changes by page. Collection page: Layout Options, Auto Refresh, Import/Export. Item page: Revisions, Comments, Shares, Versions. File page: File Details, Revisions, Comments. AI Assistant is pinned at the bottom.
 - **Breakpoints:** ≥1260 all four zones visible; 960–1259 sidebar collapses to icons; 600–959 navigation becomes an overlay; <600 the rail becomes a bottom bar and drawers go full-screen. Reflow at 320 px without horizontal page scroll; wide tables scroll inside their own region.

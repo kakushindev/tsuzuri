@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { aiStatus, loadAIStatus, setAssistantOpen } from "../lib/ai.ts";
+import { NAV_MAX, NAV_MIN, navWidth, saveNavWidth, setNavWidth } from "../lib/navstate.ts";
 import { get, request } from "../lib/api.ts";
 import { EmptyState } from "../components/Notice.tsx";
 import { lang, t } from "../lib/i18n.ts";
@@ -163,6 +164,7 @@ export function Shell(props: {
   onSettled(pollNotes);
   onSettled(() => { if (!aiStatus()) void loadAIStatus(); });
   const [scrolled, setScrolled] = createSignal(false);
+  const [resizing, setResizing] = createSignal(false);
   let main!: HTMLElement;
 
   const narrow = () => window.matchMedia("(max-width: 959px)").matches;
@@ -185,7 +187,8 @@ export function Shell(props: {
   createEffect(() => location(), () => { if (navMode() === "overlay") setNavMode("open"); });
 
   return (
-    <div class="shell" data-nav={navMode()} data-sidebar={sidebarMode()}>
+    <div class="shell" data-nav={navMode()} data-sidebar={(props.sidebar ?? []).length ? sidebarMode() : "none"} data-resizing={resizing() ? "true" : undefined}
+      style={navMode() === "collapsed" ? undefined : { "--nav-width": `${navWidth()}px` }}>
       <a class="skip-link" href="#main">{t("Skip to content")}</a>
       <a class="skip-link" href="#navigation">{t("Skip to navigation")}</a>
       <ModuleRail onNotifications={() => setNotifications(true)} onAssistant={() => setAssistantOpen(true)} />
@@ -197,6 +200,17 @@ export function Shell(props: {
           </div>
         </div>
         {props.nav}
+        <div class="nav-resizer" role="separator" aria-orientation="vertical" aria-label={t("Resize navigation")} tabindex="0"
+          aria-valuemin={NAV_MIN} aria-valuemax={NAV_MAX} aria-valuenow={navWidth()}
+          onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setResizing(true); }}
+          onPointerMove={e => { if (resizing()) setNavWidth(e.clientX - (e.currentTarget.parentElement!.getBoundingClientRect().left)); }}
+          onPointerUp={() => { setResizing(false); saveNavWidth(); }}
+          onDblClick={() => { setNavWidth(260); saveNavWidth(); }}
+          onKeyDown={e => {
+            const step = e.shiftKey ? 48 : 16;
+            if (e.key === "ArrowLeft") { setNavWidth(navWidth() - step); saveNavWidth(); e.preventDefault(); }
+            if (e.key === "ArrowRight") { setNavWidth(navWidth() + step); saveNavWidth(); e.preventDefault(); }
+          }} />
       </nav>
       <main class="main" id="main" tabindex="-1" data-scrolled={scrolled() ? "true" : "false"} ref={main}
         onScroll={() => setScrolled(main.scrollTop > 0)}>
@@ -205,7 +219,7 @@ export function Shell(props: {
             aria-controls="navigation" onClick={toggleNav}><Icon name="menu" /></button>
           <button type="button" class="btn-icon hidden min-[960px]:inline-flex" aria-label={navMode() === "collapsed" ? t("Expand navigation") : t("Collapse navigation")}
             aria-expanded={(navMode() !== "collapsed") ? "true" : "false"} aria-controls="navigation" onClick={toggleNav}>
-            <Icon name={navMode() === "collapsed" ? "left_panel_open" : "left_panel_close"} />
+            <Icon name={navMode() === "collapsed" ? "keyboard_double_arrow_right" : "keyboard_double_arrow_left"} />
           </button>
           <Show when={props.back}>{href => <a class="btn btn-secondary btn-round" href={href()} aria-label={t("Go back")}><Icon name="arrow_back" /></a>}</Show>
           <div class="header-titles">
@@ -216,9 +230,10 @@ export function Shell(props: {
         </header>
         <div class="page">{props.children}</div>
       </main>
+      <Show when={(props.sidebar ?? []).length}>
       <aside class="sidebar" aria-label={t("Context sidebar")}>
         <button type="button" class="sidebar-toggle" aria-label={t("Toggle sidebar")} aria-expanded={(sidebarMode() !== "collapsed") ? "true" : "false"} onClick={toggleSidebar}>
-          <Icon name={sidebarMode() === "collapsed" ? "right_panel_open" : "right_panel_close"} />
+          <Icon name={sidebarMode() === "collapsed" ? "keyboard_double_arrow_left" : "keyboard_double_arrow_right"} />
         </button>
         <For each={props.sidebar ?? []}>
           {s => (
@@ -229,6 +244,7 @@ export function Shell(props: {
           )}
         </For>
       </aside>
+      </Show>
       <NotificationsDrawer open={notifications()} onOpenChange={setNotifications} />
     </div>
   );

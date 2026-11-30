@@ -124,6 +124,13 @@
   .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme--danger) 18%, transparent); }
   .input[readonly], .input:disabled { background: var(--theme--background-subdued); box-shadow: none; }
   .input-compact { min-height: 36px; }
+  /* Selects: our own chevron, clear of the edge. */
+  select.input {
+    appearance: none; padding-inline-end: 36px; text-overflow: ellipsis;
+    background-image: var(--theme--select-chevron); background-repeat: no-repeat;
+    background-position: right 12px center; background-size: 16px;
+  }
+  select.input[multiple] { background-image: none; padding-inline-end: 12px; }
   .field-hint { color: var(--theme--foreground-subdued); font-size: 12.5px; line-height: 18px; }
   .field-error { color: var(--theme--danger); display: flex; gap: 4px; align-items: center; font-size: 13px; }
   input[type="checkbox"], input[type="radio"] { accent-color: var(--theme--primary-fill); }
@@ -259,9 +266,28 @@
   }
 
   .nav {
-    grid-area: nav; background: var(--theme--navigation--background); overflow: hidden auto;
+    grid-area: nav; background: var(--theme--navigation--background); overflow: hidden auto; position: relative; min-width: 0;
     display: flex; flex-direction: column; padding: 4px 8px 12px 4px;
   }
+  /* Drag (or arrow keys) to resize; double-click resets. */
+  .nav-resizer {
+    position: absolute; inset-block: 0; inset-inline-end: 0; width: 8px; cursor: col-resize; z-index: 3;
+    touch-action: none;
+  }
+  .nav-resizer::after {
+    content: ""; position: absolute; inset-block: 12px; inset-inline-end: 3px; width: 2px; border-radius: 2px;
+    background: transparent; transition: background-color 150ms;
+  }
+  .nav-resizer:hover::after, .nav-resizer:focus-visible::after, .shell[data-resizing] .nav-resizer::after { background: var(--theme--primary-fill); }
+  .nav-resizer:focus-visible { outline: none; }
+  .shell[data-resizing] { transition: none; cursor: col-resize; user-select: none; }
+  /* The search stays put while the tree scrolls. */
+  .nav-search {
+    position: sticky; top: -4px; z-index: 2; padding: 8px 4px 8px; margin-top: -4px;
+    background: var(--theme--app--background);
+  }
+  .nav-search .input { padding-inline-start: 34px; background: var(--theme--background); }
+  .nav-search-icon { position: absolute; inset-inline-start: 15px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--theme--foreground-subdued); pointer-events: none; }
   .shell[data-nav="collapsed"] .nav { visibility: hidden; }
   .nav-project { min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 8px; }
   .nav-project strong { color: var(--theme--foreground-accent); display: block; font-weight: 600; letter-spacing: -0.011em; }
@@ -281,7 +307,60 @@
   }
   .nav-item .icon { color: var(--theme--navigation--list--icon--foreground); font-size: 18px; transition: color 120ms; }
   .nav-item[aria-current="page"] .icon { color: var(--theme--primary-text); }
-  .nav-item .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-list, .nav-list ul { grid-template-columns: minmax(0, 1fr); }
+  .nav-list li { min-width: 0; }
+
+  /* Trees (collections, folders): group tiles and chevrons, children along
+     a guide line, the current item highlighted on that line. */
+  .tree, .tree-children { list-style: none; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .tree { padding: 2px 0 8px; }
+  .tree li { min-width: 0; }
+  .tree > li + li { margin-top: 2px; }
+  .tree-children { margin: 2px 0 6px 19px; padding: 0 0 0 9px; border-inline-start: 1px solid var(--theme--border-color); }
+  .tree-item, .tree-group {
+    position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; min-width: 0;
+    width: 100%; box-sizing: border-box; border-radius: 8px; border: 0; background: transparent; font: inherit; text-align: start;
+    color: var(--theme--foreground); text-decoration: none; cursor: pointer;
+    transition: background-color 120ms, color 120ms;
+  }
+  .tree-item .label, .tree-group .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-item:hover, .tree-group:hover:not(:disabled) { background: var(--theme--navigation--list--background-hover); color: var(--theme--foreground-accent); }
+  .tree-group { color: var(--theme--foreground-accent); font-weight: 500; }
+  .tree-group:disabled { cursor: default; }
+  .tree > li > .tree-item, .tree > li > .tree-row > .tree-item { color: var(--theme--foreground-accent); }
+  .tree-children .tree-item { color: var(--theme--foreground-subdued); }
+  .tree-children .tree-item:hover { color: var(--theme--foreground-accent); }
+  .tree-item[aria-current="page"] { color: var(--theme--primary-text) !important; font-weight: 500; background: var(--theme--navigation--list--background-active); box-shadow: var(--theme--shadow-xs); }
+  .tree-children .tree-item[aria-current="page"] { background: transparent; box-shadow: none; }
+  .tree-children .tree-item[aria-current="page"]::before {
+    content: ""; position: absolute; inset-inline-start: -10px; top: 7px; bottom: 7px; width: 2px; border-radius: 2px;
+    background: var(--theme--primary-fill); animation: fade-in 200ms var(--theme--ease-out);
+  }
+  .tree-tile {
+    --tile: var(--theme--primary);
+    width: 24px; height: 24px; flex-shrink: 0; border-radius: 7px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--theme--background), var(--tile) 14%);
+    color: color-mix(in srgb, var(--tile), var(--theme--foreground-accent) 25%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) 18%, transparent);
+  }
+  .tree-tile .icon { font-size: 16px; }
+  .tree-item[aria-current="page"] .tree-tile { background: var(--theme--primary-fill); color: var(--theme--on-primary); box-shadow: none; }
+  .tree-chevron { font-size: 18px; color: var(--theme--foreground-subdued); transition: transform 220ms var(--theme--ease-out); }
+  .tree-group[aria-expanded="false"] .tree-chevron, .tree-toggle[aria-expanded="false"] .tree-chevron { transform: rotate(-90deg); }
+  .nav-heading { margin: 4px 8px 4px; font-size: 11.5px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--theme--foreground-subdued); }
+  .nav-count { font-size: 12px; color: var(--theme--foreground-subdued); font-variant-numeric: tabular-nums; }
+  .tree-row { display: flex; align-items: center; min-width: 0; }
+  .tree-row .tree-item { flex: 1; }
+  .tree-toggle {
+    width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 6px;
+    background: transparent; cursor: pointer; transition: background-color 120ms;
+  }
+  .tree-toggle:hover { background: var(--theme--navigation--list--background-hover); }
+  /* Branches open and close by animating their height. */
+  .tree-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--theme--ease-out), opacity 200ms; opacity: 0; }
+  .tree-collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+  .tree-collapse > * { overflow: clip; overflow-clip-margin: 8px; min-height: 0; }
 
   .main {
     grid-area: main; display: flex; flex-direction: column; min-width: 0; overflow: auto;
@@ -361,6 +440,7 @@
   }
   /* 600–959: navigation becomes an overlay. */
   @media (max-width: 959px) {
+    .nav-resizer { display: none; }
     .shell, .shell[data-sidebar] { grid-template-columns: 56px minmax(0, 1fr) 72px; grid-template-areas: "rail main sidebar"; }
     .nav {
       position: fixed; inset-block: 8px; inset-inline-start: 56px; width: 280px; z-index: 31; padding: 4px 8px;
@@ -384,6 +464,11 @@
     .nav { inset-inline-start: 8px; inset-block-end: 68px; width: calc(100vw - 16px); }
     .sidebar { display: none; }
   }
+
+  /* Pages without context sections get no sidebar panel, only a gutter. */
+  .shell[data-sidebar="none"] { grid-template-columns: 56px var(--nav-width, 248px) minmax(0, 1fr) 8px; }
+  @media (max-width: 959px) { .shell[data-sidebar="none"] { grid-template-columns: 56px minmax(0, 1fr) 8px; } }
+  @media (max-width: 599px) { .shell[data-sidebar="none"] { grid-template-columns: minmax(0, 1fr); } }
 
   /* Public pages (BRAND.md §9) */
   .public { display: grid; grid-template-columns: minmax(420px, 1fr) 1.15fr; min-height: 100vh; background: var(--theme--public--background); }

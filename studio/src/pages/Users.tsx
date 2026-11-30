@@ -1,11 +1,73 @@
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
 import { EmptyState, Notice } from "../components/Notice.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { t } from "../lib/i18n.ts";
-import { state } from "../lib/session.ts";
+import { BASE, location } from "../lib/router.ts";
+import { state, tx } from "../lib/session.ts";
+
+/** The directory's current group: ?role=<id|none> or ?policy=<id>. */
+function group(): { role?: string; policy?: string } {
+  const q = new URL(location(), "http://x").searchParams;
+  return { role: q.get("role") ?? undefined, policy: q.get("policy") ?? undefined };
+}
+
+function groupFilter(): string | undefined {
+  const g = group();
+  if (g.role === "none") return JSON.stringify({ role: { _null: true } });
+  if (g.role) return JSON.stringify({ role: { _eq: g.role } });
+  if (g.policy) return JSON.stringify({ _or: [{ policies: { policy: { _eq: g.policy } } }, { role: { policies: { policy: { _eq: g.policy } } } }] });
+  return undefined;
+}
+
+type NamedGroup = { id: string; name: string; icon: string | null };
+
+/** User directory navigation: everyone, then roles and policies. */
+export function UsersNav() {
+  const [roles, setRoles] = createSignal<NamedGroup[]>([]);
+  const [policies, setPolicies] = createSignal<NamedGroup[]>([]);
+  const [counts, setCounts] = createSignal<Record<string, number>>({});
+  onSettled(() => {
+    get<NamedGroup[]>("/roles", { fields: "id,name,icon", sort: "name", limit: -1 }).then(setRoles, () => undefined);
+    get<NamedGroup[]>("/policies", { fields: "id,name,icon", sort: "name", limit: -1 }).then(setPolicies, () => undefined);
+    get<Array<{ role: string | null; count: string | number }>>("/users", { "aggregate[count]": "*", groupBy: "role" })
+      .then(rows => setCounts(Object.fromEntries(rows.map(r => [r.role ?? "none", Number(r.count)]))), () => undefined);
+  });
+  const total = () => Object.values(counts()).reduce((a, b) => a + b, 0);
+  const item = (href: string, icon: string, name: string, current: () => boolean, count?: () => number | undefined) => (
+    <li>
+      <a class="tree-item" href={href} aria-current={current() ? "page" : undefined} title={tx(name)}>
+        <span class="tree-tile" aria-hidden="true"><Icon name={icon} /></span>
+        <span class="label">{tx(name)}</span>
+        <Show when={count?.() !== undefined}><span class="nav-count">{count!()}</span></Show>
+      </a>
+    </li>
+  );
+  return (
+    <div class="grid gap-3 pt-2">
+      <ul class="tree">{item(`${BASE}/users`, "people_alt", t("All users"), () => !group().role && !group().policy, () => (Object.keys(counts()).length ? total() : undefined))}</ul>
+      <Show when={roles().length}>
+        <section aria-labelledby="nav-roles">
+          <h2 id="nav-roles" class="nav-heading">{t("Roles")}</h2>
+          <ul class="tree">
+            <For each={roles()}>{r => item(`${BASE}/users?role=${r.id}`, r.icon || "badge", r.name, () => group().role === r.id, () => counts()[r.id] ?? 0)}</For>
+            {item(`${BASE}/users?role=none`, "person_off", t("No role"), () => group().role === "none", () => counts().none ?? 0)}
+          </ul>
+        </section>
+      </Show>
+      <Show when={policies().length}>
+        <section aria-labelledby="nav-policies">
+          <h2 id="nav-policies" class="nav-heading">{t("Policies")}</h2>
+          <ul class="tree">
+            <For each={policies()}>{p => item(`${BASE}/users?policy=${p.id}`, p.icon || "admin_panel_settings", p.name, () => group().policy === p.id)}</For>
+          </ul>
+        </section>
+      </Show>
+    </div>
+  );
+}
 
 type User = { id: string; email: string | null; first_name: string | null; last_name: string | null; status: string; role: { id: string; name: string } | null; provider: string };
 type Role = { id: string; name: string };
@@ -29,7 +91,8 @@ export function Users() {
   async function load() {
     try {
       const [u, r] = await Promise.all([
-        get<User[]>("/users", { fields: "id,email,first_name,last_name,status,provider,role.id,role.name", sort: "email", limit: 500, search: q() || undefined }),
+        get<User[]>("/users", { fields: "id,email,first_name,last_name,status,provider,role.id,role.name", sort: "email", limit: 500, search: q() || undefined,
+          filter: groupFilter() }),
         admin() ? get<Role[]>("/roles", { fields: "id,name", sort: "name", limit: 500 }) : Promise.resolve([]),
       ]);
       setUsers(u);
@@ -38,7 +101,7 @@ export function Users() {
       setError(errorText(e));
     }
   }
-  onSettled(() => { void load(); });
+  createEffect(() => groupFilter(), () => { void load(); });
 
   const name = (u: User) => [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || u.id;
 

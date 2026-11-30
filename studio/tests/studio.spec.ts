@@ -83,7 +83,22 @@ test("the shell passes axe in light and dark, and keyboard reaches every zone", 
     });
     reached.add(zone);
   }
-  for (const zone of ["rail", "nav", "header", "sidebar"]) expect(reached).toContain(zone);
+  for (const zone of ["rail", "nav", "header"]) expect(reached).toContain(zone);
+  // A page without context sections has no sidebar; a collection page has one,
+  // and it is the last zone in tab order.
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  await page.goto("/admin/content/news_posts");
+  await expect(page.getByRole("heading", { level: 1, name: "News posts" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Context sidebar" })).toBeVisible();
+  await page.locator("body").focus();
+  let inSidebar = false;
+  for (let i = 0; i < 10 && !inSidebar; i++) {
+    await page.keyboard.press("Shift+Tab");
+    inSidebar = await page.evaluate(() => !!document.activeElement?.closest(".sidebar"));
+  }
+  expect(inSidebar).toBe(true);
+  await page.goto("/admin/content");
+  await expect(page.getByRole("heading", { level: 1, name: "Content" })).toBeVisible();
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.evaluate(() => window.dispatchEvent(new Event("resize")));
@@ -101,7 +116,7 @@ test("opening a collection and the folder tree", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "News posts" })).toBeVisible();
   await expect(page.getByRole("link", { name: "News posts", exact: true })).toHaveAttribute("aria-current", "page");
   await page.getByLabel("Search collections").fill("vouch");
-  await expect(page.getByRole("navigation", { name: "Collections" }).locator(".nav-list a .label")).toHaveText(["Shop coupons"]);
+  await expect(page.getByRole("navigation", { name: "Collections" }).locator(".tree a .label")).toHaveText(["Shop coupons"]);
 });
 
 test("the contrast guard adjusts Harbor Commons red and reports the pairs", async ({ page }) => {

@@ -2,7 +2,7 @@
 // access summary and the collections they can read.
 import { createSignal, flush } from "solid-js";
 import { ApiError, get, post, request, setUnauthorizedHandler } from "./api.ts";
-import { lang, setLang } from "./i18n.ts";
+import { lang, setLang, t } from "./i18n.ts";
 import { BASE, location, navigate } from "./router.ts";
 import { applyTheme, systemDark, type Appearance, type ThemeReport } from "../theme/theme.ts";
 
@@ -55,13 +55,16 @@ export async function loadTranslations() {
   } catch { /* not readable: keys show as-is */ }
 }
 
+/** Directus' own translation keys, used by imported policies and roles. */
+const builtin = (): Record<string, string> => ({ public_label: t("Public"), public_description: t("Controls what API data is publicly available without authenticating.") });
+
 /** Resolves a database string: "$t:key" becomes the translation for the
  *  user's language (or its base language), else the key itself. */
 export function tx(s: string | null | undefined): string {
   if (!s) return "";
   if (!s.startsWith("$t:")) return s;
   const key = s.slice(3), byLang = translations()[key] ?? {}, l = lang();
-  return byLang[l] ?? byLang[l.split("-")[0]] ?? Object.entries(byLang).find(([k]) => k.split("-")[0] === l.split("-")[0])?.[1] ?? key;
+  return byLang[l] ?? byLang[l.split("-")[0]] ?? Object.entries(byLang).find(([k]) => k.split("-")[0] === l.split("-")[0])?.[1] ?? builtin()[key] ?? key;
 }
 
 const meFields = "id,email,first_name,last_name,avatar,appearance,theme_light,theme_dark,theme_light_overrides,theme_dark_overrides,language,role.name";
