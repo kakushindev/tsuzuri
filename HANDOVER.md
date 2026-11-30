@@ -90,4 +90,5 @@ Each step's "Open" list in IMPLEMENTATION.md says what's left. The main items:
 - **`fastschema/qjs` panics** on every call after a context timeout closes the module. `flows.script` recovers and reports `script_timeout`. Each run gets a fresh runtime and an empty temporary directory, since the library mounts its working directory at `/`.
 - **GraphQL resolvers must read the caller from the context** (`gqlCallerKey`), never from the builder: schemas are shared between callers with the same access shape.
 - **`@directus/sdk`'s realtime generator drops messages** that arrive while no `next()` is pending; `tests/sdk/check.ts` arms the wait before each write.
+- **Cache keys** include the caller's effective policies and `App.version` (the schema version). Hits replace a marker in the stored body with a new request ID.
 - **`TestLatestMatchesNewestFile`** (`db/migrate_test.go`) must be bumped with each migration.

@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
@@ -99,6 +101,11 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 		flowLog := l.Named("flows")
 		flowsCfg.Logf = func(format string, args ...any) { flowLog.Info(fmt.Sprintf(format, args...)) }
 		app.Flows = flowsCfg
+		cacheCfg, err := cacheConfig(os.Getenv)
+		if err != nil {
+			return err
+		}
+		app.Cache = cacheCfg
 		reqLog := l.WithOptions(zap.WrapCore(func(c zapcore.Core) zapcore.Core { return zapcore.NewTee(c, app.Logs) }))
 		app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
 		cors, err := corsOrigins(os.Getenv("CORS_ORIGINS"))
@@ -290,4 +297,58 @@ func flowsConfig(env func(string) string) (v2api.FlowsConfig, error) {
 	}
 	cfg.RequestAllowPrivate = env("FLOWS_REQUEST_ALLOW_PRIVATE") == "true"
 	return cfg, nil
+}
+
+// cacheConfig reads the response cache settings (PRD API-7), named as in
+// Directus: CACHE_ENABLED, CACHE_STORE (memory or redis, with REDIS as the
+// connection URL), CACHE_TTL (default 5m; 30s, 1h, 1d…), CACHE_AUTO_PURGE
+// (default true), CACHE_NAMESPACE, CACHE_STATUS_HEADER,
+// CACHE_VALUE_MAX_SIZE (bytes), CACHE_SKIP_ALLOWED, and
+// CACHE_CONTROL_RULES: a JSON object of path prefixes (after /api/v1) to
+// Cache-Control values for anonymous reads.
+func cacheConfig(env func(string) string) (v2api.CacheConfig, error) {
+	cfg := v2api.CacheConfig{Enabled: env("CACHE_ENABLED") == "true", AutoPurge: env("CACHE_AUTO_PURGE") != "false",
+		Namespace: env("CACHE_NAMESPACE"), StatusHeader: env("CACHE_STATUS_HEADER"), SkipAllowed: env("CACHE_SKIP_ALLOWED") == "true"}
+	if v := env("CACHE_TTL"); v != "" {
+		d, err := parseTTL(v)
+		if err != nil || d <= 0 {
+			return cfg, fmt.Errorf("CACHE_TTL must be a duration such as 30s, 5m or 1d")
+		}
+		cfg.TTL = d
+	}
+	if v := env("CACHE_VALUE_MAX_SIZE"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return cfg, fmt.Errorf("CACHE_VALUE_MAX_SIZE must be a positive number of bytes")
+		}
+		cfg.MaxSize = n
+	}
+	if v := env("CACHE_CONTROL_RULES"); v != "" {
+		if err := json.Unmarshal([]byte(v), &cfg.Control); err != nil {
+			return cfg, fmt.Errorf("CACHE_CONTROL_RULES must be a JSON object of path prefixes to Cache-Control values")
+		}
+	}
+	switch env("CACHE_STORE") {
+	case "", "memory":
+	case "redis":
+		if !cfg.Enabled {
+			break
+		}
+		opts, err := redis.ParseURL(env("REDIS"))
+		if err != nil {
+			return cfg, fmt.Errorf("CACHE_STORE=redis needs REDIS, a redis:// URL")
+		}
+		cfg.Redis = redis.NewClient(opts)
+	default:
+		return cfg, fmt.Errorf("CACHE_STORE must be memory or redis")
+	}
+	return cfg, nil
+}
+
+func parseTTL(v string) (time.Duration, error) {
+	if days, ok := strings.CutSuffix(v, "d"); ok {
+		n, err := strconv.Atoi(days)
+		return time.Duration(n) * 24 * time.Hour, err
+	}
+	return time.ParseDuration(v)
 }

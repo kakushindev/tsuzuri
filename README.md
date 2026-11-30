@@ -57,6 +57,8 @@ Email (password reset, invitations, mentions): `EMAIL_TRANSPORT=smtp` with `EMAI
 
 GraphQL: `/api/v1/graphql` and `/api/v1/graphql/system`, generated per caller, with Directus type names; subscriptions use `graphql-transport-ws` on the same paths. Tokens need the `graphql` surface.
 
+Response cache: `CACHE_ENABLED=true` caches reads in memory, or in Redis with `CACHE_STORE=redis` and `REDIS=redis://…`. `CACHE_TTL` defaults to `5m`. Writes purge it unless `CACHE_AUTO_PURGE=false`. `CACHE_STATUS_HEADER` names a HIT/MISS header. `CACHE_CONTROL_RULES` maps path prefixes to `Cache-Control` values for anonymous reads, for example `{"/items/articles": "public, max-age=60"}`. Authenticated responses are always `private, no-store`.
+
 Realtime: `/websocket` speaks the Directus realtime protocol. Sockets sign in with the session cookie, `?access_token=` or an `auth` message; `WEBSOCKETS_AUTH=public` also lets anonymous sockets read what the public policy allows.
 
 Flows: `FLOWS_SCRIPT_TIMEOUT` (default `10s`) and `FLOWS_SCRIPT_MAX_MEMORY_MB` (default 32) limit Run Script; `FLOWS_ENV_ALLOW_LIST` names environment variables flows may read as `$env`; `FLOWS_REQUEST_ALLOW_PRIVATE=true` lets Request URL reach private networks. Every API instance runs queued and scheduled flows; each runs once.

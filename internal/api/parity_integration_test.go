@@ -75,7 +75,7 @@ func reference(t *testing.T) *pgxpool.Pool {
 }
 
 // server starts the v2 API over pool.
-func server(t *testing.T, pool *pgxpool.Pool) (*httptest.Server, *auth.Service) {
+func server(t *testing.T, pool *pgxpool.Pool, opts ...func(*api.App)) (*httptest.Server, *auth.Service) {
 	t.Helper()
 	box, err := auth.NewBox(strings.Repeat("k", 32))
 	if err != nil {
@@ -96,6 +96,9 @@ func server(t *testing.T, pool *pgxpool.Pool) (*httptest.Server, *auth.Service) 
 	t.Cleanup(stop)
 	go app.Events.Listen(listen, pool)
 	app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
+	for _, o := range opts {
+		o(app)
+	}
 	srv := httptest.NewServer(app.Handler())
 	t.Cleanup(srv.Close)
 	app.StartFlows(listen)

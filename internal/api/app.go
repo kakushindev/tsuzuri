@@ -44,8 +44,11 @@ type App struct {
 	Events     *events.Bus // committed changes (realtime, flows, caches)
 	Realtime   RealtimeConfig
 	Flows      FlowsConfig
+	Cache      CacheConfig // response cache (API-7)
 
 	flowOnce      sync.Once
+	cacheOnce     sync.Once
+	cacheState    *responseCache
 	gqlOnce       sync.Once
 	gqlSchemas    *gqlCache
 	flowSt        *flowState
@@ -72,7 +75,7 @@ func (a *App) Handler() http.Handler {
 		a.Items.Hooks = activityHooks{a}
 	}
 	a.routes()
-	inner := a.server.Handler()
+	inner := a.cacheMiddleware(a.server.Handler())
 	// Resolve the caller once per request and remember who is acting, for
 	// activity rows. Failures are left to the route (public routes and
 	// clear 401s).
@@ -100,8 +103,14 @@ func (a *App) Engine(ctx context.Context) (*query.Engine, error) {
 	if err != nil {
 		return nil, err
 	}
+	changed := a.engine != nil
 	a.engine = &query.Engine{Model: query.NewModel(schema.WithSystem(s)), Limits: query.DefaultLimits}
 	a.version = v
+	if changed && a.Cache.Enabled {
+		// The schema changed (possibly via the CLI): cached answers may be
+		// shaped by the old one. Purge without holding a.mu.
+		go a.PurgeCache(context.WithoutCancel(ctx))
+	}
 	return a.engine, nil
 }
 

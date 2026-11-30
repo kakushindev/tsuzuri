@@ -294,7 +294,16 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 - Parity: 254 requests, 249 match, 5 documented differences, 0 mismatches. All 43 GraphQL requests match Directus in status and data: lists, by ID, relations, M2M, files, relational and quantifier filters, variables, search and pages, aggregates with groups, nested arguments, aliases and fragments, date functions, system queries, mutations and the error cases.
 - `TestGraphQL` covers two users with the same access shape but `$CURRENT_USER` rules each seeing only their own rows, hidden fields, introspection, the `graphql` token surface, GET (and mutations refused over GET), a blocking flow cancelling a mutation, admin update and delete, a permission change applying on the next request, and a subscription that delivers the subscriber's own new item and not another user's.
 
-**Open in step 14.** The response cache (API-7), the TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6). For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
+**Built: response cache (API-7).**
+- Off by default. `CACHE_ENABLED=true` caches successful GET reads of items, system collections and GraphQL, in memory or in Redis (`CACHE_STORE=redis`, `REDIS`).
+- **Keys.** An entry is keyed by the path, the query, the caller's user, the effective policies after IP checks, the admin flag, the token limits, the language and the schema version. A cached answer only reaches a caller who would get the same one, so `$CURRENT_USER` rules stay per user.
+- **Purging.** Auto-purge (on by default) clears the cache on every committed write on any instance, through `pg_notify`. Any write through an instance purges it at once, as does a schema change it notices. The Redis store purges by bumping a generation counter, so every instance sees the purge.
+- **Headers.** A hit gets a fresh `X-Request-ID`, which is also written into the body. Authenticated responses stay `private, no-store`. `CACHE_CONTROL_RULES` sets `Cache-Control` per path prefix for anonymous reads.
+- **Other settings** use Directus' names: `CACHE_TTL`, `CACHE_NAMESPACE`, `CACHE_STATUS_HEADER`, `CACHE_VALUE_MAX_SIZE` and `CACHE_SKIP_ALLOWED`.
+
+**Evidence.** `TestResponseCache` runs on memory and on Redis (miniredis). It covers a miss and then a hit with a fresh request ID; two users with `$CURRENT_USER` rules on one URL each getting their own rows; a write purging; skipping with `Cache-Control: no-store`; a revoked permission taking effect on the next request; and Cache-Control rules applying only to anonymous reads. `TestCacheConfig` covers the settings.
+
+**Open in step 14.** The TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6). The cache doesn't purge for raw SQL writes that bypass the API and its events, nor for CLI schema changes until an instance next loads the schema; the TTL bounds both. For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
 
 ## 2. Stack deliverables by step
 
