@@ -47,6 +47,7 @@ type env struct {
 	owner    string // owner connection string
 	runtime  string // runtime role connection string
 	base     string // http://127.0.0.1:port
+	studio   string // studio build directory
 	pool     *pgxpool.Pool
 }
 
@@ -114,13 +115,6 @@ func setup(t *testing.T, studioDir string, managed ...bool) *env {
 	}
 
 	// The locked-mode API uses the restricted runtime role.
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := l.Addr().String()
-	l.Close()
-	e.base = "http://" + addr
 	studio := studioDir
 	if studio == "" {
 		studio = filepath.Join(e.dir, "studio")
@@ -128,13 +122,30 @@ func setup(t *testing.T, studioDir string, managed ...bool) *env {
 		_ = os.WriteFile(filepath.Join(studio, "index.html"), []byte("<!doctype html><title>Tsuzuri</title>"), 0o644)
 		_ = os.WriteFile(filepath.Join(studio, "studio-static", "app.js"), []byte("console.log(1)"), 0o644)
 	}
-	api := exec.Command(e.bin, "api")
 	dbURL := e.runtime
 	if len(managed) > 0 && managed[0] {
 		dbURL = e.owner
 	}
+	e.studio = studio
+	e.base = e.start(dbURL, filepath.Join(e.dir, "storage"))
+	return e
+}
+
+// start runs the API against a database and storage directory, waits until
+// it's ready and returns its base URL. It stops when the test ends.
+func (e *env) start(dbURL, storage string) string {
+	t := e.t
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	base := "http://" + addr
+	api := exec.Command(e.bin, "api")
 	api.Env = append(append(os.Environ(), extraEnv...), "DATABASE_URL="+dbURL, "TSUZURI_SECRET_KEY="+secret, "HTTP_ADDR="+addr,
-		"PUBLIC_ORIGIN="+e.base, "STUDIO_DIR="+studio, "STORAGE_DIR="+filepath.Join(e.dir, "storage"), "OTEL_EXPORTER_OTLP_ENDPOINT=")
+		"PUBLIC_ORIGIN="+base, "STUDIO_DIR="+e.studio, "STORAGE_DIR="+storage, "OTEL_EXPORTER_OTLP_ENDPOINT=")
 	var log bytes.Buffer
 	api.Stdout, api.Stderr = &log, &log
 	if err := api.Start(); err != nil {
@@ -149,11 +160,11 @@ func setup(t *testing.T, studioDir string, managed ...bool) *env {
 	})
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		res, err := http.Get(e.base + "/readyz")
+		res, err := http.Get(base + "/readyz")
 		if err == nil {
 			res.Body.Close()
 			if res.StatusCode == 200 {
-				break
+				return base
 			}
 		}
 		if time.Now().After(deadline) {
@@ -161,7 +172,6 @@ func setup(t *testing.T, studioDir string, managed ...bool) *env {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return e
 }
 
 type response struct {

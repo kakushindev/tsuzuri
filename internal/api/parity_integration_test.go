@@ -135,6 +135,12 @@ func TestParity(t *testing.T) {
 		}
 	}
 	t.Logf("%d requests: %d match, %d documented differences, %d mismatches", len(rows), counts[paritykit.Match], counts[paritykit.Documented], counts[paritykit.Mismatch])
+	// The published compatibility matrix comes from this run.
+	if out := os.Getenv("PARITY_MATRIX"); out != "" {
+		if err := paritykit.WriteMatrix(out, "tsuzuri", rows); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 // TestSystemGuards: system collections only through their endpoints, and

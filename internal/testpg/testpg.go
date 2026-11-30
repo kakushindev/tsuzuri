@@ -113,6 +113,20 @@ func Database(t testing.TB) string {
 	return name
 }
 
+// EmptyDatabase creates an empty, unmigrated database (the cluster's default
+// locale) for one test, dropped afterwards, and returns its name.
+func EmptyDatabase(t testing.TB) string {
+	t.Helper()
+	name := fmt.Sprintf("e%d_%d", os.Getpid(), counter.Add(1))
+	if err := exec_(context.Background(), "postgres", "CREATE DATABASE "+name); err != nil {
+		t.Fatalf("create empty database: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = exec_(context.Background(), "postgres", "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+	})
+	return name
+}
+
 // SocketDir is the cluster's Unix socket directory.
 func SocketDir() string { return socketDir }
 
