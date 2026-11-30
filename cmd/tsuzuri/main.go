@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/fx"
 	"tsuzuri/db"
+	"tsuzuri/internal/auth"
 	"tsuzuri/internal/enrollment"
 	"tsuzuri/internal/identity"
 	"tsuzuri/internal/policy"
@@ -17,7 +18,7 @@ import (
 	"tsuzuri/internal/schema"
 )
 
-const usage = "usage: tsuzuri api|worker|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema configure TABLE...|schema inspect SCHEMA TABLE|schema remove NAME|schema sync-grants|account bootstrap EMAIL|policy apply FILE|policy remove ROLE COLLECTION|policy list"
+const usage = "usage: tsuzuri api|worker|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema configure TABLE...|schema inspect SCHEMA TABLE|schema remove NAME|schema sync-grants|account bootstrap EMAIL|auth bootstrap EMAIL|auth set-password EMAIL|auth unlock EMAIL|auth enable-local|policy apply FILE|policy remove ROLE COLLECTION|policy list"
 
 // Offline operator commands; they use the operator DATABASE_URL, never an HTTP route.
 var operatorCommands = map[string]func(context.Context, *pgxpool.Pool, []string) error{
@@ -32,6 +33,9 @@ var operatorCommands = map[string]func(context.Context, *pgxpool.Pool, []string)
 	},
 	"account": func(ctx context.Context, pool *pgxpool.Pool, args []string) error {
 		return identity.Command(ctx, pool, args, os.Stdin, os.Stdout)
+	},
+	"auth": func(ctx context.Context, pool *pgxpool.Pool, args []string) error {
+		return auth.Command(ctx, pool, args, os.Stdin, os.Stdout)
 	},
 	"policy": func(ctx context.Context, pool *pgxpool.Pool, args []string) error {
 		return policy.Command(ctx, pool, args, os.Stdout)
