@@ -342,6 +342,27 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows the refere
 - AI: AI-4 and AI-5 (phase D). The sharing switch doesn't follow relational paths into blocked collections, so `fields=author.email` on a shared collection still reaches the users collection. There's no streaming in the assistant. Translation covers `translations` fields only.
 - The cache isn't purged after raw SQL or CLI schema changes until the TTL or the next schema load.
 
+### Step 15 progress (30 November – 1 December 2026)
+
+**Done.**
+- **Cleanup before release.** v1 is gone and the migrations are one baseline (§0). The reference fixture is now Harbor Commons, a synthetic project built by `test/parity/design`; nothing in the repository or its history comes from a real project, and re-recording reproduces the goldens byte for byte.
+- **Gate 6, API parity.** `test/parity/MATRIX.md` is the published compatibility matrix (254 requests: 249 match, 5 documented differences, 0 mismatches), written by `TestParity` with `PARITY_MATRIX`.
+- **Gate 7, performance.** `go run ./test/perf` grows the fixture to 100k clubs and runs 50 readers with row rules and 5 editors. With users pausing about a second between requests, permission-filtered list pages have p95 179 ms and no errors ([test/perf/RESULTS.md](test/perf/RESULTS.md), which also has a pause-free stress run). The first runs found relational reads scanning child tables once per parent row: the DDL engine now indexes every foreign key it creates. The API's pool is `DATABASE_MAX_CONNS` (default 16).
+- **Gate 8, recovery.** `deploy/backup.sh` and `deploy/restore.sh`; `TestRecovery` backs up, wipes, restores into an empty database and checks revisions, sessions issued before the backup, permission denials and asset bytes.
+- **Gate 2, sign-in surfaces.** SSO providers had no operator surface. `tsuzuri auth provider list|set FILE|enable|disable|remove` and `auth disable-local` manage them, with secrets from stdin and the no-sign-in guard (`TestProviderCommands`).
+- **Accessibility.** axe now also runs with errors showing and with a select open; all pass. Reduced motion turned animations off rather than shortening them, which could leave a closed dialog mounted in Firefox; fixed.
+- **Browsers.** `STUDIO_BROWSER=firefox|webkit`: WebKit and Chromium pass all 32 journeys.
+- **Operator guide.** [OPERATIONS.md](OPERATIONS.md): database roles and schema modes, the secret key, SSO and break-glass, storage, backup and restore, upgrades, observability.
+
+**Open (release gates still without evidence).**
+- Gate 2: the auth matrix against a real Authentik container (tests use an in-process OIDC provider).
+- Gate 4: the keyboard-only editor journey end to end, and NVDA/Firefox and VoiceOver/Safari recordings (need a person).
+- Gate 1: rebuilding the whole reference schema in the studio (each feature is covered by the data model journeys; the full rebuild is by snapshot import).
+- A run against a real S3 or R2 bucket (MinIO only so far).
+- Firefox passes 29 to 30 of 32 journeys: intermittent failures right after drawers close, and Playwright's Firefox build crashes reading an image and inside axe. Needs a closer look before Firefox is listed as supported.
+- The Material Symbols font is 4 MB. Subsetting needs a product decision: the icon picker accepts any icon name, and a subset would show unknown names as text.
+- Upgrade rehearsal from a previous release: this is the first release on the new baseline, so there's nothing to upgrade from yet.
+
 ## 2. Stack deliverables by step
 
 - **Step 1 — contract baseline:** pin Fuego, `kin-openapi` and a separate OpenAPI 3.1 validator in CI. Diff the merged spec for the reference fixture against the last released baseline. An incompatible change to a system route needs a new API version.

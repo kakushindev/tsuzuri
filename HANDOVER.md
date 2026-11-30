@@ -20,7 +20,7 @@ Updated 30 November 2026 for the next agent. Steps 1–14 are done: phases A, B 
 
 ## State
 
-Steps 1–14 are committed. v1 is gone: one process mode (`tsuzuri api`), and the migrations were reset to a single `001_initial.sql` baseline, so databases created before the reset must be recreated. Step 15 (hardening and release) is in progress.
+Steps 1–14 are committed. v1 is gone: one process mode (`tsuzuri api`), and the migrations were reset to a single `001_initial.sql` baseline, so databases created before the reset must be recreated. Step 15 (hardening and release) is in progress; see its section in IMPLEMENTATION.md for what's done and the release gates still open.
 
 **Every build links libvips (cgo).** On macOS, run `brew install vips pkg-config`, then:
 
