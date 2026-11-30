@@ -63,7 +63,15 @@ Fuego problems found and worked around (each covered by a test):
 4. The default 400/500 `HTTPError` responses leave an orphaned `HTTPError` component. Unreferenced components are pruned.
 5. Fuego writes its own cheatsheet into `info.description`, puts the Go handler path (`tsuzuri/internal/...func2`) at the top of every operation description and uses `funcN` as summaries. These are scrubbed, and routes must set an explicit summary.
 
-**Still open in step 1:** the image-library spike.
+**Image-library spike: done. Decided: libvips everywhere** (no pure-Go fallback; dev, CI and production all link libvips). Details and reproduction in [spikes/imaging/RESULTS.md](spikes/imaging/RESULTS.md). On a 12 MP photo cropped and resized to 800×450, libvips 8.14 with shrink-on-load took 46 ms (JPEG) and 65 ms (WebP) at 123 MiB peak, against 267 ms and 273 ms at 229 MiB for pure Go with WASM codecs. Pure Go also ignores EXIF orientation and ICC profiles. Recommendation: libvips (cgo, `libvips42` in the runtime image) for production transforms in the worker, with header-checked pixel limits; AVIF quality presets still need a visual comparison because libheif and libavif quality scales differ. Consequences for later steps: the `Dockerfile` backend stage builds with `CGO_ENABLED=1` against `libvips-dev` and the runtime stage installs `libvips42`; developers and CI need libvips installed (`brew install vips` on macOS, `libvips-dev` on Debian/Ubuntu) — done in step 12, when transforms land, so v1 builds stay static until then.
+
+**Step 1 is complete.**
+
+### Step 2 progress (30 November 2026)
+
+**Done:** [test/parity](test/parity/README.md) holds the Harbor Commons schema snapshot (exported read-only from the console) and access fixture, a deterministic seeder, a 211-request corpus (120 cases × identities), goldens recorded from Directus 11.16.1, and a compare runner that writes a compatibility matrix. Two full reset-and-record runs produced identical goldens; the runner's self-check against Directus matches 211/211 and reports a deliberately altered golden as a mismatch.
+
+**Open:** run the `-scale 100` load dataset and record query plans (needed by step 5); wire the reset → compare run into CI once Tsuzuri serves `/items` (step 8). Directus's built-in "app access minimum" rules are not seeded as stored rows, so Harbor Commons's slightly different stored `directus_users` read rule for Shop Desk isn't reproduced.
 
 ## 2. Stack deliverables by step
 

@@ -1,0 +1,47 @@
+# Directus parity harness
+
+Step 2 of [IMPLEMENTATION.md](../../IMPLEMENTATION.md). It records how Directus 11.16.1 answers a fixed request corpus against the Harbor Commons reference schema, so Tsuzuri can be compared with it field by field (PRD API-8).
+
+| Path | Contents |
+|---|---|
+| `fixture/schema.snapshot.json` | Harbor Commons Console's Directus schema snapshot (11.16.1): 39 collections, 189 fields, 41 relations. No content rows. |
+| `fixture/access.json` | Harbor Commons's folders, roles, policies and permission rules (user IDs removed). |
+| `seed/` | Deterministic synthetic content for every collection, the policies and permissions, files, and one user per corpus identity. `-scale N` multiplies row counts (`-scale 100` is the load dataset). |
+| `corpus.json` | 120 cases, 211 requests across `anon`, `admin`, `shop`, `newsroom`, `gallery`, `voting` and an invalid token: every filter operator, relational paths, `deep`, translations, aggregates, date functions, files, errors and writes. |
+| `golden/directus/` | One normalized response per request, recorded from Directus. |
+| `paritykit/` | Shared IDs, identities, corpus expansion and normalization. |
+| `record/`, `compare/` | Record goldens; replay the corpus against a target and write the compatibility matrix. |
+
+All data is synthetic. Primary keys are derived from stable names, so Directus and Tsuzuri hold identical rows. Tokens and passwords are local test values for a disposable instance.
+
+## Record goldens
+
+Needs Docker. From the repository root:
+
+```sh
+bash test/parity/reset.sh          # fresh Directus 11.16.1 + Postgres, snapshot applied, seeded
+go run ./test/parity/record        # writes test/parity/golden/directus
+docker compose -f test/parity/compose.yaml down -v
+```
+
+Recording is deterministic: two full reset-and-record runs produce identical goldens. Re-record only when the corpus or seed changes, and commit the result.
+
+## Compare a target
+
+Write cases change state, so reset the target before each run.
+
+```sh
+go run ./test/parity/compare -target directus                     # harness self-check: 211/211 match
+go run ./test/parity/compare -target tsuzuri -url http://127.0.0.1:8080 -matrix test/parity/MATRIX.md
+```
+
+For Tsuzuri the runner prefixes `/api/v1`, reads `data` from the `{meta, data, error}` envelope, and classifies deliberate differences (for example 404 instead of Directus's 403 for hidden or missing items) as "documented difference" rather than mismatch. Error codes are compared by status only, since Tsuzuri uses its own codes. The command exits non-zero on any mismatch.
+
+## What the goldens already show about Directus
+
+- Hidden and missing items, unknown collections and unknown fields all return 403 `FORBIDDEN`.
+- `meta.total_count` counts only rows the caller may read (Photo Intake API sees 30 of 60 submissions).
+- A create the caller can't read back returns 204 with no body (Photo Intake API creating a pending submission).
+- Filtering through a relation the caller can't read is 403 (Public filtering files by `folder.name`).
+- `_contains` on a JSON field is 400 `INVALID_QUERY`.
+- Aggregates return counts as strings (`{"count": "200"}`), and date functions appear as `<field>_<function>` keys (`published_at_month`).

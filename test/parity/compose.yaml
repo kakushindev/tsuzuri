@@ -1,0 +1,39 @@
+# Directus 11.16.1 reference instance for recording golden responses
+# (IMPLEMENTATION.md step 2). Disposable: no volumes, credentials are local
+# test values only.
+name: tsuzuri-parity
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: directus
+      POSTGRES_PASSWORD: parity-only
+      POSTGRES_DB: directus
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U directus -d directus]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  directus:
+    image: directus/directus:11.16.1
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["127.0.0.1:18055:8055"]
+    environment:
+      KEY: parity-key
+      SECRET: parity-secret-not-for-production
+      DB_CLIENT: pg
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_DATABASE: directus
+      DB_USER: directus
+      DB_PASSWORD: parity-only
+      ADMIN_EMAIL: parity-admin@example.com
+      ADMIN_PASSWORD: parity-admin-password
+      PUBLIC_URL: http://127.0.0.1:18055
+      TELEMETRY: "false"
+      CACHE_ENABLED: "false"
+      RATE_LIMITER_ENABLED: "false"
+      QUERY_LIMIT_MAX: "-1"
+    volumes:
+      - ./fixture:/fixture:ro
