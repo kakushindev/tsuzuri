@@ -31,7 +31,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.tsuzuri_users, public.tsuzu
     public.tsuzuri_tokens, public.tsuzuri_oidc_states, public.tsuzuri_files, public.tsuzuri_folders,
     public.tsuzuri_translations, public.tsuzuri_presets, public.tsuzuri_activity, public.tsuzuri_revisions,
     public.tsuzuri_comments, public.tsuzuri_shares, public.tsuzuri_notifications, public.tsuzuri_user_links, public.tsuzuri_flows, public.tsuzuri_operations,
-    public.tsuzuri_flow_runs, public.tsuzuri_flow_jobs TO tsuzuri_runtime;
+    public.tsuzuri_flow_runs, public.tsuzuri_flow_jobs, public.tsuzuri_mcp_log, public.tsuzuri_oauth_clients,
+    public.tsuzuri_oauth_codes TO tsuzuri_runtime;
 GRANT SELECT, UPDATE ON TABLE public.tsuzuri_auth_settings, public.tsuzuri_settings TO tsuzuri_runtime;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO tsuzuri_runtime;
 -- Collection tables: DML on every table that isn't a tsuzuri_ system table,

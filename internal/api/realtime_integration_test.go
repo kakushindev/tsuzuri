@@ -91,7 +91,7 @@ func TestRealtime(t *testing.T) {
 		t.Errorf("auth timeout: %v", m)
 	}
 	// A token without the realtime scope is refused.
-	_, apiOnly, _ := svc.CreateToken(context.Background(), c.meID(), auth.TokenRequest{Name: "api only"})
+	_, apiOnly, _ := svc.CreateToken(context.Background(), c.meID(), auth.TokenRequest{Name: "api only", Surfaces: []string{"api"}})
 	if m := dial(t, c.url, apiOnly).next("auth", time.Second); m != nil && m["status"] == "ok" {
 		t.Errorf("api-only token on the socket: %v", m)
 	}

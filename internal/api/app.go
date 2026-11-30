@@ -45,8 +45,12 @@ type App struct {
 	Realtime   RealtimeConfig
 	Flows      FlowsConfig
 	Cache      CacheConfig // response cache (API-7)
+	MCP        MCPConfig
 
 	flowOnce      sync.Once
+	inner         http.Handler // the API without the cache, for in-process calls (MCP)
+	mcpOnce       sync.Once
+	mcpLimit      *mcpLimiter
 	cacheOnce     sync.Once
 	cacheState    *responseCache
 	gqlOnce       sync.Once
@@ -75,7 +79,8 @@ func (a *App) Handler() http.Handler {
 		a.Items.Hooks = activityHooks{a}
 	}
 	a.routes()
-	inner := a.cacheMiddleware(a.server.Handler())
+	a.inner = a.server.Handler()
+	inner := a.cacheMiddleware(a.inner)
 	// Resolve the caller once per request and remember who is acting, for
 	// activity rows. Failures are left to the route (public routes and
 	// clear 401s).

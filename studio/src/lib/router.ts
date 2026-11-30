@@ -58,6 +58,7 @@ export type Route =
   | { name: "files" }
   | { name: "settings"; page: string; sub?: string }
   | { name: "account" }
+  | { name: "oauth"; query: URLSearchParams }
   | { name: "not-found" };
 
 export function match(path: string): Route {
@@ -87,6 +88,8 @@ export function match(path: string): Route {
       return parts[3] ? { name: "settings", page: parts[2], sub: parts[3] } : { name: "settings", page: parts[2] ?? "project" };
     case "account":
       return { name: "account" };
+    case "oauth":
+      return { name: "oauth", query: u.searchParams };
   }
   return { name: "not-found" };
 }

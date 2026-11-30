@@ -49,6 +49,8 @@ func (a *App) routes() {
 	a.realtimeRoutes()
 	a.flowRoutes()
 	a.graphqlRoutes()
+	a.mcpRoutes()
+	a.oauthRoutes()
 	fuego.GetStd(a.server.F, BasePath+"/openapi.json", a.withCaller(a.server.SpecHandler(a.collectionDocs)).ServeHTTP, fuego.OptionHide())
 }
 
@@ -111,7 +113,7 @@ func (a *App) systemRoutes() {
 		case "tsuzuri_files":
 			// Uploads, replace and delete: fileRoutes.
 			continue
-		case "tsuzuri_activity", "tsuzuri_revisions":
+		case "tsuzuri_activity", "tsuzuri_revisions", "tsuzuri_mcp_log":
 			continue // written only by the system
 		case "tsuzuri_flow_runs":
 			fuego.DeleteStd(a.server.F, one, bind(h.Delete), hide) // runs are written by the engine

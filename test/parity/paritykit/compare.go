@@ -202,6 +202,9 @@ func lookupAdminID(base string) (string, error) {
 	return r.Data.ID, nil
 }
 
+// SlugResolver resolves corpus placeholders against a running target.
+func SlugResolver(base string) Resolver { return slugResolver(base) }
+
 func slugResolver(base string) Resolver {
 	return func(kind string, n int) (string, error) {
 		q := url.Values{

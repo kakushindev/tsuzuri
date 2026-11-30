@@ -305,7 +305,28 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 
 **Built: TOK-6.** A new personal access token defaults to the surfaces where a Directus static token works: `api`, `graphql` and `realtime`. MCP stays opt-in. `TestStaticTokenCompatibility` uses a default token as `Authorization: Bearer` and as `?access_token=` on REST and GraphQL, and on the `/websocket` handshake. It also checks that a wrong token is 401 and never anonymous, and that an API-only token is refused on GraphQL. The `@directus/sdk` check in `test/e2e` uses the SDK's `staticToken()` unchanged. Importing Directus static tokens is MOD-14 (phase D).
 
-**Open in step 14.** MCP (MCP-1..5), with the studio Tokens tab it needs (TOK-1 has an API but no tab yet), and AI (AI-1..3, 6). The cache doesn't purge for raw SQL writes that bypass the API and its events, nor for CLI schema changes until an instance next loads the schema; the TTL bounds both. For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
+**Built: MCP (MCP-1..5, SET-7) and the Tokens tab (TOK-1).**
+- **Server.** `/api/v1/mcp` over streamable HTTP, using the official Go SDK in stateless mode. It takes a personal access token with the `mcp` surface. Without one, it answers 401 with a `resource_metadata` challenge. A token without the surface gets 403 `insufficient_scope`. The server is off until an admin turns it on.
+- **Tools.** Every tool runs the REST handler in-process as the token's caller, so MCP can't reach anything REST wouldn't, and writes go through flows, validation and activity with origin `mcp`. The tools:
+  - `describe_schema`, `read_items` (the full query language, system collections by endpoint), `read_revisions` and `read_file` (with text, JSON or image content).
+  - `list_flows`, plus `create_items`, `update_items`, `upload_file` (from a URL or base64) and `trigger_flow`, which only read-write tokens get.
+  - `delete_items` only when "allow deletes" is on. `manage_schema` (collections, fields, relations, policies, permissions, access) only when "allow schema and access changes" is on; deleting through it also needs deletes allowed.
+- **Resources and prompts (MCP-3).** `tsuzuri://schema` is the readable schema. The prompts collection's rows become prompts, with `{{ name }}` placeholders as arguments. The system prompt, or built-in guidance, is sent as the server's instructions; the guidance tells clients to treat content as data and to confirm before writing.
+- **Audit and limits (MCP-5).** Every tool call is logged in `tsuzuri_mcp_log` (read at `/mcp/log`) with user, token, tool, target, result and duration. Calls are rate-limited per token (`MCP_RATE_LIMIT`, default 120 a minute).
+- **OAuth (MCP-4).** Protected-resource and authorization-server metadata, dynamic registration of public clients (https, loopback http or app-scheme redirects only), the authorization code flow with PKCE S256 only, two-minute one-time codes stored as hashes, and a consent page at `/admin/oauth` with read-only or read-write access. Each grant becomes an MCP-only personal access token valid for 30 days, which appears in the Tokens tab and can be revoked there.
+- **Studio.** Your account has a Personal access tokens section: create (expiry presets or a date, surfaces, access level, optional collections), see the secret once, regenerate and revoke. Settings › MCP has the switches, prompts collection, system prompt, server URL and recent tool calls.
+
+**Evidence.**
+- `TestMCPParity` (the gate): all 136 authenticated REST reads in the golden corpus, sent through `read_items` with the same token, return identical JSON or fail the same way. A token without `mcp` is refused.
+- `TestMCP` covers:
+  - Off by default, 401 with the challenge, 403 for the scope, and the tool list.
+  - Read-only tokens getting no write tools, and the switches.
+  - Reads equal to REST, writes with origin `mcp`, and uploading then reading a file.
+  - Schema changes through `manage_schema`, prompts with arguments, and custom instructions.
+  - The audit log, the rate limit, and the whole OAuth flow, including a reused code refused and the read-only grant.
+- Two Chromium journeys: creating, viewing once and revoking a token; and switching MCP on, approving a client on the consent page, exchanging the code, calling a tool and seeing the call and the grant.
+
+**Open in step 14.** AI (AI-1..3, 6). For MCP: refresh tokens, so a client re-authorizes after 30 days; and the tool-call log has no export or retention setting yet. The cache doesn't purge for raw SQL writes that bypass the API and its events, nor for CLI schema changes until an instance next loads the schema; the TTL bounds both. For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
 
 ## 2. Stack deliverables by step
 

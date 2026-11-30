@@ -11,7 +11,7 @@ import { project } from "../lib/session.ts";
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : String(e));
 
-function PublicFrame(props: { title: string; children: JSX.Element }) {
+export function PublicFrame(props: { title: string; children: JSX.Element }) {
   const name = () => project()?.project_name ?? "Tsuzuri";
   return (
     <div class="min-h-full grid place-items-center p-4 bg-bg-normal">

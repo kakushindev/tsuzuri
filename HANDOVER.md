@@ -91,4 +91,6 @@ Each step's "Open" list in IMPLEMENTATION.md says what's left. The main items:
 - **GraphQL resolvers must read the caller from the context** (`gqlCallerKey`), never from the builder: schemas are shared between callers with the same access shape.
 - **`@directus/sdk`'s realtime generator drops messages** that arrive while no `next()` is pending; `tests/sdk/check.ts` arms the wait before each write.
 - **Cache keys** include the caller's effective policies and `App.version` (the schema version). Hits replace a marker in the stored body with a new request ID.
+- **MCP tools call REST in-process** (`App.internalCall` on `App.inner`, the API without the cache). New REST behaviour reaches MCP automatically, and parity holds by construction.
+- **OAuth metadata lives at the root** (`/.well-known/oauth-*`); `internal/runtime/v2.go` routes it to the API.
 - **`TestLatestMatchesNewestFile`** (`db/migrate_test.go`) must be bumped with each migration.

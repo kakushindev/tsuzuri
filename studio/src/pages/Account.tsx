@@ -5,6 +5,7 @@ import { ApiError, patch } from "../lib/api.ts";
 import { languages, t } from "../lib/i18n.ts";
 import { project, state, updateMe, type Me } from "../lib/session.ts";
 import { themes } from "../theme/theme.ts";
+import { Tokens } from "./Tokens.tsx";
 
 /** The user's own appearance, theme and language (overriding the project defaults). */
 export function Account() {
@@ -31,6 +32,7 @@ export function Account() {
   const projectDefault = (v: string) => t("Project default ({value})", { value: v });
 
   return (
+    <div class="grid gap-12">
     <Show when={me()}>
       {m => (
         <form class="grid gap-10 max-w-[792px]" onSubmit={e => { e.preventDefault(); void save(); }}>
@@ -79,5 +81,7 @@ export function Account() {
         </form>
       )}
     </Show>
+    <Tokens />
+    </div>
   );
 }

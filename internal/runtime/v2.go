@@ -106,6 +106,13 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 			return err
 		}
 		app.Cache = cacheCfg
+		if v := os.Getenv("MCP_RATE_LIMIT"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 {
+				return fmt.Errorf("MCP_RATE_LIMIT must be a positive number of tool calls per minute")
+			}
+			app.MCP.RatePerMinute = n
+		}
 		reqLog := l.WithOptions(zap.WrapCore(func(c zapcore.Core) zapcore.Core { return zapcore.NewTee(c, app.Logs) }))
 		app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
 		cors, err := corsOrigins(os.Getenv("CORS_ORIGINS"))
@@ -184,6 +191,8 @@ func v2Route(p string) string {
 		return "/assets/*"
 	case p == "/websocket":
 		return p
+	case strings.HasPrefix(p, "/.well-known/oauth-") || p == "/.well-known/openid-configuration":
+		return "/.well-known/*" // OAuth metadata for MCP clients
 	case strings.HasPrefix(p, "/studio-static/"):
 		return "/studio-static/*"
 	}
@@ -227,7 +236,7 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 			}
 		}
 		h.api.ServeHTTP(w, r)
-	case route == "/websocket":
+	case route == "/websocket" || route == "/.well-known/*":
 		h.api.ServeHTTP(w, r)
 	case route == "/assets/*" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		h.api.ServeHTTP(w, r) // v2 assets: permission-checked, with transforms

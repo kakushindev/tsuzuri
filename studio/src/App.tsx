@@ -7,6 +7,8 @@ import { collections, load, signOut, state } from "./lib/session.ts";
 import { Account } from "./pages/Account.tsx";
 import { Login } from "./pages/Login.tsx";
 import { FlowPage, FlowsList } from "./pages/Flows.tsx";
+import { MCPSettings } from "./pages/MCP.tsx";
+import { OAuthConsent } from "./pages/OAuth.tsx";
 import { AppearanceSettings, ProjectSettings, SettingsNav, settingsTitle } from "./pages/Settings.tsx";
 import { CollectionPage, collectionTitle, DataModel } from "./pages/DataModel.tsx";
 import { Policies, PolicyPage } from "./pages/Policies.tsx";
@@ -58,6 +60,7 @@ function Studio() {
                   <Match when={page() === "policies" && sub()} keyed>{id => <PolicyPage id={id as string} />}</Match>
                   <Match when={page() === "translations"}><Translations /></Match>
                   <Match when={page() === "flows" && !sub()}><FlowsList /></Match>
+                  <Match when={page() === "mcp"}><MCPSettings /></Match>
                   <Match when={page() === "flows" && sub()} keyed>{id => <FlowPage id={id as string} />}</Match>
                   <Match when={page() === "activity"}><ActivityLog /></Match>
                   <Match when={page() === "logs"}><SystemLogs /></Match>
@@ -117,6 +120,9 @@ export function App() {
             </div>
           </div>
         )}
+      </Match>
+      <Match when={route().name === "oauth" && state().kind !== "anonymous" && route()}>
+        {r => <OAuthConsent query={(r() as { query: URLSearchParams }).query} />}
       </Match>
       <Match when={route().name === "login" && route()}>
         {r => <Login error={(r() as { error?: string }).error} redirect={(r() as { redirect?: string }).redirect} />}
