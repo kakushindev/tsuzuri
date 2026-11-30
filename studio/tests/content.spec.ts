@@ -145,11 +145,14 @@ test("two editors: the second save is a recoverable conflict", async ({ browser 
   const a = await ca.newPage(), b = await cb.newPage();
   for (const p of [a, b]) await signIn(p, "/admin/content/e2e_events/1");
   for (const p of [a, b]) await expect(p.getByLabel(/^Title/)).toHaveValue("Launch party");
+  // B has unsaved input when A saves, so B's form isn't refreshed live.
+  await b.getByLabel(/^Title/).fill("Launch party (B)");
+  await b.getByLabel(/^Title/).blur();
   await a.getByLabel(/^Title/).fill("Launch party (A)");
   await a.getByRole("button", { name: "Save", exact: true }).click();
   await expect(a.getByText("Saved.")).toBeVisible();
+  await expect(b.getByText("Someone else saved this item while you were editing.")).toBeVisible();
 
-  await b.getByLabel(/^Title/).fill("Launch party (B)");
   await b.getByRole("button", { name: "Save", exact: true }).click();
   const alert = b.getByRole("alert").filter({ hasText: "Someone else changed this item" });
   await expect(alert).toBeVisible();

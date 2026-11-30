@@ -46,6 +46,7 @@ func (a *App) routes() {
 	a.fileRoutes()
 	a.collabRoutes()
 	a.logRoutes()
+	a.realtimeRoutes()
 	fuego.GetStd(a.server.F, BasePath+"/openapi.json", a.withCaller(a.server.SpecHandler(a.collectionDocs)).ServeHTTP, fuego.OptionHide())
 }
 

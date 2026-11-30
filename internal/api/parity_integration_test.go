@@ -12,12 +12,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"tsuzuri/internal/api"
 	"tsuzuri/internal/auth"
 	"tsuzuri/internal/items"
+	"tsuzuri/internal/events"
 	"tsuzuri/internal/mail"
 	"tsuzuri/internal/schema"
 	"tsuzuri/internal/storage"
@@ -87,7 +89,11 @@ func server(t *testing.T, pool *pgxpool.Pool) (*httptest.Server, *auth.Service) 
 	}
 	app := &api.App{DB: pool, Auth: svc, Version: "test", Key: []byte("cursor-key"), Storage: locations,
 		StagingDir: filepath.Join(dir, "tus"), CacheDir: filepath.Join(dir, "cache"), Files: testFiles,
-		Mail: testMail, Logs: testLogs, Origin: "http://studio.test"}
+		Mail: testMail, Logs: testLogs, Origin: "http://studio.test", Events: events.NewBus(),
+		Realtime: api.RealtimeConfig{AuthTimeout: 500 * time.Millisecond}}
+	listen, stop := context.WithCancel(context.Background())
+	t.Cleanup(stop)
+	go app.Events.Listen(listen, pool)
 	app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
 	srv := httptest.NewServer(app.Handler())
 	t.Cleanup(srv.Close)

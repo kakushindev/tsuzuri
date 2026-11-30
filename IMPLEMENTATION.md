@@ -243,6 +243,22 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 - An Authentik run of the OIDC flows (release gate).
 - Content versions (EDT-8) are phase D.
 
+### Step 14 progress
+
+**Built so far: realtime and collaborative editing (API-4, EDT-9).**
+- **Events.** Every item write publishes `{collection, action, key, user, origin}` with `pg_notify` inside its transaction, so subscribers hear only committed changes, on every API instance. A listener per process holds its own connection outside the pool.
+- **WebSocket at `/websocket`** (Directus protocol). Authentication works through the handshake (session cookie or `?access_token=`) or an `auth` message within the time limit. `WEBSOCKETS_AUTH=public` lets anonymous sockets use the public policy. The server sends heartbeat pings. Message types: `subscribe` (with `query` and an optional `item`; `init` returns the current rows), `unsubscribe`, `items` (create, read, update, delete through the item service, with origin `websocket`), and `presence`.
+- **Permissions per event.** Each event re-resolves the subscriber's credentials and reads the row with their permissions, so a revoked permission or token stops events on the next one. Deletes go only to subscribers who saw the item or can read every row, so hidden keys don't leak.
+- **Presence.** Rooms per item. Joining needs read access to the item. Everyone in a room gets the list of users and the field each is in.
+- **Studio.** The item form shows who else has the item open and which field they're in. A field someone else is in is softly locked until "Edit … anyway". A save elsewhere reloads an unedited form; with local edits, a notice explains that saving will ask which version to keep. Browse pages refresh when items change. A project setting, `collaborative_editing` (migration 017), turns presence off.
+
+**Evidence.**
+- `TestRealtime` covers handshake and message auth, the auth timeout, filtered `init`, permission-filtered create and update events, deletes kept from a subscriber who never saw the item, events stopping after a permission is revoked, and socket CRUD with the connection's permissions.
+- `TestPresence` covers rooms, focus, an outsider refused, leave on disconnect and the project switch.
+- A Chromium journey: two editors see each other, the soft lock and "Edit anyway", a live form refresh, a live list update and the setting.
+
+**Open in step 14.** Flows (FLW-1..4), GraphQL (API-3), the response cache (API-7), the TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6).
+
 ## 2. Stack deliverables by step
 
 - **Step 1 — contract baseline:** pin Fuego, `kin-openapi` and a separate OpenAPI 3.1 validator in CI. Diff the merged spec for the reference fixture against the last released baseline. An incompatible change to a system route needs a new API version.

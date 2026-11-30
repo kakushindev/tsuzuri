@@ -67,7 +67,7 @@ func admin(t *testing.T) (client, *auth.Service) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, tok, err := svc.CreateToken(ctx, id, auth.TokenRequest{Name: "schema"})
+	_, tok, err := svc.CreateToken(ctx, id, auth.TokenRequest{Name: "schema", Surfaces: allSurfaces})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -520,3 +520,5 @@ func (c client) meID() string {
 	_ = json.Unmarshal(c.ok("GET", "/users/me?fields=id", nil), &me)
 	return me.ID
 }
+
+var allSurfaces = []string{"api", "graphql", "realtime", "mcp"}

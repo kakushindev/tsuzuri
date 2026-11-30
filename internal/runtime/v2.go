@@ -25,6 +25,7 @@ import (
 	"go.uber.org/zap/zapcore"
 	v2api "tsuzuri/internal/api"
 	"tsuzuri/internal/auth"
+	"tsuzuri/internal/events"
 	"tsuzuri/internal/imaging"
 	"tsuzuri/internal/items"
 	"tsuzuri/internal/mail"
@@ -38,6 +39,7 @@ const Version = "2.0.0-dev"
 // assets and the studio shell (step 8). It replaces v1's handler.
 func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, l *zap.Logger, shutdown fx.Shutdowner) {
 	var server *http.Server
+	stopEvents := func() {}
 	var studio *os.Root
 	lc.Append(fx.Hook{OnStart: func(context.Context) error {
 		key := os.Getenv("TSUZURI_SECRET_KEY")
@@ -83,6 +85,13 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 		}
 		app.Mail = sender
 		app.Logs = v2api.NewLogRing(500)
+		app.Events = events.NewBus()
+		listenCtx, stopListening := context.WithCancel(context.Background())
+		stopEvents = stopListening
+		go app.Events.Listen(listenCtx, pool)
+		if os.Getenv("WEBSOCKETS_AUTH") == "public" {
+			app.Realtime.Auth = "public"
+		}
 		reqLog := l.WithOptions(zap.WrapCore(func(c zapcore.Core) zapcore.Core { return zapcore.NewTee(c, app.Logs) }))
 		app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
 		cors, err := corsOrigins(os.Getenv("CORS_ORIGINS"))
@@ -105,6 +114,7 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 		l.Info("http listening", zap.String("address", listener.Addr().String()), zap.String("api", "v2"))
 		return nil
 	}, OnStop: func(ctx context.Context) error {
+		stopEvents()
 		if server == nil {
 			return nil
 		}
@@ -156,6 +166,8 @@ func v2Route(p string) string {
 		return v2api.BasePath + "/*"
 	case strings.HasPrefix(p, "/assets/"):
 		return "/assets/*"
+	case p == "/websocket":
+		return p
 	case strings.HasPrefix(p, "/studio-static/"):
 		return "/studio-static/*"
 	}
@@ -173,7 +185,12 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 	if route == "/assets/*" || strings.HasPrefix(r.URL.Path, v2api.BasePath+"/files") || strings.HasPrefix(r.URL.Path, v2api.BasePath+"/utils/import") {
 		budget = 10 * time.Minute
 	}
-	ctx, cancel := context.WithTimeout(ctx, budget)
+	var cancel context.CancelFunc
+	if route == "/websocket" {
+		ctx, cancel = context.WithCancel(ctx) // long-lived; closes with the server
+	} else {
+		ctx, cancel = context.WithTimeout(ctx, budget)
+	}
 	defer cancel()
 	w := &responseStatus{out, 200}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -193,6 +210,8 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
+		h.api.ServeHTTP(w, r)
+	case route == "/websocket":
 		h.api.ServeHTTP(w, r)
 	case route == "/assets/*" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		h.api.ServeHTTP(w, r) // v2 assets: permission-checked, with transforms

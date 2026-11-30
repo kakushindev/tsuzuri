@@ -186,3 +186,45 @@ test("activity and the live system log", async ({ page }) => {
   await expect(page.getByRole("log", { name: "Server logs" })).toContainText("/api/v1/*");
   await axe(page);
 });
+
+test("live updates and presence between two editors", async ({ page, browser }) => {
+  await signIn(page, admin, "/admin/content/e2e_notes/1");
+  await expect(page.getByLabel(/^Title/)).toHaveValue("First draft");
+  // The colleague may edit notes now, so their fields take focus.
+  const [pol] = await api(page, "GET", `/policies?filter=${encodeURIComponent(JSON.stringify({ name: { _eq: "Note readers" } }))}`);
+  await api(page, "POST", "/permissions", { policy: pol.id, collection: "e2e_notes", action: "update", fields: ["*"] });
+
+  const other = await newPage(browser);
+  await signIn(other.page, { email: "colleague@example.com", password: "colleague password 1" }, "/admin/content/e2e_notes/1");
+  await expect(other.page.getByLabel(/^Title/)).toHaveValue("First draft");
+
+  // Each sees the other; focusing a field shows where they are.
+  const viewers = page.getByRole("list", { name: "People viewing this item" });
+  await expect(viewers).toContainText("Cole");
+  await expect(other.page.getByRole("list", { name: "People viewing this item" })).toBeVisible();
+  await other.page.getByLabel(/^Body/).focus();
+  await expect(page.getByText("Editing now: Cole")).toBeVisible();
+  // The field is softly locked until the user chooses to edit anyway.
+  await expect(page.getByLabel(/^Body/)).toBeDisabled();
+  await axe(page);
+  await page.getByRole("button", { name: "Edit Body anyway" }).click();
+  await expect(page.getByLabel(/^Body/)).toBeEnabled();
+  if (shots) await page.screenshot({ path: `${shots}/presence.png` });
+
+  // A save elsewhere refreshes an unedited form.
+  await api(page, "PATCH", "/items/e2e_notes/1", { title: "Edited live" });
+  await expect(other.page.getByLabel(/^Title/)).toHaveValue("Edited live");
+
+  // The list picks up new items without a reload.
+  await other.page.goto("/admin/content/e2e_notes");
+  await expect(viewers).toHaveCount(0);
+  await api(page, "POST", "/items/e2e_notes", { title: "Arrived live" });
+  await expect(other.page.getByText("Arrived live")).toBeVisible();
+  await other.close();
+
+  // The project switch turns presence off.
+  await api(page, "PATCH", "/settings", { collaborative_editing: false });
+  await page.goto("/admin/settings/project");
+  await expect(page.getByLabel("Collaborative editing")).not.toBeChecked();
+  await api(page, "PATCH", "/settings", { collaborative_editing: true });
+});

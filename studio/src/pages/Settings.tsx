@@ -66,14 +66,14 @@ const isAdmin = () => { const s = state(); return s.kind === "ready" && s.access
 export function ProjectSettings() {
   const { settings, setSettings, error } = useSettings();
   const [status, setStatus] = createSignal<Status>({ kind: "idle" });
-  let name!: HTMLInputElement, descriptor!: HTMLInputElement, url!: HTMLInputElement, note!: HTMLTextAreaElement, powered!: HTMLInputElement;
+  let name!: HTMLInputElement, descriptor!: HTMLInputElement, url!: HTMLInputElement, note!: HTMLTextAreaElement, powered!: HTMLInputElement, collab!: HTMLInputElement;
 
   async function save() {
     setStatus({ kind: "saving" });
     try {
       const next = await patch<Project>("/settings", {
         project_name: name.value, project_descriptor: descriptor.value || null, project_url: url.value || null,
-        public_note: note.value || null, powered_by: powered.checked,
+        public_note: note.value || null, powered_by: powered.checked, collaborative_editing: collab.checked,
       });
       setSettings(next);
       updateProject(next);
@@ -111,6 +111,13 @@ export function ProjectSettings() {
               <input ref={powered} type="checkbox" class="size-5" checked={s().powered_by} disabled={!isAdmin()} />
               {t("Show “Powered by Tsuzuri” on the sign-in page")}
             </label>
+            <div class="grid gap-1 md:col-span-2">
+              <label class="flex items-center gap-3">
+                <input ref={collab} type="checkbox" class="size-5" checked={s().collaborative_editing} disabled={!isAdmin()} aria-describedby="s-collab-hint" />
+                {t("Collaborative editing")}
+              </label>
+              <span id="s-collab-hint" class="field-hint">{t("Shows who else has an item open, softly locks fields others are editing, and refreshes forms when someone saves.")}</span>
+            </div>
           </div>
           <Show when={isAdmin()}><SaveBar status={status()} onSave={() => void save()} /></Show>
         </form>

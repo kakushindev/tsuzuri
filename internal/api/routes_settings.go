@@ -14,7 +14,7 @@ import (
 var publicSettings = []string{"project_name", "project_descriptor", "project_url", "project_color", "project_logo",
 	"public_foreground", "public_background", "public_favicon", "public_note", "powered_by", "default_appearance",
 	"default_theme_light", "default_theme_dark", "theme_light_overrides", "theme_dark_overrides", "contrast_guard",
-	"custom_css", "default_language"}
+	"custom_css", "default_language", "collaborative_editing"}
 
 var allSettings = append(append([]string{}, publicSettings...), "storage_asset_transform", "storage_asset_presets",
 	"files_mime_type_allow_list", "storage_default_folder", "modified_on", "modified_by")
@@ -27,7 +27,7 @@ var settingsWritable = map[string]string{
 	"default_theme_dark": "text", "theme_light_overrides": "jsonb", "theme_dark_overrides": "jsonb",
 	"contrast_guard": "boolean", "custom_css": "text", "default_language": "text",
 	"storage_asset_transform": "text", "storage_asset_presets": "jsonb", "files_mime_type_allow_list": "text[]",
-	"storage_default_folder": "uuid",
+	"storage_default_folder": "uuid", "collaborative_editing": "boolean",
 }
 
 var themeName = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
@@ -167,7 +167,7 @@ func checkSetting(k string, v any) string {
 		if _, ok := v.([]any); !ok && v != nil {
 			return "files_mime_type_allow_list must be a list of MIME patterns"
 		}
-	case "powered_by", "contrast_guard":
+	case "powered_by", "contrast_guard", "collaborative_editing":
 		if _, ok := v.(bool); !ok {
 			return k + " must be true or false"
 		}

@@ -11,7 +11,7 @@ export type Project = {
   project_logo: string | null; public_foreground: string | null; public_background: string | null; public_favicon: string | null;
   public_note: string | null; powered_by: boolean; default_appearance: Appearance; default_theme_light: string; default_theme_dark: string;
   theme_light_overrides: Record<string, unknown> | null; theme_dark_overrides: Record<string, unknown> | null;
-  contrast_guard: boolean; custom_css: string | null; default_language: string;
+  contrast_guard: boolean; custom_css: string | null; default_language: string; collaborative_editing: boolean;
 };
 
 export type Me = {

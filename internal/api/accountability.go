@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
+	"tsuzuri/internal/events"
 	"tsuzuri/internal/query"
 )
 
@@ -37,10 +38,19 @@ func (h activityHooks) Written(ctx context.Context, tx pgx.Tx, collection, actio
 		return nil
 	}
 	c := e.Model.Collections[collection]
-	if c == nil || c.Accountability == "" {
+	if c == nil {
 		return nil
 	}
 	act, _ := ctx.Value(actorKey{}).(actor)
+	// Realtime, flows and caches hear about the write once it commits.
+	if collection != "tsuzuri_activity" && collection != "tsuzuri_revisions" {
+		if err := events.Publish(ctx, tx, events.Event{Collection: collection, Action: action, Key: key, User: act.user, Origin: act.origin}); err != nil {
+			return err
+		}
+	}
+	if c.Accountability == "" {
+		return nil
+	}
 	var activity int64
 	if err := tx.QueryRow(ctx, `INSERT INTO public.tsuzuri_activity (action, "user", ip, user_agent, collection, item, origin)
 		VALUES ($1, $2, nullif($3, ''), nullif($4, ''), $5, $6, nullif($7, '')) RETURNING id`,

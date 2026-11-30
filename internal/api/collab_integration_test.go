@@ -33,7 +33,7 @@ func userClient(t *testing.T, c client, svc *auth.Service, email string, perms [
 	var user struct{ ID string }
 	_ = json.Unmarshal(u, &user)
 	c.ok("POST", "/access", map[string]any{"user": user.ID, "policy": p.ID})
-	_, tok, err := svc.CreateToken(context.Background(), user.ID, auth.TokenRequest{Name: "t"})
+	_, tok, err := svc.CreateToken(context.Background(), user.ID, auth.TokenRequest{Name: "t", Surfaces: allSurfaces})
 	if err != nil {
 		t.Fatal(err)
 	}

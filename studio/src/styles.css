@@ -188,6 +188,7 @@
   .rail-button:focus-visible { outline-color: var(--theme--navigation--modules--button--foreground-hover); }
   .rail-button .badge { position: absolute; top: 4px; right: 2px; }
   .rail-spacer { flex: 1; }
+  .presence-field { border-inline-start: 3px solid var(--theme--primary-fill); padding-inline-start: 9px; margin-inline-start: -12px; }
   .avatar {
     width: 36px; height: 36px; border-radius: 9999px; display: grid; place-items: center;
     background: var(--theme--background-accent); color: var(--theme--foreground-accent); font-weight: 600; font-size: 13px;

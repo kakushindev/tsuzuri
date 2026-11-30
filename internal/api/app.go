@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
@@ -16,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"tsuzuri/internal/access"
 	"tsuzuri/internal/auth"
+	"tsuzuri/internal/events"
 	"tsuzuri/internal/items"
 	"tsuzuri/internal/mail"
 	"tsuzuri/internal/query"
@@ -39,6 +41,11 @@ type App struct {
 	Files      FilesConfig
 	Mail       mail.Sender // password reset, invitations, mentions
 	Logs       *LogRing    // recent request logs for the live stream
+	Events     *events.Bus // committed changes (realtime, flows, caches)
+	Realtime   RealtimeConfig
+
+	presenceOnce  sync.Once
+	presenceRooms *presenceHub
 
 	server *Server
 
@@ -151,19 +158,35 @@ func (a *App) caller(r *http.Request) (*Caller, error) {
 	if ck, err := r.Cookie(SessionCookie); err == nil {
 		session = ck.Value
 	}
-	p, err := a.Auth.Authenticate(ctx, bearer, session, auth.Client{IP: ip, UserAgent: r.UserAgent()})
+	return a.resolve(ctx, credentials{bearer: bearer, session: session, ip: ip, userAgent: r.UserAgent(), surface: "api"})
+}
+
+// credentials are what a caller presented; realtime connections keep them
+// to re-check permissions on every event.
+type credentials struct {
+	bearer, session, userAgent, surface string
+	ip                                  netip.Addr
+}
+
+// resolve turns credentials into a caller: identity, then policies.
+func (a *App) resolve(ctx context.Context, cr credentials) (*Caller, error) {
+	p, err := a.Auth.Authenticate(ctx, cr.bearer, cr.session, auth.Client{IP: cr.ip, UserAgent: cr.userAgent})
 	if err != nil {
 		return nil, mapError(err)
 	}
-	c := &Caller{Principal: p, IP: ip}
+	c := &Caller{Principal: p, IP: cr.ip}
 	var acc *access.Accountability
 	if p == nil {
-		acc, err = access.Public(ctx, a.DB, ip)
+		acc, err = access.Public(ctx, a.DB, cr.ip)
 	} else {
-		if !p.Allows("api") {
-			return nil, &Error{Status: 403, Code: "forbidden", Message: "This token isn't allowed to use the REST API."}
+		surface := cr.surface
+		if surface == "" {
+			surface = "api"
 		}
-		acc, err = access.ForUser(ctx, a.DB, p.User, ip)
+		if !p.Allows(surface) {
+			return nil, &Error{Status: 403, Code: "forbidden", Message: fmt.Sprintf("This token isn't allowed to use %s.", surface)}
+		}
+		acc, err = access.ForUser(ctx, a.DB, p.User, cr.ip)
 	}
 	if errors.Is(err, access.ErrInactive) {
 		return nil, &Error{Status: 401, Code: "invalid_token", Message: "Invalid or revoked credentials."}

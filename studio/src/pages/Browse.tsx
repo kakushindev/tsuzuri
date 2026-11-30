@@ -12,6 +12,7 @@ import { canWrite, collectionFields, contentPath, fieldLabel, itemsPath, rowTitl
 import { renderTemplate, show } from "../lib/display.ts";
 import { thumbURL } from "../lib/files.ts";
 import { lang, t } from "../lib/i18n.ts";
+import { subscribe } from "../lib/realtime.ts";
 import { location, navigate } from "../lib/router.ts";
 import type { Collection, Field, Schema } from "../lib/schema.ts";
 import { state } from "../lib/session.ts";
@@ -101,7 +102,17 @@ export function useBrowse(schema: () => Schema, collection: () => Collection) {
     const id = window.setInterval(() => setRefresh(n => n + 1), secs * 1000);
     return () => window.clearInterval(id);
   });
-  onCleanup(() => { window.clearTimeout(timer); current?.abort(); });
+  // Live: refresh shortly after anyone commits a change (API-4).
+  let liveTimer: number | undefined;
+  createEffect(() => name(), c => {
+    const off = subscribe(c, e => {
+      if (e.event === "init") return;
+      window.clearTimeout(liveTimer);
+      liveTimer = window.setTimeout(() => setRefresh(n => n + 1), 300);
+    }, { query: { fields: primaryKey(schema(), c)?.field ?? "id", limit: 1 } });
+    return off;
+  });
+  onCleanup(() => { window.clearTimeout(timer); window.clearTimeout(liveTimer); current?.abort(); });
 
   const update = (patch: Partial<View>) => setView(v => ({ ...v, page: "page" in patch ? patch.page! : 1, ...patch }));
   return { view, update, rows, total, error, loading, reload: () => setRefresh(n => n + 1), preset, interval, setInterval: setIntervalSecs, bookmarkId };

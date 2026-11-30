@@ -1,5 +1,5 @@
 import { DropdownMenu } from "@kobalte/core/dropdown-menu";
-import { createMemo, createSignal, flush, For, onCleanup, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, For, onCleanup, onSettled, Show } from "solid-js";
 import { Confirm } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Notice } from "../components/Notice.tsx";
@@ -12,7 +12,8 @@ import { defaults, readPaths, toPayload, type Item } from "../lib/item.ts";
 import { t } from "../lib/i18n.ts";
 import { guardNavigation, navigate } from "../lib/router.ts";
 import type { Collection, Field, Schema } from "../lib/schema.ts";
-import { tx } from "../lib/session.ts";
+import { focusField, joinPresence, othersHere, subscribe, type Viewer } from "../lib/realtime.ts";
+import { project, state, tx } from "../lib/session.ts";
 
 type Conflict = { current: Item; revision: string };
 
@@ -113,7 +114,15 @@ export function useItem(schema: () => Schema, collection: () => Collection, key:
     await save("stay");
   }
 
-  return { fields, pk, original, edited, setEdited, revision, error, fieldError, conflict, saving, saved, isNew, singleton, dirty, payload, load, save, resolve, setError };
+  /** The saved item's key, once known (singletons learn it on load). */
+  const itemKey = () => {
+    if (isNew()) return undefined;
+    if (!singleton()) return key();
+    const k = original()?.[pk()];
+    return k === undefined || k === null ? undefined : String(k);
+  };
+
+  return { fields, pk, original, edited, setEdited, revision, error, fieldError, conflict, saving, saved, isNew, singleton, dirty, payload, load, save, resolve, setError, itemKey };
 }
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : String(e));
@@ -201,9 +210,31 @@ export function ItemForm(props: { it: ItemState; schema: Schema; collection: Col
     onCleanup(() => { off(); window.removeEventListener("beforeunload", onUnload); });
   });
 
+  // Live updates and presence (API-4, EDT-9).
+  const [remote, setRemote] = createSignal<"changed" | "deleted" | undefined>();
+  const collaborative = () => project()?.collaborative_editing !== false;
+  createEffect(() => (collaborative() ? it.itemKey() : undefined), k => {
+    if (!k) return;
+    const off = subscribe(name, e => {
+      if (e.event === "delete") { setRemote("deleted"); return; }
+      // Our own save is in flight; its result replaces the form anyway.
+      if (e.event !== "update" || it.saving()) return;
+      if (it.dirty()) setRemote("changed");
+      else { setRemote(undefined); void it.load(); }
+    }, { item: k, query: { fields: it.pk() } });
+    const leave = joinPresence(name, k);
+    return () => { off(); leave(); };
+  });
+  const me = () => { const s = state(); return s.kind === "ready" ? s.me.id : undefined; };
+  const others = () => { const k = it.itemKey(); return k ? othersHere(name, k, me()) : []; };
+  const editing = (f: Field) => others().filter(u => u.field === f.field);
+  // Soft lock: a field someone else is in is read-only until "Edit anyway".
+  const [overrides, setOverrides] = createSignal<Set<string>>(new Set());
+  const locked = (f: Field) => editing(f).length > 0 && !overrides().has(f.field);
+
   const writable = () => canWrite(name, it.isNew() ? "create" : "update");
-  const state = (f: Field) => applyConditions(
-    { readonly: !!f.meta?.readonly || !writable() || (!!f.schema?.is_primary_key && !it.isNew()) || (f.meta?.special ?? []).some(s => /^(user|date)-/.test(s)) || (f.schema?.has_auto_increment ?? false),
+  const fieldState = (f: Field) => applyConditions(
+    { readonly: !!f.meta?.readonly || !writable() || locked(f) || (!!f.schema?.is_primary_key && !it.isNew()) || (f.meta?.special ?? []).some(s => /^(user|date)-/.test(s)) || (f.schema?.has_auto_increment ?? false),
       hidden: !!f.meta?.hidden, required: !!f.meta?.required, options: {} },
     (f.meta?.conditions ?? null) as Condition[] | null, it.edited());
   const top = createMemo(() => it.fields().filter(f => !f.meta?.group));
@@ -220,12 +251,23 @@ export function ItemForm(props: { it: ItemState; schema: Schema; collection: Col
     return (
       <div class="form-grid">
         <For each={p.list}>{f => (
-          <Show when={!state(f).hidden}>
-            <div data-width={f.meta?.width?.startsWith("half") ? "half" : f.meta?.width ?? "full"}>
+          <Show when={!fieldState(f).hidden}>
+            <div data-width={f.meta?.width?.startsWith("half") ? "half" : f.meta?.width ?? "full"} data-field={f.field}
+              class={{ "presence-field": editing(f).length > 0 }}>
+              <Show when={editing(f).length && !isGroup(f)}>
+                <p class="m-0 mb-1 text-sm text-primary-text flex flex-wrap items-center gap-2">
+                  <span class="flex items-center gap-1"><Icon name={locked(f) ? "lock" : "edit"} />
+                    {t("Editing now: {names}", { names: editing(f).map(u => u.name).join(", ") })}</span>
+                  <Show when={locked(f) && writable() && !f.meta?.readonly}>
+                    <button type="button" class="bg-transparent border-0 p-0 font-semibold text-primary-text underline cursor-pointer min-h-6" onClick={() => setOverrides(o => new Set(o).add(f.field))}>
+                      {t("Edit {field} anyway", { field: fieldLabel(f) })}</button>
+                  </Show>
+                </p>
+              </Show>
               <Show when={isGroup(f)} fallback={
                 <FieldControl field={f} value={it.edited()[f.field]} onChange={v => it.setEdited(e => ({ ...e, [f.field]: v }))}
-                  schema={props.schema} collection={name} item={it.edited()} readonly={state(f).readonly} required={state(f).required}
-                  options={state(f).options} error={it.fieldError()?.field === f.field ? it.fieldError()!.message : undefined} />
+                  schema={props.schema} collection={name} item={it.edited()} readonly={fieldState(f).readonly} required={fieldState(f).required}
+                  options={fieldState(f).options} error={it.fieldError()?.field === f.field ? it.fieldError()!.message : undefined} />
               }>
                 <details class="card p-4" open={f.meta?.options?.start !== "closed"}>
                   <summary class="font-semibold text-fg-accent cursor-pointer min-h-8 flex items-center gap-2">
@@ -260,13 +302,45 @@ export function ItemForm(props: { it: ItemState; schema: Schema; collection: Col
           </div>
         </div>
       </Show>
+      <Show when={others().length}>
+        <Viewers users={others()} />
+      </Show>
+      <Show when={remote() === "deleted"}>
+        <Notice kind="danger" live>{t("Someone deleted this item. Saving now would fail.")}</Notice>
+      </Show>
+      <Show when={remote() === "changed" && !it.conflict()}>
+        <div class="notice" data-kind="warning" role="status">
+          <Icon name="sync" />
+          <div class="grid gap-2">
+            <span>{t("Someone else saved this item while you were editing. Your changes are kept; saving will ask which version to keep.")}</span>
+            <div><button type="button" class="btn btn-secondary" onClick={() => { setRemote(undefined); void it.load(); }}>{t("Discard mine and load theirs")}</button></div>
+          </div>
+        </div>
+      </Show>
       <Show when={it.error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
       <div role="status" aria-live="polite" class="min-h-0"><Show when={it.saved() && !it.dirty()}><span class="text-success flex items-center gap-1"><Icon name="check_circle" />{t("Saved.")}</span></Show></div>
       <Show when={it.original()} fallback={<Show when={!it.error()}><div class="skeleton h-96" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div></Show>}>
-        <form onSubmit={e => e.preventDefault()} aria-label={t("Item")}>
+        <form onSubmit={e => e.preventDefault()} aria-label={t("Item")}
+          onFocusIn={e => focusField((e.target as HTMLElement).closest<HTMLElement>("[data-field]")?.dataset.field)}
+          onFocusOut={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusField(undefined); }}>
           <Fields list={top()} />
         </form>
       </Show>
+    </div>
+  );
+}
+
+/** Who else has this item open. */
+function Viewers(props: { users: Viewer[] }) {
+  const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join("");
+  return (
+    <div class="flex items-center gap-2 text-fg-subdued">
+      <span>{t("Also here:")}</span>
+      <ul class="flex gap-1 m-0 p-0 list-none" aria-label={t("People viewing this item")}>
+        <For each={props.users}>{u => (
+          <li class="avatar" title={u.name}><span aria-hidden="true">{initials(u.name)}</span><span class="sr-only">{u.name}</span></li>
+        )}</For>
+      </ul>
     </div>
   );
 }

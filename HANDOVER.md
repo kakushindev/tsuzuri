@@ -82,3 +82,7 @@ Each step's "Open" list in IMPLEMENTATION.md says what's left. The main items:
 - **Axe in Playwright** waits for animations; drawers fade in.
 - **Never take a second pool connection inside a write transaction.** Use `App.CurrentEngine()` and resolve lookups before `BeginFunc`; `TestConcurrentWritesSmallPool` guards this.
 - **Studio e2e reads mail** from `E2E_MAIL_DIR` (`EMAIL_TRANSPORT=file`).
+- **Events** go out with `pg_notify` inside the write transaction (`internal/events`). The listener opens its own connection outside the pool; holding a pool connection starved `TestConcurrentWritesSmallPool`.
+- **WebSocket tests** read through a background goroutine (`dial` in `realtime_integration_test.go`). Cancelling a `coder/websocket` read context closes the connection.
+- **Live forms:** an unedited item form reloads when someone else saves it, so a conflict test must leave unsaved input in the second editor first.
+- **Read-only widgets render `disabled`,** so they can't take focus.
