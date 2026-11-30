@@ -13,11 +13,94 @@ import (
 )
 
 type builder struct {
-	m     *Model
-	args  []any
-	n     int
-	lim   Limits
-	depth int
+	m       *Model
+	args    []any
+	n       int
+	lim     Limits
+	depth   int
+	perms   Permissions
+	trusted int // >0 while compiling permission rules: no field checks
+}
+
+// unrestricted reports whether permission checks are off.
+func (b *builder) unrestricted() bool {
+	return b.perms == nil || b.perms.Admin() || b.trusted > 0
+}
+
+// readable returns c's read rules; ok is false when c can't be read.
+// Unrestricted callers get (nil, true).
+func (b *builder) readable(c *Collection) ([]ReadRule, bool) {
+	if b.perms == nil || b.perms.Admin() {
+		return nil, true
+	}
+	return b.perms.ReadRules(c.Name)
+}
+
+// fieldAllowed: may the caller read (or filter, sort, search by) field?
+func (b *builder) fieldAllowed(c *Collection, field string) bool {
+	if b.unrestricted() {
+		return true
+	}
+	rules, ok := b.perms.ReadRules(c.Name)
+	if !ok {
+		return false
+	}
+	for _, r := range rules {
+		if r.allows(field) {
+			return true
+		}
+	}
+	return false
+}
+
+// rowCond is the SQL condition for rows of c the caller may read: the OR of
+// its rules' filters, "" when every row is readable. Rule filters may use
+// fields the caller can't read themselves.
+func (b *builder) rowCond(c *Collection, ta string) (string, error) {
+	rules, ok := b.readable(c)
+	if !ok {
+		return "false", nil
+	}
+	return b.rulesCond(c, ta, rules)
+}
+
+func (b *builder) rulesCond(c *Collection, ta string, rules []ReadRule) (string, error) {
+	if rules == nil {
+		return "", nil
+	}
+	var ors []string
+	for _, r := range rules {
+		if len(r.Filter) == 0 {
+			return "", nil // one unconditional rule makes every row readable
+		}
+		b.trusted++
+		w, err := b.where(c, ta, r.Filter)
+		b.trusted--
+		if err != nil {
+			return "", err
+		}
+		ors = append(ors, "("+orTrue(w)+")")
+	}
+	return "(" + strings.Join(ors, " OR ") + ")", nil
+}
+
+// fieldGuard wraps expr so the field shows only on rows whose rules allow
+// it (Directus 11 field-level item permissions). "" means no guard needed.
+func (b *builder) fieldGuard(c *Collection, ta, field string) (string, error) {
+	rules, _ := b.readable(c)
+	if rules == nil {
+		return "", nil
+	}
+	var allowing []ReadRule
+	for _, r := range rules {
+		if r.allows(field) {
+			allowing = append(allowing, r)
+		}
+	}
+	if len(allowing) == len(rules) {
+		return "", nil
+	}
+	return b.rulesCond(c, ta, allowing)
 }
 
 func ident(s string) string         { return pgx.Identifier{s}.Sanitize() }
@@ -104,8 +187,11 @@ func (b *builder) object(c *Collection, ta string, n *node, deep map[string]any,
 			name = real
 		}
 		f := c.Fields[name]
-		if f == nil {
-			return forbidden("field %q doesn't exist or isn't permitted", key)
+		if f == nil || !b.fieldAllowed(c, name) {
+			if explicit {
+				return forbidden("field %q doesn't exist or isn't permitted", key)
+			}
+			return nil
 		}
 		if f.Kind == Presentation {
 			if explicit {
@@ -113,9 +199,26 @@ func (b *builder) object(c *Collection, ta string, n *node, deep map[string]any,
 			}
 			return nil
 		}
+		if f.Kind == OneToMany || (f.Kind == ManyToOne && child != nil) {
+			// Relations into collections the caller can't read are left out,
+			// whether requested by "*" or by a nested path (Directus does the
+			// same); the many-to-one key itself stays a plain field.
+			if t := b.m.Collections[f.Related]; t == nil {
+				return nil
+			} else if _, ok := b.readable(t); !ok {
+				return nil
+			}
+		}
 		expr, err := b.fieldValue(c, ta, f, child, deepFor(deep, name))
 		if err != nil {
 			return err
+		}
+		guard, err := b.fieldGuard(c, ta, name)
+		if err != nil {
+			return err
+		}
+		if guard != "" {
+			expr = fmt.Sprintf("CASE WHEN %s THEN %s END", guard, expr)
 		}
 		emitted[key] = true
 		outs = append(outs, out{key, expr})
@@ -191,16 +294,30 @@ func (b *builder) fieldValue(c *Collection, ta string, f *Field, child *node, de
 		if target == nil {
 			return "", forbidden("relation %q isn't available", f.Name)
 		}
+		if _, ok := b.readable(target); !ok {
+			return "", forbidden("collection %q isn't permitted", target.Name)
+		}
 		tb := b.alias()
 		obj, err := b.object(target, tb, child, deep, nil)
 		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("(SELECT %s FROM %s %s WHERE %s = %s)", obj, table(target.Name), tb, col(tb, target.PrimaryKey), col(ta, f.Name)), nil
+		rc, err := b.rowCond(target, tb)
+		if err != nil {
+			return "", err
+		}
+		cond := fmt.Sprintf("%s = %s", col(tb, target.PrimaryKey), col(ta, f.Name))
+		if rc != "" {
+			cond += " AND " + rc
+		}
+		return fmt.Sprintf("(SELECT %s FROM %s %s WHERE %s)", obj, table(target.Name), tb, cond), nil
 	case OneToMany:
 		target := b.m.Collections[f.Related]
 		if target == nil {
 			return "", forbidden("relation %q isn't available", f.Name)
+		}
+		if _, ok := b.readable(target); !ok {
+			return "", forbidden("collection %q isn't permitted", target.Name)
 		}
 		tb := b.alias()
 		var item string
@@ -213,6 +330,11 @@ func (b *builder) fieldValue(c *Collection, ta string, f *Field, child *node, de
 			}
 		}
 		where := []string{fmt.Sprintf("%s = %s", col(tb, f.RelatedOn), col(ta, c.PrimaryKey))}
+		if rc, err := b.rowCond(target, tb); err != nil {
+			return "", err
+		} else if rc != "" {
+			where = append(where, rc)
+		}
 		if flt, ok := deep["_filter"].(map[string]any); ok {
 			w, err := b.where(target, tb, flt)
 			if err != nil {
@@ -336,7 +458,7 @@ func (b *builder) fieldFilter(c *Collection, ta, key string, v any) (string, err
 		return b.operators(expr, &Field{Name: key, Type: "integer", DataType: "integer"}, ops)
 	}
 	f := c.Fields[key]
-	if f == nil {
+	if f == nil || !b.fieldAllowed(c, key) {
 		return "", forbidden("field %q doesn't exist or isn't permitted", key)
 	}
 	nested := false
@@ -357,7 +479,7 @@ func (b *builder) fieldFilter(c *Collection, ta, key string, v any) (string, err
 			return "", forbidden("relation %q isn't available", key)
 		}
 		tb := b.alias()
-		w, err := b.where(target, tb, ops)
+		w, err := b.relationWhere(target, tb, ops)
 		if err != nil {
 			return "", err
 		}
@@ -374,13 +496,38 @@ func (b *builder) fieldFilter(c *Collection, ta, key string, v any) (string, err
 			quant, inner = "NOT EXISTS", s
 		}
 		tb := b.alias()
-		w, err := b.where(target, tb, inner)
+		w, err := b.relationWhere(target, tb, inner)
 		if err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("%s (SELECT 1 FROM %s %s WHERE %s = %s AND %s)", quant, table(target.Name), tb, col(tb, f.RelatedOn), col(ta, c.PrimaryKey), orTrue(w)), nil
 	}
 	return "", forbidden("field %q can't be filtered", key)
+}
+
+// relationWhere filters rows of a related collection: the caller must be
+// able to read it, and only rows they can read count.
+func (b *builder) relationWhere(target *Collection, tb string, filter map[string]any) (string, error) {
+	if b.trusted == 0 {
+		if _, ok := b.readable(target); !ok {
+			return "", forbidden("collection %q isn't permitted", target.Name)
+		}
+	}
+	w, err := b.where(target, tb, filter)
+	if err != nil || b.trusted > 0 {
+		return w, err
+	}
+	rc, err := b.rowCond(target, tb)
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case rc == "":
+		return w, nil
+	case w == "":
+		return rc, nil
+	}
+	return w + " AND " + rc, nil
 }
 
 func orTrue(w string) string {
@@ -636,7 +783,7 @@ func number(v any) (float64, bool) {
 
 func (b *builder) funcExpr(c *Collection, ta, fn, field string) (string, error) {
 	f := c.Fields[field]
-	if f == nil {
+	if f == nil || !b.fieldAllowed(c, field) {
 		return "", forbidden("field %q doesn't exist or isn't permitted", field)
 	}
 	if fn == "count" {
@@ -695,7 +842,7 @@ func (b *builder) sortExpr(c *Collection, ta, path string) (string, error) {
 	}
 	head, rest, nested := strings.Cut(path, ".")
 	f := c.Fields[head]
-	if f == nil {
+	if f == nil || !b.fieldAllowed(c, head) {
 		return "", forbidden("field %q doesn't exist or isn't permitted", head)
 	}
 	if !nested {
@@ -708,12 +855,21 @@ func (b *builder) sortExpr(c *Collection, ta, path string) (string, error) {
 		return "", invalid("can only sort through many-to-one relations")
 	}
 	target := b.m.Collections[f.Related]
+	if _, ok := b.readable(target); !ok {
+		return "", forbidden("collection %q isn't permitted", target.Name)
+	}
 	tb := b.alias()
 	inner, err := b.sortExpr(target, tb, rest)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("(SELECT %s FROM %s %s WHERE %s = %s)", inner, table(target.Name), tb, col(tb, target.PrimaryKey), col(ta, head)), nil
+	cond := fmt.Sprintf("%s = %s", col(tb, target.PrimaryKey), col(ta, head))
+	if rc, err := b.rowCond(target, tb); err != nil {
+		return "", err
+	} else if rc != "" {
+		cond += " AND " + rc
+	}
+	return fmt.Sprintf("(SELECT %s FROM %s %s WHERE %s)", inner, table(target.Name), tb, cond), nil
 }
 
 var uuidLike = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
@@ -728,7 +884,7 @@ func (b *builder) search(c *Collection, ta, term string) string {
 	_, numErr := strconv.ParseFloat(term, 64)
 	for _, name := range c.Order {
 		f := c.Fields[name]
-		if f.Kind != Column && f.Kind != ManyToOne {
+		if (f.Kind != Column && f.Kind != ManyToOne) || !b.fieldAllowed(c, name) {
 			continue
 		}
 		switch f.Type {

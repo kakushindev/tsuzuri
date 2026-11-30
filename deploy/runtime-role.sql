@@ -23,5 +23,7 @@ GRANT SELECT, INSERT, UPDATE ON TABLE cms.outbox TO tsuzuri_runtime;
 -- v2 metadata (locked mode): read-only. Schema changes go through
 -- `tsuzuri schema apply` with the owner credential.
 GRANT SELECT ON TABLE public.tsuzuri_collections, public.tsuzuri_fields, public.tsuzuri_relations TO tsuzuri_runtime;
+GRANT SELECT ON TABLE public.tsuzuri_roles, public.tsuzuri_policies, public.tsuzuri_access, public.tsuzuri_permissions,
+    public.tsuzuri_users TO tsuzuri_runtime;
 -- Business tables: column-level SELECT only, granted per enrollment by `tsuzuri schema apply|sync-grants`.
 COMMIT;

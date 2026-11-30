@@ -83,7 +83,7 @@ func TestKeysetPagination(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				full, err := e.List(ctx, pool, "things", q)
+				full, err := e.List(ctx, pool, "things", q, nil)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -107,7 +107,7 @@ func TestKeysetPagination(t *testing.T) {
 						t.Fatal(err)
 					}
 					pq.Cursor = cursor
-					page, err := e.List(ctx, pool, "things", pq)
+					page, err := e.List(ctx, pool, "things", pq, nil)
 					if err != nil {
 						t.Fatalf("sort=%q size=%d: %v", sort, size, err)
 					}
@@ -145,14 +145,14 @@ func TestQueryErrors(t *testing.T) {
 		v, _ := url.ParseQuery(c.params)
 		q, err := query.Parse(v, query.DefaultLimits)
 		if err == nil {
-			_, err = e.List(ctx, pool, "organizations", q)
+			_, err = e.List(ctx, pool, "organizations", q, nil)
 		}
 		qe, ok := err.(*query.Error)
 		if !ok || qe.Status != c.status {
 			t.Errorf("%s: got %v, want status %d", c.params, err, c.status)
 		}
 	}
-	if _, err := e.List(ctx, pool, "tsuzuri_users", &query.Query{Limit: 1}); err == nil {
+	if _, err := e.List(ctx, pool, "tsuzuri_users", &query.Query{Limit: 1}, nil); err == nil {
 		t.Error("system tables must not be readable as collections")
 	}
 }

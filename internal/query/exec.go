@@ -33,16 +33,31 @@ type Result struct {
 	NextCursor []any
 }
 
-// List reads items of a collection.
-func (e *Engine) List(ctx context.Context, db DB, collection string, q *Query) (*Result, error) {
-	c := e.Model.Collections[collection]
-	if c == nil || strings.HasPrefix(collection, "tsuzuri_") {
-		return nil, forbidden("collection %q doesn't exist or isn't permitted", collection)
+// collection returns c when the caller may read it.
+func (e *Engine) collection(name string, perms Permissions) (*Collection, error) {
+	c := e.Model.Collections[name]
+	if c == nil || strings.HasPrefix(name, "tsuzuri_") {
+		return nil, forbidden("collection %q doesn't exist or isn't permitted", name)
+	}
+	if perms != nil && !perms.Admin() {
+		if _, ok := perms.ReadRules(name); !ok {
+			return nil, forbidden("collection %q doesn't exist or isn't permitted", name)
+		}
+	}
+	return c, nil
+}
+
+// List reads items of a collection. perms limits rows and fields; nil reads
+// everything.
+func (e *Engine) List(ctx context.Context, db DB, collection string, q *Query, perms Permissions) (*Result, error) {
+	c, err := e.collection(collection, perms)
+	if err != nil {
+		return nil, err
 	}
 	if len(q.Aggregate) > 0 || len(q.GroupBy) > 0 {
-		return e.aggregate(ctx, db, c, q)
+		return e.aggregate(ctx, db, c, q, perms)
 	}
-	b := &builder{m: e.Model, lim: e.Limits}
+	b := &builder{m: e.Model, lim: e.Limits, perms: perms}
 	sql, keys, err := e.selectSQLKeys(b, c, q, nil)
 	if err != nil {
 		return nil, err
@@ -58,19 +73,20 @@ func (e *Engine) List(ctx context.Context, db DB, collection string, q *Query) (
 	if err != nil {
 		return nil, err
 	}
-	if res.Meta, err = e.meta(ctx, db, c, q); err != nil {
+	if res.Meta, err = e.meta(ctx, db, c, q, perms); err != nil {
 		return nil, err
 	}
 	return res, nil
 }
 
-// One reads a single item by primary key. Missing items return a 404 Error.
-func (e *Engine) One(ctx context.Context, db DB, collection, id string, q *Query) (*Result, error) {
-	c := e.Model.Collections[collection]
-	if c == nil || strings.HasPrefix(collection, "tsuzuri_") {
-		return nil, forbidden("collection %q doesn't exist or isn't permitted", collection)
+// One reads a single item by primary key. Missing items and items the
+// caller can't read both return a 404 Error.
+func (e *Engine) One(ctx context.Context, db DB, collection, id string, q *Query, perms Permissions) (*Result, error) {
+	c, err := e.collection(collection, perms)
+	if err != nil {
+		return nil, err
 	}
-	b := &builder{m: e.Model, lim: e.Limits}
+	b := &builder{m: e.Model, lim: e.Limits, perms: perms}
 	one := *q
 	one.Filter, one.Search, one.Sort, one.Offset, one.Limit = nil, "", nil, 0, 1
 	sql, err := e.selectSQL(b, c, &one, &id)
@@ -133,6 +149,11 @@ func (e *Engine) buildSelect(b *builder, c *Collection, q *Query, id *string) (s
 	if s := b.search(c, ta, q.Search); s != "" {
 		where = append(where, s)
 	}
+	if rc, err := b.rowCond(c, ta); err != nil {
+		return "", nil, err
+	} else if rc != "" {
+		where = append(where, rc)
+	}
 	keys, err := b.sortKeys(c, ta, q.Sort)
 	if err != nil {
 		return "", nil, err
@@ -169,7 +190,7 @@ func (e *Engine) buildSelect(b *builder, c *Collection, q *Query, id *string) (s
 	return sql, keys, nil
 }
 
-func (e *Engine) meta(ctx context.Context, db DB, c *Collection, q *Query) (map[string]any, error) {
+func (e *Engine) meta(ctx context.Context, db DB, c *Collection, q *Query, perms Permissions) (map[string]any, error) {
 	if len(q.Meta) == 0 {
 		return nil, nil
 	}
@@ -177,16 +198,32 @@ func (e *Engine) meta(ctx context.Context, db DB, c *Collection, q *Query) (map[
 	for _, m := range q.Meta {
 		switch m {
 		case "total_count", "*":
+			// Counts only rows the caller may read.
+			b := &builder{m: e.Model, lim: e.Limits, perms: perms}
+			ta := b.alias()
+			sql := fmt.Sprintf("SELECT count(*) FROM %s %s", table(c.Name), ta)
+			rc, err := b.rowCond(c, ta)
+			if err != nil {
+				return nil, err
+			}
+			if rc != "" {
+				sql += " WHERE " + rc
+			}
 			var n int64
-			if err := db.QueryRow(ctx, "SELECT count(*) FROM "+table(c.Name)).Scan(&n); err != nil {
+			if err := db.QueryRow(ctx, sql, b.args...).Scan(&n); err != nil {
 				return nil, dbError(err)
 			}
 			out["total_count"] = n
 		}
 		if m == "filter_count" || m == "*" {
-			b := &builder{m: e.Model, lim: e.Limits}
+			b := &builder{m: e.Model, lim: e.Limits, perms: perms}
 			ta := b.alias()
 			var where []string
+			if rc, err := b.rowCond(c, ta); err != nil {
+				return nil, err
+			} else if rc != "" {
+				where = append(where, rc)
+			}
 			w, err := b.where(c, ta, q.Filter)
 			if err != nil {
 				return nil, err
@@ -212,8 +249,8 @@ func (e *Engine) meta(ctx context.Context, db DB, c *Collection, q *Query) (map[
 }
 
 // aggregate runs aggregate[fn]=field and groupBy queries.
-func (e *Engine) aggregate(ctx context.Context, db DB, c *Collection, q *Query) (*Result, error) {
-	b := &builder{m: e.Model, lim: e.Limits}
+func (e *Engine) aggregate(ctx context.Context, db DB, c *Collection, q *Query, perms Permissions) (*Result, error) {
+	b := &builder{m: e.Model, lim: e.Limits, perms: perms}
 	ta := b.alias()
 	type kv struct{ k, v string }
 	var outs []kv
@@ -231,7 +268,7 @@ func (e *Engine) aggregate(ctx context.Context, db DB, c *Collection, q *Query) 
 			continue
 		}
 		f := c.Fields[g]
-		if f == nil || (f.Kind != Column && f.Kind != ManyToOne) {
+		if f == nil || (f.Kind != Column && f.Kind != ManyToOne) || !b.fieldAllowed(c, g) {
 			return nil, forbidden("field %q can't be grouped", g)
 		}
 		outs = append(outs, kv{g, format(col(ta, g), f)})
@@ -252,7 +289,7 @@ func (e *Engine) aggregate(ctx context.Context, db DB, c *Collection, q *Query) 
 		var inner []string
 		for _, name := range fields {
 			f := c.Fields[name]
-			if f == nil || f.Kind == Presentation || f.Kind == OneToMany {
+			if f == nil || f.Kind == Presentation || f.Kind == OneToMany || !b.fieldAllowed(c, name) {
 				return nil, forbidden("field %q can't be aggregated", name)
 			}
 			x := col(ta, name)
@@ -292,6 +329,11 @@ func (e *Engine) aggregate(ctx context.Context, db DB, c *Collection, q *Query) 
 	}
 	if s := b.search(c, ta, q.Search); s != "" {
 		where = append(where, s)
+	}
+	if rc, err := b.rowCond(c, ta); err != nil {
+		return nil, err
+	} else if rc != "" {
+		where = append(where, rc)
 	}
 	sql := fmt.Sprintf("SELECT %s FROM %s %s", obj, table(c.Name), ta)
 	if len(where) > 0 {

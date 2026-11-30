@@ -43,6 +43,31 @@ type Collection struct {
 	Order      []string // field order for "*": by meta sort, then name
 }
 
+// Permissions limit what a caller may read. A nil Permissions, or one whose
+// Admin is true, reads everything.
+type Permissions interface {
+	Admin() bool
+	// ReadRules returns the caller's read rules for a collection; ok is
+	// false when the caller can't read it at all.
+	ReadRules(collection string) (rules []ReadRule, ok bool)
+}
+
+// ReadRule is one read permission: rows matching Filter (nil: all rows) may
+// show Fields ("*": all fields).
+type ReadRule struct {
+	Filter map[string]any
+	Fields []string
+}
+
+func (r ReadRule) allows(field string) bool {
+	for _, f := range r.Fields {
+		if f == "*" || f == field {
+			return true
+		}
+	}
+	return false
+}
+
 // Model is the queryable schema.
 type Model struct {
 	Collections map[string]*Collection

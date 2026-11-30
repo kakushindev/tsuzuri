@@ -5,6 +5,7 @@ package query_test
 import (
 	"context"
 	"encoding/json"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"tsuzuri/internal/access"
 	"tsuzuri/internal/query"
 	"tsuzuri/internal/schema"
 	"tsuzuri/internal/testpg"
@@ -52,6 +54,11 @@ func loadReference(t *testing.T) (*pgxpool.Pool, *query.Engine) {
 	if _, err := pool.Exec(ctx, string(data)); err != nil {
 		t.Fatalf("load data: %v", err)
 	}
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		return paritykit.LoadAccess(ctx, tx, fixture)
+	}); err != nil {
+		t.Fatalf("load access: %v", err)
+	}
 	live, _, err := schema.Read(ctx, pool)
 	if err != nil {
 		t.Fatal(err)
@@ -85,16 +92,20 @@ func skipReason(path string, q url.Values) string {
 	return ""
 }
 
-// TestGoldenAdminReads is the step 5 exit gate for reads without permission
-// rules: every admin read in the Directus corpus returns the same data.
-func TestGoldenAdminReads(t *testing.T) {
+// TestGoldenReads replays every read in the Directus corpus, for every
+// identity, through access resolution and the engine against the same rows
+// (step 5 and step 6 exit gates).
+func TestGoldenReads(t *testing.T) {
 	ctx := context.Background()
 	pool, engine := loadReference(t)
 	admin := adminID(t)
+	users := map[string]string{}
+	raw, _ := os.ReadFile(fixture + "users.json")
+	_ = json.Unmarshal(raw, &users)
 
-	files, _ := filepath.Glob("../../test/parity/golden/directus/*@admin.json")
+	files, _ := filepath.Glob("../../test/parity/golden/directus/*.json")
 	sort.Strings(files)
-	var matched, skipped, mismatched int
+	matched, skipped, mismatched := map[string]int{}, 0, 0
 	for _, file := range files {
 		raw, _ := os.ReadFile(file)
 		var g paritykit.Golden
@@ -103,20 +114,38 @@ func TestGoldenAdminReads(t *testing.T) {
 			continue
 		}
 		u, _ := url.Parse(g.URL)
-		if why := skipReason(u.Path, u.Query()); why != "" {
+		why := skipReason(u.Path, u.Query())
+		if g.As == "invalid" {
+			why = "token authentication (step 7)"
+		}
+		if why != "" {
 			skipped++
 			t.Logf("skip %s: %s", g.Key, why)
 			continue
 		}
+		var acc *access.Accountability
+		var err error
+		if g.As == "anon" {
+			acc, err = access.Public(ctx, pool, localhost)
+		} else {
+			acc, err = access.ForUser(ctx, pool, users[paritykit.Identities[g.As].Email], localhost)
+		}
+		if err != nil {
+			t.Fatalf("%s: resolve %s: %v", g.Key, g.As, err)
+		}
+		perms, err := access.Load(ctx, pool, acc)
+		if err != nil {
+			t.Fatalf("%s: load permissions: %v", g.Key, err)
+		}
 		parts := strings.Split(strings.TrimPrefix(u.Path, "/items/"), "/")
-		status, body := run(ctx, t, engine, pool, parts, u.Query())
+		status, body := run(ctx, t, engine, pool, parts, u.Query(), perms)
 		gotData, gotMeta, _ := paritykit.Normalize(status, body, admin, false)
 
 		switch {
 		case g.Status >= 400 || status >= 400:
 			if !statusOK(g.Status, status) {
 				mismatched++
-				t.Errorf("%s: status %d, golden %d (%s)", g.Key, status, g.Status, string(body))
+				t.Errorf("%s: status %d, golden %d (%s)", g.Key, status, g.Status, trunc(string(body)))
 				continue
 			}
 		case !same(g.Data, gotData):
@@ -128,13 +157,21 @@ func TestGoldenAdminReads(t *testing.T) {
 			t.Errorf("%s: meta %v, golden %v", g.Key, gotMeta, g.Meta)
 			continue
 		}
-		matched++
+		matched[g.As]++
 	}
-	t.Logf("admin reads: %d match, %d skipped (later steps), %d mismatch", matched, skipped, mismatched)
-	if matched < 50 {
-		t.Errorf("only %d goldens compared; the corpus or skip list is wrong", matched)
+	total := 0
+	for _, n := range matched {
+		total += n
+	}
+	t.Logf("reads: %d match %v, %d skipped (later steps), %d mismatch", total, matched, skipped, mismatched)
+	for _, as := range []string{"admin", "anon", "shop", "newsroom", "gallery", "voting"} {
+		if matched[as] == 0 {
+			t.Errorf("no goldens compared for %s", as)
+		}
 	}
 }
+
+var localhost = netip.MustParseAddr("127.0.0.1")
 
 // statusOK: Tsuzuri answers 404 where Directus says 403 for missing items
 // and unknown collections (PRD API-8).
@@ -142,14 +179,14 @@ func statusOK(golden, got int) bool {
 	return golden == got || (golden == 403 && got == 404)
 }
 
-func run(ctx context.Context, t *testing.T, e *query.Engine, db *pgxpool.Pool, parts []string, v url.Values) (int, []byte) {
+func run(ctx context.Context, t *testing.T, e *query.Engine, db *pgxpool.Pool, parts []string, v url.Values, perms query.Permissions) (int, []byte) {
 	q, err := query.Parse(v, query.DefaultLimits)
 	if err == nil {
 		var res *query.Result
 		if len(parts) == 2 {
-			res, err = e.One(ctx, db, parts[0], parts[1], q)
+			res, err = e.One(ctx, db, parts[0], parts[1], q, perms)
 		} else {
-			res, err = e.List(ctx, db, parts[0], q)
+			res, err = e.List(ctx, db, parts[0], q, perms)
 		}
 		if err == nil {
 			body, _ := json.Marshal(map[string]any{"data": res.Data, "meta": res.Meta})
@@ -228,4 +265,17 @@ func trunc(s string) string {
 		return s[:120] + "…"
 	}
 	return s
+}
+
+// Harbor Commons's Newsroom role grants content permissions without app
+// access; it's the only role the warning should flag (PRD §2).
+func TestRoleWarnings(t *testing.T) {
+	pool, _ := loadReference(t)
+	w, err := access.Warnings(context.Background(), pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(w) != 1 || w[0].Role != "Newsroom" {
+		t.Fatalf("warnings = %+v", w)
+	}
 }
