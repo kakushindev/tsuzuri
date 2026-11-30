@@ -165,6 +165,44 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 - Admin management of role and global bookmarks is API-only.
 - Gate 4's keyboard-only and screen-reader recordings are release-gate work.
 
+### Step 12 progress
+
+**Built.**
+- **Storage (`internal/storage`).** A local directory (through `os.Root`, so keys can't escape) and S3-compatible buckets (`minio-go`, optional prefix). Each file row records its location; bytes are always served through Tsuzuri, never by a redirect to the bucket.
+- **Imaging (`internal/imaging`).** libvips via govips with shrink-on-load. Fits are cover (focal point aware), contain, inside and outside. Outputs are JPEG, PNG, WebP, AVIF or TIFF, with metadata stripped and orientation applied. Inputs over 100 MP are refused from the header; no enlargement unless asked.
+- **API.**
+  - `POST /files` takes multipart uploads; metadata parts set fields for the files that follow, as in Directus. The MIME type comes from the bytes, checked against a configurable allow-list. Dimensions and a SHA-256 checksum are recorded. The row is created through the item service, so folder-scoped permissions apply.
+  - `POST /files/import` fetches a URL, refusing private networks at connect time (redirects included).
+  - Multipart `PATCH /files/{id}` replaces the bytes but keeps the id: new key first, then the switch, then the old object is removed and its cached transforms purged.
+  - `DELETE` removes the row, then the bytes.
+  - tus 1.0 resumable uploads (creation, termination) at `/files/tus`. They resume only for the uploader, and incomplete uploads aren't served.
+  - `GET /assets/{id}[/{filename}]` checks read permission on the row. It serves originals with ranges and ETags, and transforms by query or preset under the `all`/`presets`/`none` policy (migration 015 adds settings). Transforms are cached on disk and bounded by CPU count. HTML, SVG and script types download with a sandboxing CSP rather than render.
+- **Runtime.** Uploads and assets get a 10-minute budget; other requests keep 25 seconds. The Dockerfile builds with cgo and installs `libvips42`.
+- **Studio.**
+  - A File Library with a folder tree, multi-file upload with progress, drag and drop, thumbnails through `/assets`, and a detail drawer (preview, metadata, focal point, download, replace, delete).
+  - The File and Image interfaces upload directly or choose from the library.
+  - Cards take an image field.
+
+**Evidence.**
+- Unit tests cover storage (atomic writes, seeking, key validation) and imaging (every fit, focal crop, five formats, a 30000×30000 PNG header refused).
+- `TestFilesAndAssets` (integration, on the Harbor Commons fixture):
+  - Upload, then the original served with the same hash, ranges, `304`, and `access_token`.
+  - Transforms with caching; invalid transforms are `400`.
+  - The presets-only and none policies.
+  - The public reads only its folders.
+  - HTML downloads instead of rendering; the allow-list refuses other types.
+  - Replace updates the bytes and invalidates cached transforms; a caller without update rights is `403`.
+  - The SSRF guard; delete.
+- `TestTusAndImport` covers a chunked upload with resume, a wrong offset, another user refused, and a URL import.
+- `TestFilesMatrix` (e2e) runs the exit-gate journey through the built binary twice: on local disk and on MinIO (`cgr.dev/chainguard/minio`, since Docker Hub no longer publishes `minio/minio`). The journey is upload → original hash without `3xx` → transform → invalid transform rejected → replace → anonymous denial → delete.
+- Two Chromium journeys cover the File Library and an image field. The full run has 21 journeys, the parity corpus and the v1 smoke suite.
+
+**Open.**
+- The production Docker image wasn't built locally (disk space). The spike already linked govips v2.20 against bookworm's libvips 8.14.
+- An asynchronous export to the File Library needs the step 13 notifications.
+- Not built yet: the image editor (crop and rotate saved as a new file), video and PDF thumbnails, and AVIF quality tuning by visual comparison.
+- A real S3/R2 bucket run remains a release-gate check.
+
 ## 2. Stack deliverables by step
 
 - **Step 1 — contract baseline:** pin Fuego, `kin-openapi` and a separate OpenAPI 3.1 validator in CI. Diff the merged spec for the reference fixture against the last released baseline. An incompatible change to a system route needs a new API version.

@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,8 +24,10 @@ import (
 	"go.uber.org/zap"
 	v2api "tsuzuri/internal/api"
 	"tsuzuri/internal/auth"
+	"tsuzuri/internal/imaging"
 	"tsuzuri/internal/items"
 	"tsuzuri/internal/query"
+	"tsuzuri/internal/storage"
 )
 
 // Version is the v2 API version reported by /server/info.
@@ -58,6 +62,18 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 			Secure:  !strings.HasPrefix(c.origin, "http://"),
 			Key:     cursorKey[:],
 		}
+		locations, err := storage.New(filepath.Join(c.storage, "private"), os.Getenv)
+		if err != nil {
+			return err
+		}
+		app.Storage = locations
+		app.StagingDir = filepath.Join(c.storage, "private", "tus")
+		app.CacheDir = filepath.Join(c.storage, "private", "cache")
+		if mb, err := strconv.Atoi(os.Getenv("FILES_MAX_UPLOAD_MB")); err == nil && mb > 0 {
+			app.Files.MaxUpload = int64(mb) << 20
+		}
+		app.Files.ImportAllowPrivate = os.Getenv("FILES_IMPORT_ALLOW_PRIVATE") == "true"
+		imaging.Start()
 		app.Items = &items.Service{Engine: func() *query.Engine {
 			e, _ := app.Engine(context.Background())
 			return e
@@ -72,7 +88,7 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 			studio.Close()
 			return err
 		}
-		server = &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10, ErrorLog: zap.NewStdLog(l.Named("http"))}
+		server = &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Minute, WriteTimeout: 10 * time.Minute, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10, ErrorLog: zap.NewStdLog(l.Named("http"))}
 		go func() {
 			if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				l.Error("http listener failed")
@@ -145,7 +161,12 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 	ctx := propagation.TraceContext{}.Extract(r.Context(), propagation.HeaderCarrier(r.Header))
 	ctx, span := h.tele.tracer.Start(ctx, route, trace.WithSpanKind(trace.SpanKindServer))
 	defer span.End()
-	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	// Uploads and asset transforms get longer than other requests.
+	budget := 25 * time.Second
+	if route == "/assets/*" || strings.HasPrefix(r.URL.Path, v2api.BasePath+"/files") || strings.HasPrefix(r.URL.Path, v2api.BasePath+"/utils/import") {
+		budget = 10 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	w := &responseStatus{out, 200}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -166,6 +187,8 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 			}
 		}
 		h.api.ServeHTTP(w, r)
+	case route == "/assets/*" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
+		h.api.ServeHTTP(w, r) // v2 assets: permission-checked, with transforms
 	case route == "/healthz" || route == "/readyz":
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -181,13 +204,6 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 	case r.Method != "GET" && r.Method != "HEAD":
 		w.Header().Set("Allow", "GET, HEAD")
 		w.WriteHeader(http.StatusMethodNotAllowed)
-	case route == "/assets/*":
-		name := strings.TrimPrefix(r.URL.Path, "/assets/")
-		if strings.Count(name, "/") != 1 || r.URL.RawQuery != "" {
-			http.NotFound(w, r)
-			break
-		}
-		serveFile(w, r, h.public, name, true)
 	case route == "/studio-static/*":
 		serveFile(w, r, h.studio, strings.TrimPrefix(r.URL.Path, "/"), false)
 	default:

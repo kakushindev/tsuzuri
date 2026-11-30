@@ -16,7 +16,8 @@ var publicSettings = []string{"project_name", "project_descriptor", "project_url
 	"default_theme_light", "default_theme_dark", "theme_light_overrides", "theme_dark_overrides", "contrast_guard",
 	"custom_css", "default_language"}
 
-var allSettings = append(append([]string{}, publicSettings...), "modified_on", "modified_by")
+var allSettings = append(append([]string{}, publicSettings...), "storage_asset_transform", "storage_asset_presets",
+	"files_mime_type_allow_list", "storage_default_folder", "modified_on", "modified_by")
 
 // settingsWritable: column → SQL cast.
 var settingsWritable = map[string]string{
@@ -25,6 +26,8 @@ var settingsWritable = map[string]string{
 	"public_note": "text", "powered_by": "boolean", "default_appearance": "text", "default_theme_light": "text",
 	"default_theme_dark": "text", "theme_light_overrides": "jsonb", "theme_dark_overrides": "jsonb",
 	"contrast_guard": "boolean", "custom_css": "text", "default_language": "text",
+	"storage_asset_transform": "text", "storage_asset_presets": "jsonb", "files_mime_type_allow_list": "text[]",
+	"storage_default_folder": "uuid",
 }
 
 var themeName = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
@@ -85,6 +88,17 @@ func (a *App) settingsRoutes() {
 				return
 			}
 			switch t := v.(type) {
+			case []any:
+				if cast == "text[]" {
+					list := make([]string, len(t))
+					for i, x := range t {
+						list[i], _ = x.(string)
+					}
+					v = list
+				} else {
+					b, _ := json.Marshal(t)
+					v = string(b)
+				}
 			case map[string]any:
 				b, _ := json.Marshal(t)
 				v = string(b)
@@ -140,6 +154,18 @@ func checkSetting(k string, v any) string {
 	case "theme_light_overrides", "theme_dark_overrides":
 		if _, ok := v.(map[string]any); !ok && v != nil {
 			return k + " must be an object of token values"
+		}
+	case "storage_asset_transform":
+		if s != "all" && s != "presets" && s != "none" {
+			return "storage_asset_transform must be all, presets or none"
+		}
+	case "storage_asset_presets":
+		if _, ok := v.([]any); !ok && v != nil {
+			return "storage_asset_presets must be a list of presets"
+		}
+	case "files_mime_type_allow_list":
+		if _, ok := v.([]any); !ok && v != nil {
+			return "files_mime_type_allow_list must be a list of MIME patterns"
 		}
 	case "powered_by", "contrast_guard":
 		if _, ok := v.(bool); !ok {

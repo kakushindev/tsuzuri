@@ -32,6 +32,9 @@ import (
 
 func TestMain(m *testing.M) { testpg.Main(m) }
 
+// extraEnv is added to the API's environment by setup (storage settings).
+var extraEnv []string
+
 const (
 	root    = "../../"
 	fixture = root + "test/parity/fixture/"
@@ -130,7 +133,7 @@ func setup(t *testing.T, studioDir string, managed ...bool) *env {
 	if len(managed) > 0 && managed[0] {
 		dbURL = e.owner
 	}
-	api.Env = append(os.Environ(), "DATABASE_URL="+dbURL, "TSUZURI_SECRET_KEY="+secret, "HTTP_ADDR="+addr,
+	api.Env = append(append(os.Environ(), extraEnv...), "DATABASE_URL="+dbURL, "TSUZURI_SECRET_KEY="+secret, "HTTP_ADDR="+addr,
 		"PUBLIC_ORIGIN="+e.base, "STUDIO_DIR="+studio, "STORAGE_DIR="+filepath.Join(e.dir, "storage"), "OTEL_EXPORTER_OTLP_ENDPOINT=")
 	var log bytes.Buffer
 	api.Stdout, api.Stderr = &log, &log

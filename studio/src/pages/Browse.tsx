@@ -10,6 +10,7 @@ import {
 } from "../lib/browse.ts";
 import { canWrite, collectionFields, contentPath, fieldLabel, itemsPath, rowTitle } from "../lib/content.ts";
 import { renderTemplate, show } from "../lib/display.ts";
+import { thumbURL } from "../lib/files.ts";
 import { lang, t } from "../lib/i18n.ts";
 import { location, navigate } from "../lib/router.ts";
 import type { Collection, Field, Schema } from "../lib/schema.ts";
@@ -326,13 +327,21 @@ function Pagination(props: { b: Browse }) {
 function Cards(props: { b: Browse; rows: Row[]; collection: Collection; schema: Schema }) {
   const pk = () => primaryKey(props.schema, props.collection.collection)?.field ?? "id";
   const subtitle = () => props.b.view().options.subtitle as string | undefined;
+  const imageOf = (r: Row) => {
+    const f = props.b.view().options.imageField as string | undefined;
+    const v = f ? r[f] : undefined;
+    const id = v && typeof v === "object" ? (v as Row).id : v;
+    return typeof id === "string" && id ? id : undefined;
+  };
   return (
     <ul class="list-none m-0 p-0 grid gap-4 grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
       <For each={props.rows}>
         {r => (
           <li class="card overflow-hidden">
             <a class="grid no-underline text-fg-accent" href={contentPath(props.collection.collection, String(r[pk()]))}>
-              <div class="aspect-square grid place-items-center bg-bg-normal text-fg-subdued"><Icon name={props.collection.meta?.icon ?? "image"} size={48} /></div>
+              <Show when={imageOf(r)} fallback={<div class="aspect-square grid place-items-center bg-bg-normal text-fg-subdued"><Icon name={props.collection.meta?.icon ?? "image"} size={48} /></div>}>
+                {id => <img class="aspect-square w-full object-cover bg-bg-normal" src={thumbURL(id(), 400)} alt="" loading="lazy" />}
+              </Show>
               <div class="p-3 grid gap-1">
                 <strong class="truncate">{rowTitle(r, props.collection, undefined)}</strong>
                 <Show when={subtitle()}><span class="text-fg-subdued text-xs truncate">{renderTemplate(subtitle()!, r)}</span></Show>
@@ -497,6 +506,9 @@ function LayoutOptions(props: { b: Browse; schema: Schema; collection: Collectio
         </fieldset>
       </Show>
       <Show when={v().layout === "cards"}>
+        <SelectField label={t("Image field")} value={(v().options.imageField as string) ?? ""} onChange={x => setOpt("imageField", x)}
+          options={[{ value: "", text: t("None") }, ...collectionFields(props.schema, name).filter(f => props.schema.relations.some(r => r.collection === name && r.field === f.field && r.related_collection === "tsuzuri_files"))
+            .map(f => ({ value: f.field, text: fieldLabel(f) }))]} />
         <TextField label={t("Subtitle")} mono value={(v().options.subtitle as string) ?? ""} onInput={x => setOpt("subtitle", x)} hint={t("A template, for example {example}.", { example: "{{date_created}}" })} />
       </Show>
       <Show when={v().layout === "calendar"}>

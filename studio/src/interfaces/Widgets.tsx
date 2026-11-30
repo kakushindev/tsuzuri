@@ -12,6 +12,7 @@ import { renderTemplate, templateFields } from "../lib/display.ts";
 import { relation, type Item } from "../lib/item.ts";
 import { lang, t } from "../lib/i18n.ts";
 import type { Field, Schema } from "../lib/schema.ts";
+import { assetURL, fileIcon, isImage, thumbURL, uploadFile } from "../lib/files.ts";
 import { sanitizeHTML, safeURL } from "../lib/sanitize.ts";
 import { tx } from "../lib/session.ts";
 
@@ -516,9 +517,51 @@ export function NestedForm(props: { schema: Schema; collection: string; value: I
   );
 }
 
-/** File fields until the file library lands (step 12): the related file, or none. */
+/** File and Image (AST): preview, upload a new file, or choose one from the library. */
 function FileField(p: WidgetProps) {
-  return <ManyToOne {...p} options={{ ...p.options, template: "{{title}}", enableCreate: false }} />;
+  const [open, setOpen] = createSignal(false);
+  const [progress, setProgress] = createSignal<number | undefined>();
+  const [error, setError] = createSignal<string | undefined>();
+  const file = () => (p.value && typeof p.value === "object" ? (p.value as Item) : p.value ? { id: p.value } : undefined);
+  const image = () => p.field.meta?.interface === "file-image";
+  async function upload(f: File) {
+    setError(undefined);
+    try {
+      const row = await uploadFile(f, { folder: (p.options.folder as string) ?? "" }, setProgress);
+      p.onChange(row);
+    } catch (e) { setError(e instanceof ApiError ? e.message : String(e)); }
+    setProgress(undefined);
+  }
+  return (
+    <div class="grid gap-2" role="group" {...aria(p)}>
+      <Show when={file()} fallback={<p class="m-0 text-fg-subdued">{t("No file selected")}</p>}>
+        {f => (
+          <div class="relation-row py-2">
+            <Show when={isImage(f().type as string) || (image() && !f().type)} fallback={<Icon name={fileIcon(f().type as string)} size={32} />}>
+              <img class={image() ? "h-24 w-24 object-cover rounded-[var(--theme--border-radius)]" : "h-10 w-10 object-cover rounded"} src={thumbURL(String(f().id), 200)} alt="" />
+            </Show>
+            <span class="flex-1 truncate">{String(f().title ?? f().filename_download ?? f().id)}</span>
+            <a class="btn-icon" href={assetURL(String(f().id), { download: "true" })} aria-label={t("Download")} download><Icon name="download" /></a>
+            <Show when={!p.disabled}><button type="button" class="btn-icon" aria-label={t("Deselect")} onClick={() => p.onChange(null)}><Icon name="close" /></button></Show>
+          </div>
+        )}
+      </Show>
+      <Show when={progress() !== undefined}><progress class="w-full" max="1" value={progress()} aria-label={t("Uploading")} /></Show>
+      <Show when={error()}>{m => <span class="field-error" role="alert"><Icon name="error" size={18} />{m()}</span>}</Show>
+      <Show when={!p.disabled}>
+        <div class="flex flex-wrap gap-2">
+          <label class="btn btn-outline cursor-pointer"><Icon name="upload" />{t("Upload a file")}
+            <input type="file" class="sr-only" accept={image() ? "image/*" : undefined} onChange={e => { const f = e.currentTarget.files?.[0]; if (f) void upload(f); e.currentTarget.value = ""; }} /></label>
+          <button type="button" class="btn btn-outline" onClick={() => setOpen(true)}><Icon name="folder_open" />{t("Choose from library")}</button>
+        </div>
+      </Show>
+      <Show when={open()}>
+        <SelectItems schema={p.schema} collection="tsuzuri_files" multiple={false} template="{{title}}"
+          filter={image() ? { type: { _starts_with: "image/" } } : (p.options.folder ? { folder: { _eq: p.options.folder } } : null)}
+          onClose={() => setOpen(false)} onSelect={rows => { setOpen(false); if (rows[0]) p.onChange(rows[0]); }} />
+      </Show>
+    </div>
+  );
 }
 
 /** Collection item dropdown: a collection and a key, stored as {collection, key}. */

@@ -41,6 +41,7 @@ export function readPaths(schema: Schema, collection: string, fields: Field[]): 
       case "m2o":
         out.add(`${f.field}.${r.pk}`);
         for (const p of templateFields(r.template)) out.add(`${f.field}.${p}`);
+        if (r.related === "tsuzuri_files") { out.add(`${f.field}.type`); out.add(`${f.field}.filename_download`); }
         break;
       case "o2m":
         out.add(`${f.field}.${r.pk}`);

@@ -19,6 +19,7 @@ import (
 	"tsuzuri/internal/items"
 	"tsuzuri/internal/query"
 	"tsuzuri/internal/schema"
+	"tsuzuri/internal/storage"
 )
 
 // App is the v2 REST API (PRD API-1, API-5, API-8).
@@ -30,6 +31,11 @@ type App struct {
 	Version string
 	Secure  bool   // Secure cookies (false only for plain-http local development)
 	Key     []byte // signs cursors
+
+	Storage    *storage.Locations // file bytes (PRD AST-1)
+	StagingDir string             // tus uploads in progress
+	CacheDir   string             // rendered asset transforms
+	Files      FilesConfig
 
 	server *Server
 

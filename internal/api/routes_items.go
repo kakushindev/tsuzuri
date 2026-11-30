@@ -43,6 +43,7 @@ func (a *App) routes() {
 	fuego.DeleteStd(a.server.F, BasePath+"/items/{collection}", items.deleteBatch, fuego.OptionHide())
 	a.systemRoutes()
 	a.importRoutes()
+	a.fileRoutes()
 	fuego.GetStd(a.server.F, BasePath+"/openapi.json", a.withCaller(a.server.SpecHandler(a.collectionDocs)).ServeHTTP, fuego.OptionHide())
 }
 
@@ -103,8 +104,8 @@ func (a *App) systemRoutes() {
 			fuego.PostStd(a.server.F, list, bind(h.createUser), hide)
 			fuego.PatchStd(a.server.F, one, bind(h.updateUser), hide)
 		case "tsuzuri_files":
-			// Files are created by uploads (step 12); metadata edits work.
-			fuego.PatchStd(a.server.F, one, bind(h.Update), hide)
+			// Uploads, replace and delete: fileRoutes.
+			continue
 		default:
 			fuego.PostStd(a.server.F, list, bind(h.Create), hide)
 			fuego.PatchStd(a.server.F, one, bind(h.Update), hide)

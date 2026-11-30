@@ -3,6 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$(pg_config --bindir):$PATH"
+# libvips (cgo): Homebrew keeps libarchive, a vips dependency, out of pkg-config's path.
+if command -v brew >/dev/null 2>&1 && brew --prefix libarchive >/dev/null 2>&1; then
+  export PKG_CONFIG_PATH="$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+fi
 tmp=$(mktemp -d)
 api= worker=
 cleanup() {

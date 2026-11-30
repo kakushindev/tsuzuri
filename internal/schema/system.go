@@ -119,7 +119,7 @@ var systemCollections = []sysCollection{
 		field("tags", "json", "cast-json"), field("metadata", "json", "cast-json", "readonly"),
 		field("focal_point_x", "integer"), field("focal_point_y", "integer"),
 		field("tus_id", "string", "readonly"), field("tus_data", "json", "cast-json", "readonly"),
-		field("uploaded_on", "timestamp", "readonly"),
+		field("uploaded_on", "timestamp", "readonly"), field("checksum", "string", "readonly"),
 	}},
 }
 

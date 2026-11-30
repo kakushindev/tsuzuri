@@ -1,6 +1,6 @@
-# Handover: Tsuzuri v2, after step 11
+# Handover: Tsuzuri v2, after step 12
 
-Updated 30 November 2026 for the next agent. The user's instruction is **"finish until phase B"**: finish IMPLEMENTATION.md steps 12 and 13, and commit at each step boundary.
+Updated 30 November 2026 for the next agent. The user's instruction is **"finish until phase B"**: finish IMPLEMENTATION.md step 13, and commit at each step boundary.
 
 ## Read first
 
@@ -20,7 +20,13 @@ Updated 30 November 2026 for the next agent. The user's instruction is **"finish
 
 ## State
 
-The steps are committed in this order: 1–9, then 10 (`611943a`), the step 11 backend (`f9e6465`), and the step 11 studio (the latest commit).
+Steps 1–12 are committed; step 12 (files and assets) is the latest commit.
+
+**Every build links libvips (cgo).** On macOS, run `brew install vips pkg-config`, then:
+
+```bash
+export PKG_CONFIG_PATH="$(brew --prefix libarchive)/lib/pkgconfig"
+```
 
 **Run the tests from the repo root:**
 
@@ -51,21 +57,7 @@ LC_ALL=C bash scripts/test-bootstrap.sh
 - The e2e suite runs the parity corpus, the runtime-role checks and 19 Playwright journeys. It needs `studio/dist` and Playwright's Chromium.
 - `test-bootstrap.sh` runs the v1 smoke tests.
 
-## Step 12: files and assets (next)
-
-- **Already there:**
-  - The `tsuzuri_files` columns (migration 011).
-  - The `/files` and `/folders` system collections. POST `/files` is not routed yet.
-  - The Directus parity goldens for files and folders, which pass.
-  - The studio "File" and "Image" widgets: they reuse the many-to-one picker on `tsuzuri_files` (`FileField` in `studio/src/interfaces/Widgets.tsx`).
-- **To build:**
-  - **Storage:** local and S3-compatible adapters, with MinIO in CI.
-  - **Uploads:** streamed multipart `POST /files`, tus, and import from URL with an SSRF guard. Add a MIME allow-list, metadata extraction (dimensions, filesize, checksum) and replace-file.
-  - **`/assets/{id}`:** transforms and presets through libvips (govips). Moving to a **CGO build** means changing the Dockerfile and checking `go build` flags. Add range and ETag support, folder-scoped permissions (the read rules on `tsuzuri_files`) and an allow-all/presets/none transform policy.
-  - **Studio:** the File Library module at `/admin/files` (currently a "Later" placeholder in `App.tsx`), upload widgets in the File/Image/Files interfaces, and card thumbnails.
-  - **Exit gate:** one black-box matrix runs on local disk and on MinIO: upload → preview → transform → replace → permission denial → delete. An original GET matches the upload hash without a `3xx`, and an invalid transform is rejected.
-
-## Step 13: accountability
+## Step 13: accountability (next)
 
 - `items.Hooks.Written` already exists, and every write path takes `h Hooks` (currently nil). Implement activity and revisions in the item transaction according to the collection's accountability setting. Collection meta `accountability` is `all`, `activity` or null.
 - Add comments (with mentions), shares (password, window, max uses, public viewer), notifications (in-app plus email), the system log stream, and the mailer for password reset and invites (AUTH-1).
@@ -81,3 +73,5 @@ LC_ALL=C bash scripts/test-bootstrap.sh
 - **Node 22:** TS tests use `--experimental-strip-types`, which rejects parameter properties.
 - **macOS PostgreSQL** needs `LC_ALL=C`. The test cluster uses ICU `en-US-u-ka-shifted`.
 - **Studio e2e** runs the API as the DB owner (managed mode). `TestEndToEnd` uses the locked runtime role.
+- **MinIO:** Docker Hub no longer serves `minio/minio`. The files matrix uses `cgr.dev/chainguard/minio` (override with `MINIO_IMAGE`).
+- **Axe in Playwright** waits for animations; drawers fade in.

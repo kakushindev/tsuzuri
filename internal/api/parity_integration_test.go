@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -19,6 +20,7 @@ import (
 	"tsuzuri/internal/items"
 	"tsuzuri/internal/query"
 	"tsuzuri/internal/schema"
+	"tsuzuri/internal/storage"
 	"tsuzuri/internal/testpg"
 	"tsuzuri/test/parity/paritykit"
 )
@@ -26,6 +28,12 @@ import (
 func TestMain(m *testing.M) { testpg.Main(m) }
 
 const fixture = "../../test/parity/fixture/"
+
+// Storage for test servers: local by default; tests may add S3 settings.
+var (
+	testStorageEnv = map[string]string{}
+	testFiles      api.FilesConfig
+)
 
 // reference loads Harbor Commons's schema, rows and access rules, as Directus served
 // them when the goldens were recorded.
@@ -70,7 +78,13 @@ func server(t *testing.T, pool *pgxpool.Pool) (*httptest.Server, *auth.Service) 
 		t.Fatal(err)
 	}
 	svc := &auth.Service{DB: pool, Box: box}
-	app := &api.App{DB: pool, Auth: svc, Version: "test", Key: []byte("cursor-key")}
+	dir := t.TempDir()
+	locations, err := storage.New(dir, func(k string) string { return testStorageEnv[k] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &api.App{DB: pool, Auth: svc, Version: "test", Key: []byte("cursor-key"), Storage: locations,
+		StagingDir: filepath.Join(dir, "tus"), CacheDir: filepath.Join(dir, "cache"), Files: testFiles}
 	app.Items = &items.Service{Engine: func() *query.Engine {
 		e, _ := app.Engine(context.Background())
 		return e

@@ -12,17 +12,10 @@ import { Policies, PolicyPage } from "./pages/Policies.tsx";
 import { Translations } from "./pages/Translations.tsx";
 import { Users } from "./pages/Users.tsx";
 import { ContentPage } from "./pages/Content.tsx";
+import { FileLibrary, FilesNav } from "./pages/Files.tsx";
 import { ContentNav } from "./shell/ContentNav.tsx";
 import { label } from "./shell/treeLogic.ts";
 import { Shell } from "./shell/Shell.tsx";
-
-function Later(props: { name: string; step: string }) {
-  return (
-    <EmptyState icon="construction" title={props.name}>
-      {t("{name} arrives in step {step} of the v2 build.", { name: props.name, step: props.step })}
-    </EmptyState>
-  );
-}
 
 function Studio() {
   const route = createMemo(() => match(location()));
@@ -71,7 +64,7 @@ function Studio() {
         <Shell navLabel={t("User directory")} nav={<></>} title={t("User directory")}><Users /></Shell>
       </Match>
       <Match when={route().name === "files"}>
-        <Shell navLabel={t("File library")} nav={<></>} title={t("File library")}><Later name={t("The file library")} step="12" /></Shell>
+        <Shell navLabel={t("Folders")} nav={<FilesNav />} title={t("File library")}><FileLibrary /></Shell>
       </Match>
       <Match when={route().name === "account"}>
         <Shell navLabel={t("Your account")} nav={<></>} title={t("Your account")}><Account /></Shell>
