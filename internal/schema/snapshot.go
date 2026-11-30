@@ -271,7 +271,7 @@ func (s *Snapshot) Validate() error {
 			return fmt.Errorf("field %s: folder collections have no columns", key)
 		}
 		if f.Schema != nil {
-			if _, ok := columnType(f); !ok {
+			if _, ok := columnType(f); !ok && f.Type != "unknown" {
 				return fmt.Errorf("field %s: unsupported type %s", key, f.Type)
 			}
 			if f.Schema.IsPrimaryKey {

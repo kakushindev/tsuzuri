@@ -22,6 +22,25 @@ func columnType(f Field) (string, bool) {
 		return "", false
 	}
 	auto := s.HasAutoIncrement && s.IsPrimaryKey
+	// Keep an existing column's own type when it's a valid variant of the
+	// field type (adopted tables: jsonb, unbounded varchar, double precision…).
+	if alt, ok := variants[f.Type]; ok && !auto {
+		for _, dt := range alt {
+			if s.DataType == dt {
+				switch dt {
+				case "character varying":
+					if s.MaxLength != nil && *s.MaxLength > 0 {
+						return fmt.Sprintf("character varying(%d)", *s.MaxLength), true
+					}
+				case "numeric":
+					if s.NumericPrecision != nil && *s.NumericPrecision > 0 && s.NumericScale != nil {
+						return fmt.Sprintf("numeric(%d,%d)", *s.NumericPrecision, *s.NumericScale), true
+					}
+				}
+				return dt, true
+			}
+		}
+	}
 	switch f.Type {
 	case "string":
 		n := 255
@@ -79,6 +98,19 @@ func columnType(f Field) (string, bool) {
 		return "geometry(" + sub + ", 4326)", true
 	}
 	return "", false
+}
+
+// variants lists the column types each field type accepts as-is.
+var variants = map[string][]string{
+	"string":     {"character varying", "character"},
+	"text":       {"text"},
+	"csv":        {"text"},
+	"integer":    {"integer", "smallint"},
+	"bigInteger": {"bigint"},
+	"float":      {"real", "double precision"},
+	"decimal":    {"numeric"},
+	"time":       {"time without time zone", "time with time zone"},
+	"json":       {"json", "jsonb"},
 }
 
 // typeFromCatalog derives the Tsuzuri field type for an existing column.

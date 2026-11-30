@@ -95,10 +95,16 @@ func diff(cur *Snapshot, cat *catalog, want *Snapshot) (Plan, error) {
 		if !hasTable(c) || hasTable(curC[name]) {
 			continue
 		}
-		if _, exists := cat.tables[name]; exists {
-			return Plan{}, fmt.Errorf("collection %q: a table with this name already exists; configure it instead of creating it", name)
-		}
 		pk := primaryKey(want, name)
+		if _, exists := cat.tables[name]; exists {
+			// Adopt the existing table (MOD-4): no DDL for the table itself;
+			// its columns are reconciled by the field steps below.
+			if c := cat.columns[[2]string{name, pk.Field}]; c == nil || !c.PrimaryKey {
+				return Plan{}, fmt.Errorf("collection %q: existing table's primary key isn't %q", name, pk.Field)
+			}
+			creates = append(creates, Step{Kind: "adopt_collection", Collection: name, Detail: "existing table, no DDL"})
+			continue
+		}
 		typ, _ := columnType(*pk)
 		creates = append(creates, Step{Kind: "create_collection", Collection: name, Field: pk.Field,
 			SQL: []string{fmt.Sprintf("CREATE TABLE %s (%s %s PRIMARY KEY)", table(name), ident(pk.Field), typ)}})
@@ -109,6 +115,12 @@ func diff(cur *Snapshot, cat *catalog, want *Snapshot) (Plan, error) {
 			continue
 		}
 		c := cur.fieldColumn(cat, k)
+		if w.Type == "unknown" {
+			if c == nil {
+				return Plan{}, fmt.Errorf("field %s.%s: can't create a column of unknown type", k[0], k[1])
+			}
+			continue // existing unsupported column: never altered
+		}
 		if c == nil {
 			if w.Schema.IsPrimaryKey && !hasTable(curC[k[0]]) {
 				continue // created with the table
@@ -127,7 +139,7 @@ func diff(cur *Snapshot, cat *catalog, want *Snapshot) (Plan, error) {
 			continue
 		}
 		col := cat.columns[[2]string(k)]
-		if col != nil && col.FKName != nil && sameFK(col, w.Schema) && hasTable(curC[k[0]]) {
+		if col != nil && col.FKName != nil && sameFK(col, w.Schema) {
 			continue
 		}
 		name := w.Schema.ConstraintName
@@ -219,6 +231,10 @@ func sameColumnType(c *column, ddl string) bool {
 	case "character varying":
 		if c.MaxLength != nil {
 			got = fmt.Sprintf("character varying(%d)", *c.MaxLength)
+		}
+	case "character":
+		if c.MaxLength != nil {
+			got = fmt.Sprintf("character(%d)", *c.MaxLength)
 		}
 	case "numeric":
 		if c.Precision != nil && c.Scale != nil {

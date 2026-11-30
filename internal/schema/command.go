@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const usage = "usage: tsuzuri schema snapshot | schema diff FILE | schema apply FILE [--force] [--dry-run] | schema unconfigured"
+const usage = "usage: tsuzuri schema snapshot | schema diff FILE | schema apply FILE [--force] [--dry-run] | schema unconfigured | schema configure TABLE..."
 
 // IsSnapshotFile reports whether path holds a schema snapshot (as opposed to
 // a v1 enrollment document), so `schema apply` can route between them while
@@ -57,6 +57,34 @@ func Command(ctx context.Context, pool *pgxpool.Pool, args []string, out, errOut
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
 		return enc.Encode(s)
+	case "configure":
+		if len(args) < 2 {
+			return errors.New(usage)
+		}
+		var report []Adoption
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			var err error
+			report, _, err = Configure(ctx, tx, args[1:], Options{Origin: "cli"})
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		for _, a := range report {
+			fmt.Fprintf(out, "configured %s (%d fields)\n", a.Collection, len(a.Fields))
+			for _, f := range a.Fields {
+				if f.Unsupported != "" {
+					fmt.Fprintf(out, "  ! %s: %s\n", f.Field, f.Unsupported)
+				}
+			}
+			for _, r := range a.Relations {
+				fmt.Fprintf(out, "  relation %s\n", r)
+			}
+			for _, n := range a.Notes {
+				fmt.Fprintf(out, "  note: %s\n", n)
+			}
+		}
+		return nil
 	case "unconfigured":
 		names, err := Unconfigured(ctx, pool)
 		if err != nil {

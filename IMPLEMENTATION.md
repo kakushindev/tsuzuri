@@ -79,7 +79,13 @@ Fuego problems found and worked around (each covered by a test):
 
 **Evidence:** integration tests apply Harbor Commons's real Directus snapshot to an empty database as 33 tables, export it back identical, re-apply as a no-op, move it to a second database with the same hash, refuse destructive plans without force, detect columns dropped or retyped outside Tsuzuri, list unconfigured tables, and confirm a role without `CREATE` on `public` is in locked mode and can't apply. The same flow passes through the built CLI.
 
-**Open in step 3:** API-side schema editing (managed mode) lands with the data model studio (step 10); MOD-4 "configure an unconfigured table without DDL" needs a metadata-only apply path; queries failing closed on drift are checked in step 5.
+**Open in step 3:** API-side schema editing (managed mode) lands with the data model studio (step 10); queries failing closed on drift are checked in step 5.
+
+### Step 4 progress (30 November 2026)
+
+**Done:** `schema.Configure` and `tsuzuri schema configure TABLE...` adopt existing `public` tables as collections with metadata only. Field types, interfaces and required flags come from the catalog; foreign keys become relations when their target is a collection, is configured in the same call, or is a `tsuzuri_` system table (otherwise a note says to configure the target too). Columns of unsupported types (`tsvector`, `inet`, `point`, …) become read-only `unknown` fields and are listed; generated columns are read-only. Tables without a single-column `uuid`, integer, `bigint` or `varchar` key are refused with the reason, and the whole call fails rather than half-configuring. A guard rejects any plan with DDL, which caught two bugs: adopting `jsonb` planned a type change to `json`, and identical existing foreign keys were re-created. Column types now keep their existing variant (`jsonb`, unbounded `varchar`, `double precision`, `smallint`, `timetz`). Applying a snapshot over existing tables with matching keys also adopts them instead of failing.
+
+**Evidence:** `TestConfigureExistingTables` adopts three tables from a legacy schema (`bigserial`, `uuid` and `varchar` keys, `numeric(12,2)`, `jsonb`, `tsvector`, `inet`, a generated column, a foreign key), checks the column DDL is byte-for-byte unchanged, the exact numeric row reads back, unsupported fields are read-only, a composite-key and a keyless table are refused, re-applying the exported snapshot plans no DDL, and configuring twice is refused. Reading adopted rows through the API is covered by step 5.
 
 ## 2. Stack deliverables by step
 

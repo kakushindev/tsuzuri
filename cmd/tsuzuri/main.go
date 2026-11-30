@@ -17,14 +17,14 @@ import (
 	"tsuzuri/internal/schema"
 )
 
-const usage = "usage: tsuzuri api|worker|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema inspect SCHEMA TABLE|schema remove NAME|schema sync-grants|account bootstrap EMAIL|policy apply FILE|policy remove ROLE COLLECTION|policy list"
+const usage = "usage: tsuzuri api|worker|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema configure TABLE...|schema inspect SCHEMA TABLE|schema remove NAME|schema sync-grants|account bootstrap EMAIL|policy apply FILE|policy remove ROLE COLLECTION|policy list"
 
 // Offline operator commands; they use the operator DATABASE_URL, never an HTTP route.
 var operatorCommands = map[string]func(context.Context, *pgxpool.Pool, []string) error{
 	"schema": func(ctx context.Context, pool *pgxpool.Pool, args []string) error {
 		// v2 snapshot commands; `schema apply FILE` routes by file format
 		// while v1 enrollment documents still exist.
-		if len(args) > 0 && (args[0] == "snapshot" || args[0] == "diff" || args[0] == "unconfigured" ||
+		if len(args) > 0 && (args[0] == "snapshot" || args[0] == "diff" || args[0] == "unconfigured" || args[0] == "configure" ||
 			(args[0] == "apply" && len(args) >= 2 && schema.IsSnapshotFile(args[1]))) {
 			return schema.Command(ctx, pool, args, os.Stdout, os.Stderr)
 		}
