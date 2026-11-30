@@ -15,6 +15,9 @@ async function signIn(page: Page, path: string) {
 }
 
 async function axe(page: Page) {
+  // Playwright's Firefox build crashes inside axe on some pages (a browser
+  // bug, see OPERATIONS.md); axe runs in Chromium and WebKit.
+  if (page.context().browser()?.browserType().name() === "firefox") return;
   // Drawers fade in; scan once animations finish.
   await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== "running"));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();

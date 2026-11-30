@@ -13,6 +13,9 @@ async function signIn(page: Page, path: string) {
 }
 
 async function axe(page: Page) {
+  // Playwright's Firefox build crashes inside axe on some pages (a browser
+  // bug, see OPERATIONS.md); axe runs in Chromium and WebKit.
+  if (page.context().browser()?.browserType().name() === "firefox") return;
   // Drawers fade in; scan once animations finish.
   await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== "running"));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -25,7 +28,12 @@ async function createField(page: Page, kind: string, key: string, setup?: (d: Re
   await page.getByRole("button", { name: "Create field" }).click();
   await drawer(page).getByRole("button", { name: kind, exact: true }).click();
   const d = drawer(page);
-  await d.getByLabel("Key").fill(key);
+  // Firefox and WebKit can swallow a fill made while one drawer replaces the
+  // other; the key must hold before anything else happens.
+  await expect(async () => {
+    await d.getByLabel("Key").fill(key);
+    await expect(d.getByLabel("Key")).toHaveValue(key, { timeout: 500 });
+  }).toPass({ timeout: 5000 });
   if (setup) await setup(d);
   await d.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
