@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./select.ts";
 
 const admin = { email: process.env.E2E_ADMIN_EMAIL!, password: process.env.E2E_ADMIN_PASSWORD! };
 const shots = process.env.SCREENSHOTS;
@@ -50,7 +51,7 @@ test("an admin builds a schema in the browser only", async ({ page }) => {
   await d.getByLabel("Name").fill("Bad Name");
   await expect(d.getByText("Use lowercase letters")).toBeVisible();
   await d.getByLabel("Name").fill("brands");
-  await d.getByLabel("Folder").selectOption("shop");
+  await choose(d.getByLabel("Folder"), "shop");
   await d.getByRole("button", { name: "Create collection" }).click();
   await expect(page).toHaveURL(/\/admin\/settings\/data-model\/brands$/);
   await createField(page, "Input", "name", async f => {
@@ -61,8 +62,8 @@ test("an admin builds a schema in the browser only", async ({ page }) => {
   await page.goto("/admin/settings/data-model");
   await page.getByRole("button", { name: "Create collection" }).click();
   await drawer(page).getByLabel("Name").fill("shop_items");
-  await drawer(page).getByLabel("Primary key").selectOption("uuid");
-  await drawer(page).getByLabel("Folder").selectOption("shop");
+  await choose(drawer(page).getByLabel("Primary key"), "uuid");
+  await choose(drawer(page).getByLabel("Folder"), "shop");
   for (const f of ["Status", "Created by", "Created on"]) await drawer(page).getByLabel(f).check();
   await drawer(page).getByRole("button", { name: "Create collection" }).click();
   await expect(page).toHaveURL(/shop_items$/);
@@ -82,18 +83,18 @@ test("an admin builds a schema in the browser only", async ({ page }) => {
   await createField(page, "Divider", "details_divider");
   // Decimal with precision.
   await createField(page, "Input", "price", async f => {
-    await f.getByLabel("Type").selectOption("decimal");
+    await choose(f.getByLabel("Type"), "decimal");
     await f.getByLabel("Precision").fill("12");
     await f.getByLabel("Scale").fill("2");
   });
   // Relations: many to one, many to many, translations, image.
   await createField(page, "Many to one", "brand", async f => {
     await f.getByRole("tab", { name: "Relationship" }).click();
-    await f.getByLabel("Related collection").selectOption("brands");
+    await choose(f.getByLabel("Related collection"), "brands");
   });
   await createField(page, "Many to many", "related", async f => {
     await f.getByRole("tab", { name: "Relationship" }).click();
-    await f.getByLabel("Related collection").selectOption("brands");
+    await choose(f.getByLabel("Related collection"), "brands");
   });
   await createField(page, "Translations", "translations");
   await createField(page, "Image", "cover");
@@ -191,7 +192,7 @@ test("users, roles and the permission matrix", async ({ page }) => {
   await drawer(page).getByLabel("First name").fill("Sam");
   await drawer(page).getByLabel("Email").fill("sam@example.com");
   await drawer(page).getByLabel("Password").fill("short");
-  await drawer(page).getByLabel("Role").selectOption({ label: "Shop staff" });
+  await choose(drawer(page).getByLabel("Role"), { label: "Shop staff" });
   await drawer(page).getByRole("button", { name: "Save" }).click();
   await expect(drawer(page).getByRole("alert")).toContainText("12");
   await drawer(page).getByLabel("Password").fill("sam password 0001");

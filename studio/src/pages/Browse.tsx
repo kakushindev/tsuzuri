@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show
 import { ContentFilters } from "../components/ContentFilters.tsx";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
+import { Select } from "../components/Select.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
 import { EmptyState, Notice } from "../components/Notice.tsx";
 import { API, ApiError, get, request } from "../lib/api.ts";
@@ -343,9 +344,8 @@ function Pagination(props: { b: Browse }) {
         {t("Next")}<Icon name="chevron_right" /></button>
       <span class="flex-1" />
       <label class="flex items-center gap-2">{t("Per page")}
-        <select class="input input-compact w-auto" onChange={e => props.b.update({ limit: Number(e.currentTarget.value) })}>
-          <For each={pageSizes}>{n => <option value={n} selected={props.b.view().limit === n}>{n}</option>}</For>
-        </select>
+        <Select compact class="w-auto" value={String(props.b.view().limit)} onChange={v => props.b.update({ limit: Number(v) })}
+          options={pageSizes.map(n => ({ value: String(n), text: String(n) }))} />
       </label>
     </nav>
   );
@@ -444,15 +444,14 @@ function Kanban(props: { b: Browse; rows: Row[]; collection: Collection; schema:
             return (
               <section class="min-w-64 bg-bg-normal rounded-[var(--theme--border-radius)] p-2 grid gap-2 content-start" aria-label={col.text}>
                 <h3 class="text-sm font-semibold m-0 px-1">{col.text} <span class="text-fg">({items().length})</span></h3>
-                <For each={items()}>
+                {/* Keyed by primary key: a reload keeps each card, and an open select stays open. */}
+                <For each={items()} keyed={r => String(r[pk()])}>
                   {r => (
                     <div class="card p-3 grid gap-2">
-                      <a class="font-semibold text-fg-accent" href={contentPath(name, String(r[pk()]))}>{rowTitle(r, props.collection, undefined)}</a>
+                      <a class="font-semibold text-fg-accent" href={contentPath(name, String(r()[pk()]))}>{rowTitle(r(), props.collection, undefined)}</a>
                       <Show when={canWrite(name, "update")}>
-                        <select class="input input-compact min-h-9" aria-label={t("Move {item} to", { item: rowTitle(r, props.collection, undefined) })}
-                          onChange={e => void moveTo(r, e.currentTarget.value)}>
-                          <For each={[...choices(), { text: t("None"), value: "" }]}>{c => <option value={c.value} selected={c.value === col.value}>{c.text}</option>}</For>
-                        </select>
+                        <Select compact class="min-h-9" aria-label={t("Move {item} to", { item: rowTitle(r(), props.collection, undefined) })}
+                          value={col.value} onChange={v => void moveTo(r(), v)} options={[...choices(), { text: t("None"), value: "" }]} />
                       </Show>
                     </div>
                   )}

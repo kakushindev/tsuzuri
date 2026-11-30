@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
+import { Select } from "../components/Select.tsx";
 import { Checkbox, JSONField, SelectField, TextField } from "../components/Inputs.tsx";
 import { EmptyState, Notice } from "../components/Notice.tsx";
 import { ApiError, request } from "../lib/api.ts";
@@ -137,12 +138,9 @@ function FolderActions(props: { c: Collection }) {
   const name = () => label(props.c);
   return (
     <>
-      <select class="input input-compact w-auto min-h-9" aria-label={t("Collapse {name}", { name: name() })}
-        onChange={e => void request(`/collections/${props.c.collection}`, { method: "PATCH", body: { meta: { collapse: e.currentTarget.value } } }).then(changed, x => setError(errorText(x)))}>
-        <option value="open" selected={props.c.meta?.collapse === "open"}>{t("Start open")}</option>
-        <option value="closed" selected={props.c.meta?.collapse === "closed"}>{t("Start closed")}</option>
-        <option value="locked" selected={props.c.meta?.collapse === "locked"}>{t("Always open")}</option>
-      </select>
+      <Select compact class="w-auto min-h-9" aria-label={t("Collapse {name}", { name: name() })} value={props.c.meta?.collapse ?? "open"}
+        onChange={v => void request(`/collections/${props.c.collection}`, { method: "PATCH", body: { meta: { collapse: v } } }).then(changed, x => setError(errorText(x)))}
+        options={[{ value: "open", text: t("Start open") }, { value: "closed", text: t("Start closed") }, { value: "locked", text: t("Always open") }]} />
       <button type="button" class="btn-icon" aria-label={t("Delete folder {name}", { name: name() })} onClick={() => setConfirm(true)}><Icon name="delete" /></button>
       <Show when={error()}>{m => <span class="field-error">{m()}</span>}</Show>
       <Confirm open={confirm()} onOpenChange={setConfirm} title={t("Delete folder {name}?", { name: name() })}

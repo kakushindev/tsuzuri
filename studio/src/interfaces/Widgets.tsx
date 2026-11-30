@@ -4,6 +4,7 @@ import { createMemo, createSignal, For, Match, onSettled, Show, Switch } from "s
 import { interfaceById, withDefaults } from "../catalogue/catalogue.ts";
 import { Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
+import { Select } from "../components/Select.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { aiStatus, markAIAssisted } from "../lib/ai.ts";
@@ -183,13 +184,9 @@ function Dropdown(p: WidgetProps) {
         <datalist id={listId}><For each={list()}>{c => <option value={String(c.value)}>{c.text}</option>}</For></datalist>
       </>
     }>
-      <select {...aria(p)} class="input" disabled={p.disabled} onChange={e => {
-        const c = list().find(x => String(x.value) === e.currentTarget.value);
-        p.onChange(c ? c.value : null);
-      }}>
-        <option value="" selected={p.value === null || p.value === undefined}>{p.options.allowNone === false ? t("Choose an option") : t("None")}</option>
-        <For each={list()}>{c => <option value={String(c.value)} selected={String(p.value) === String(c.value)}>{c.text}</option>}</For>
-      </select>
+      <Select {...aria(p)} disabled={p.disabled} value={p.value === null || p.value === undefined ? "" : String(p.value)}
+        onChange={v => { const c = list().find(x => String(x.value) === v); p.onChange(c ? c.value : null); }}
+        options={[{ value: "", text: p.options.allowNone === false ? t("Choose an option") : t("None") }, ...list().map(c => ({ value: String(c.value), text: c.text }))]} />
     </Show>
   );
 }
@@ -505,10 +502,8 @@ function Translations(p: WidgetProps) {
             onConfirm={() => { const d = draft(); setEditing(undefined); p.onChange(rowFor(code) ? rows().map(r => (String(r[langField()]) === code ? d : r)) : [...rows(), d]); }}>
             <div class="grid gap-6">
               <label class="flex items-center gap-2">{t("Compare with")}
-                <select class="input input-compact w-auto" onChange={e => setCompare(e.currentTarget.value || undefined)}>
-                  <option value="">{t("Nothing")}</option>
-                  <For each={languages().filter(l => codeOf(l) !== code)}>{l => <option value={codeOf(l)} selected={compare() === codeOf(l)}>{codeOf(l)}</option>}</For>
-                </select>
+                <Select compact class="w-auto" value={compare() ?? ""} onChange={v => setCompare(v || undefined)}
+                  options={[{ value: "", text: t("Nothing") }, ...languages().filter(l => codeOf(l) !== code).map(l => ({ value: codeOf(l), text: codeOf(l) }))]} />
               </label>
               <div class={other() ? "grid md:grid-cols-2 gap-8" : "grid gap-8"}>
                 <div class="grid gap-6">

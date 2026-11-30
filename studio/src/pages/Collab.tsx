@@ -3,6 +3,7 @@
 import { Dialog } from "@kobalte/core/dialog";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
+import { Select } from "../components/Select.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { collectionFields, fieldLabel } from "../lib/content.ts";
 import { lang, t } from "../lib/i18n.ts";
@@ -171,14 +172,11 @@ export function Comments(props: { collection: string; itemKey: string }) {
         <label class="field-label" for="comment-box">{editing() ? t("Edit comment") : t("Leave a comment")}</label>
         <textarea ref={box} id="comment-box" class="input py-2 min-h-20" onInput={e => setText(e.currentTarget.value)} />
         <Show when={people().length}>
-          <select class="input input-compact" aria-label={t("Mention someone")} onChange={e => {
-            if (!e.currentTarget.value) return;
-            box.value = (box.value ? box.value + " " : "") + "@" + e.currentTarget.value + " ";
-            setText(box.value); e.currentTarget.value = ""; box.focus();
-          }}>
-            <option value="">{t("Mention someone…")}</option>
-            <For each={people()}>{p => <option value={p.id}>{nameOf(p.id)}</option>}</For>
-          </select>
+          <Select compact aria-label={t("Mention someone")} value="" onChange={v => {
+            if (!v) return;
+            box.value = (box.value ? box.value + " " : "") + "@" + v + " ";
+            setText(box.value); box.focus();
+          }} options={[{ value: "", text: t("Mention someone…") }, ...people().map(p => ({ value: p.id, text: nameOf(p.id) }))]} />
         </Show>
         <button type="submit" class="btn btn-secondary">{editing() ? t("Save comment") : t("Comment")}</button>
       </form>

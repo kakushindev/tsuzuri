@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./select.ts";
 
 const admin = { email: process.env.E2E_ADMIN_EMAIL!, password: process.env.E2E_ADMIN_PASSWORD! };
 const editor = { email: process.env.E2E_EDITOR_EMAIL!, password: process.env.E2E_EDITOR_PASSWORD! };
@@ -152,15 +153,15 @@ test("a studio user without admin access", async ({ page }) => {
 
 test("account preferences: dark appearance and Indonesian", async ({ page }) => {
   await signIn(page, editor, "/admin/account");
-  await page.getByLabel("Appearance").selectOption("dark");
-  await page.getByLabel("Language").selectOption("id-ID");
+  await choose(page.getByLabel("Appearance"), "dark");
+  await choose(page.getByLabel("Language"), "id-ID");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await expect(page.getByRole("link", { name: "Konten", exact: true })).toBeVisible();
   await axe(page);
   // Back to the defaults.
-  await page.getByLabel(/Appearance|Tampilan/).selectOption("");
-  await page.getByLabel(/Language|Bahasa/).selectOption("");
+  await choose(page.getByLabel(/Appearance|Tampilan/), "");
+  await choose(page.getByLabel(/Language|Bahasa/), "");
   await page.getByRole("button", { name: /Save|Simpan/ }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-appearance", "dark");
 });

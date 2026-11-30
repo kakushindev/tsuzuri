@@ -41,7 +41,6 @@
   --theme--shadow-sm: 0 1px 3px rgb(24 24 27 / .07), 0 1px 2px rgb(24 24 27 / .04);
   --theme--shadow-lg: 0 12px 32px -8px rgb(24 24 27 / .18), 0 4px 8px -4px rgb(24 24 27 / .08);
   --theme--radius-panel: 14px;
-  --theme--select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2362626B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   /* motion */
   --theme--ease-out: cubic-bezier(.22, 1, .36, 1);
@@ -136,7 +135,6 @@
     --theme--shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7);
     --theme--navigation--list--background-active: #1C1C20;
     --theme--navigation--modules--button--background-active: #1C1C20;
-    --theme--select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A1A1AA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
 :root[data-appearance="dark"] {
@@ -162,7 +160,6 @@
   --theme--shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7);
   --theme--navigation--list--background-active: #1C1C20;
   --theme--navigation--modules--button--background-active: #1C1C20;
-  --theme--select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A1A1AA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Tsuzuri Minimal: one flat surface, hairline borders. */

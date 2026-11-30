@@ -5,7 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { aiStatus, loadAIStatus, setAssistantOpen } from "../lib/ai.ts";
-import { NAV_MAX, NAV_MIN, navWidth, saveNavWidth, setNavWidth } from "../lib/navstate.ts";
+import { NAV_MAX, NAV_MIN, navScroll, navWidth, saveNavScroll, saveNavWidth, setNavWidth } from "../lib/navstate.ts";
 import { get, request } from "../lib/api.ts";
 import { EmptyState } from "../components/Notice.tsx";
 import { lang, t } from "../lib/i18n.ts";
@@ -165,7 +165,9 @@ export function Shell(props: {
   onSettled(() => { if (!aiStatus()) void loadAIStatus(); });
   const [scrolled, setScrolled] = createSignal(false);
   const [resizing, setResizing] = createSignal(false);
-  let main!: HTMLElement;
+  let main!: HTMLElement, navBody!: HTMLDivElement;
+  // The shell remounts with each page; put the navigation back where it was.
+  onSettled(() => { navBody.scrollTop = navScroll(props.navLabel); });
 
   const narrow = () => window.matchMedia("(max-width: 959px)").matches;
   const medium = () => window.matchMedia("(max-width: 1259px)").matches;
@@ -199,7 +201,7 @@ export function Shell(props: {
             <Show when={project()?.project_descriptor}>{d => <small>{d()}</small>}</Show>
           </div>
         </div>
-        {props.nav}
+        <div class="nav-body" ref={navBody} onScroll={() => saveNavScroll(props.navLabel, navBody.scrollTop)}>{props.nav}</div>
         <div class="nav-resizer" role="separator" aria-orientation="vertical" aria-label={t("Resize navigation")} tabindex="0"
           aria-valuemin={NAV_MIN} aria-valuemax={NAV_MAX} aria-valuenow={navWidth()}
           onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setResizing(true); }}

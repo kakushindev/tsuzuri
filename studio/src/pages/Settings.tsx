@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
+import { Select } from "../components/Select.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { ApiError, get, patch } from "../lib/api.ts";
 import { t } from "../lib/i18n.ts";
@@ -158,7 +159,11 @@ export function AppearanceSettings() {
   const [confirmOff, setConfirmOff] = createSignal(false);
   const [lightText, setLightText] = createSignal<string | undefined>();
   const [darkText, setDarkText] = createSignal<string | undefined>();
-  let appearance!: HTMLSelectElement, themeLight!: HTMLSelectElement, themeDark!: HTMLSelectElement, css!: HTMLTextAreaElement;
+  let css!: HTMLTextAreaElement;
+  type Pick = "default_appearance" | "default_theme_light" | "default_theme_dark";
+  const [picks, setPicks] = createSignal<Partial<Record<Pick, string>>>({});
+  const pick = (k: Pick) => picks()[k] ?? settings()?.[k] ?? "";
+  const setPick = (k: Pick) => (v: string) => setPicks(p => ({ ...p, [k]: v }));
 
   const current = () => color() ?? settings()?.project_color ?? "#2F5BEA";
   const valid = () => parseHex(current()) !== undefined;
@@ -188,13 +193,13 @@ export function AppearanceSettings() {
     setStatus({ kind: "saving" });
     try {
       const next = await patch<Project>("/settings", {
-        project_color: current().toUpperCase(), default_appearance: appearance.value, default_theme_light: themeLight.value,
-        default_theme_dark: themeDark.value, contrast_guard: guarding(), theme_light_overrides: lo, theme_dark_overrides: dov,
+        project_color: current().toUpperCase(), default_appearance: pick("default_appearance"), default_theme_light: pick("default_theme_light"),
+        default_theme_dark: pick("default_theme_dark"), contrast_guard: guarding(), theme_light_overrides: lo, theme_dark_overrides: dov,
         custom_css: css.value || null,
       });
       setSettings(next);
       updateProject(next);
-      setColor(undefined); setLightText(undefined); setDarkText(undefined); setGuardOn(undefined); setConfirmOff(false);
+      setColor(undefined); setPicks({}); setLightText(undefined); setDarkText(undefined); setGuardOn(undefined); setConfirmOff(false);
       setStatus({ kind: "saved" });
     } catch (e) {
       setStatus({ kind: "error", message: e instanceof ApiError ? e.message : String(e) });
@@ -224,23 +229,15 @@ export function AppearanceSettings() {
             </div>
             <div class="field">
               <label class="field-label" for="a-appearance">{t("Default appearance")}</label>
-              <select ref={appearance} id="a-appearance" class="input" disabled={!isAdmin()}>
-                <option value="auto" selected={s().default_appearance === "auto"}>{t("Match system")}</option>
-                <option value="light" selected={s().default_appearance === "light"}>{t("Light")}</option>
-                <option value="dark" selected={s().default_appearance === "dark"}>{t("Dark")}</option>
-              </select>
+              <Select id="a-appearance" value={pick("default_appearance")} onChange={setPick("default_appearance")} disabled={!isAdmin()} options={[{ value: "auto", text: t("Match system") }, { value: "light", text: t("Light") }, { value: "dark", text: t("Dark") }]} />
             </div>
             <div class="field">
               <label class="field-label" for="a-light">{t("Light theme")}</label>
-              <select ref={themeLight} id="a-light" class="input" disabled={!isAdmin()}>
-                <For each={themes.light}>{th => <option value={th.id} selected={s().default_theme_light === th.id}>{th.label}</option>}</For>
-              </select>
+              <Select id="a-light" value={pick("default_theme_light")} onChange={setPick("default_theme_light")} disabled={!isAdmin()} options={themes.light.map(th => ({ value: th.id, text: th.label }))} />
             </div>
             <div class="field">
               <label class="field-label" for="a-dark">{t("Dark theme")}</label>
-              <select ref={themeDark} id="a-dark" class="input" disabled={!isAdmin()}>
-                <For each={themes.dark}>{th => <option value={th.id} selected={s().default_theme_dark === th.id}>{th.label}</option>}</For>
-              </select>
+              <Select id="a-dark" value={pick("default_theme_dark")} onChange={setPick("default_theme_dark")} disabled={!isAdmin()} options={themes.dark.map(th => ({ value: th.id, text: th.label }))} />
             </div>
           </div>
 

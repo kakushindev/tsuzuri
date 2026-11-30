@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./select.ts";
 
 const admin = { email: process.env.E2E_ADMIN_EMAIL!, password: process.env.E2E_ADMIN_PASSWORD! };
 const shots = process.env.SCREENSHOTS;
@@ -51,9 +52,9 @@ test("build a manual flow on the canvas, run it from an item, read its log", asy
   await page.getByRole("button", { name: "Add operation" }).click();
   const opDrawer = page.getByRole("dialog", { name: "Add operation" });
   await opDrawer.getByLabel("Name").fill("Set status");
-  await opDrawer.getByLabel("Type").selectOption({ label: "Update data" });
-  await opDrawer.getByLabel("Collection").selectOption("e2e_tasks");
-  await opDrawer.getByLabel("Permissions").selectOption({ label: "Full access" });
+  await choose(opDrawer.getByLabel("Type"), { label: "Update data" });
+  await choose(opDrawer.getByLabel("Collection"), "e2e_tasks");
+  await choose(opDrawer.getByLabel("Permissions"), { label: "Full access" });
   await opDrawer.getByLabel("Keys").fill("{{ $trigger.body.keys }}");
   await opDrawer.getByLabel("Payload").fill(`{"status": "done"}`);
   await axe(page);

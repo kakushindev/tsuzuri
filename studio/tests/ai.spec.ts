@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./select.ts";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -60,7 +61,7 @@ test("the assistant proposes a change and only makes it after approval", async (
     await page.getByRole("button", { name: "Add provider" }).click();
     const drawer = page.getByRole("dialog", { name: "Add provider" });
     await drawer.getByLabel("Name").fill("Local model");
-    await drawer.getByLabel("Kind").selectOption("openai_compatible");
+    await choose(drawer.getByLabel("Kind"), "openai_compatible");
     await drawer.getByLabel("Base URL").fill(model.url);
     await drawer.getByLabel("API key").fill("not-a-real-key");
     await drawer.getByLabel("Allowed models").fill("local-1");
@@ -68,8 +69,8 @@ test("the assistant proposes a change and only makes it after approval", async (
     await drawer.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("list", { name: "Providers" })).toContainText("Key saved");
     await page.getByLabel("Turn on the assistant").check();
-    await page.getByLabel("Assistant provider").selectOption({ label: "Local model" });
-    await page.getByLabel("Assistant model").selectOption("local-1");
+    await choose(page.getByLabel("Assistant provider"), { label: "Local model" });
+    await choose(page.getByLabel("Assistant model"), "local-1");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
     await axe(page);

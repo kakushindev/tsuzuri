@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
+import { Select } from "../components/Select.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { ApiError, patch } from "../lib/api.ts";
 import { languages, t } from "../lib/i18n.ts";
@@ -11,7 +12,10 @@ import { Tokens } from "./Tokens.tsx";
 export function Account() {
   const me = () => { const s = state(); return s.kind === "ready" ? s.me : undefined; };
   const [status, setStatus] = createSignal<"idle" | "saving" | "saved" | string>("idle");
-  let appearance!: HTMLSelectElement, themeLight!: HTMLSelectElement, themeDark!: HTMLSelectElement, language!: HTMLSelectElement;
+  type Pref = "appearance" | "theme_light" | "theme_dark" | "language";
+  const [draft, setDraft] = createSignal<Partial<Record<Pref, string>>>({});
+  const pref = (k: Pref) => draft()[k] ?? (me()?.[k] as string | null | undefined) ?? "";
+  const setPref = (k: Pref) => (v: string) => setDraft(d => ({ ...d, [k]: v }));
   const orNull = (v: string) => (v === "" ? null : v);
 
   async function save() {
@@ -19,10 +23,11 @@ export function Account() {
     try {
       const fields = "id,email,first_name,last_name,avatar,appearance,theme_light,theme_dark,theme_light_overrides,theme_dark_overrides,language,role.name";
       const next = await patch<Me>(`/users/me?fields=${fields}`, {
-        appearance: orNull(appearance.value), theme_light: orNull(themeLight.value),
-        theme_dark: orNull(themeDark.value), language: orNull(language.value),
+        appearance: orNull(pref("appearance")), theme_light: orNull(pref("theme_light")),
+        theme_dark: orNull(pref("theme_dark")), language: orNull(pref("language")),
       });
       updateMe(next);
+      setDraft({});
       setStatus("saved");
     } catch (e) {
       setStatus(e instanceof ApiError ? e.message : String(e));
@@ -41,33 +46,19 @@ export function Account() {
           <div class="grid gap-x-8 gap-y-10 md:grid-cols-2">
             <div class="field">
               <label class="field-label" for="u-appearance">{t("Appearance")}</label>
-              <select ref={appearance} id="u-appearance" class="input">
-                <option value="" selected={m().appearance === null}>{projectDefault(project()?.default_appearance ?? "auto")}</option>
-                <option value="auto" selected={m().appearance === "auto"}>{t("Match system")}</option>
-                <option value="light" selected={m().appearance === "light"}>{t("Light")}</option>
-                <option value="dark" selected={m().appearance === "dark"}>{t("Dark")}</option>
-              </select>
+              <Select id="u-appearance" value={pref("appearance")} onChange={setPref("appearance")} options={[{ value: "", text: projectDefault(project()?.default_appearance ?? "auto") }, { value: "auto", text: t("Match system") }, { value: "light", text: t("Light") }, { value: "dark", text: t("Dark") }]} />
             </div>
             <div class="field">
               <label class="field-label" for="u-language">{t("Language")}</label>
-              <select ref={language} id="u-language" class="input">
-                <option value="" selected={m().language === null}>{projectDefault(project()?.default_language ?? "en-US")}</option>
-                <For each={languages}>{l => <option value={l.code} selected={m().language === l.code}>{l.label}</option>}</For>
-              </select>
+              <Select id="u-language" value={pref("language")} onChange={setPref("language")} options={[{ value: "", text: projectDefault(project()?.default_language ?? "en-US") }, ...languages.map(l => ({ value: l.code, text: l.label }))]} />
             </div>
             <div class="field">
               <label class="field-label" for="u-light">{t("Light theme")}</label>
-              <select ref={themeLight} id="u-light" class="input">
-                <option value="" selected={m().theme_light === null}>{projectDefault(project()?.default_theme_light ?? "tsuzuri-light")}</option>
-                <For each={themes.light}>{th => <option value={th.id} selected={m().theme_light === th.id}>{th.label}</option>}</For>
-              </select>
+              <Select id="u-light" value={pref("theme_light")} onChange={setPref("theme_light")} options={[{ value: "", text: projectDefault(project()?.default_theme_light ?? "tsuzuri-light") }, ...themes.light.map(th => ({ value: th.id, text: th.label }))]} />
             </div>
             <div class="field">
               <label class="field-label" for="u-dark">{t("Dark theme")}</label>
-              <select ref={themeDark} id="u-dark" class="input">
-                <option value="" selected={m().theme_dark === null}>{projectDefault(project()?.default_theme_dark ?? "tsuzuri-dark")}</option>
-                <For each={themes.dark}>{th => <option value={th.id} selected={m().theme_dark === th.id}>{th.label}</option>}</For>
-              </select>
+              <Select id="u-dark" value={pref("theme_dark")} onChange={setPref("theme_dark")} options={[{ value: "", text: projectDefault(project()?.default_theme_dark ?? "tsuzuri-dark") }, ...themes.dark.map(th => ({ value: th.id, text: th.label }))]} />
             </div>
           </div>
           <div class="flex items-center gap-4">

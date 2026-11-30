@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "./select.ts";
 
 const admin = { email: process.env.E2E_ADMIN_EMAIL!, password: process.env.E2E_ADMIN_PASSWORD! };
 const shots = process.env.SCREENSHOTS;
@@ -46,7 +47,7 @@ test("browse: table, sort, search, filter, pages, layouts, saved view", async ({
   await expect(header).toHaveAttribute("aria-sort", "descending");
 
   // Page size and next page.
-  await page.getByLabel("Per page").selectOption("25");
+  await choose(page.getByLabel("Per page"), "25");
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText(/Page 2 of/)).toBeVisible();
 
@@ -57,12 +58,12 @@ test("browse: table, sort, search, filter, pages, layouts, saved view", async ({
   await expect(page.getByText(/Page 1 of/)).toBeVisible();
 
   // Layout switch persists across a reload (saved view).
-  await page.getByLabel("Layout", { exact: true }).selectOption("cards");
+  await choose(page.getByLabel("Layout", { exact: true }), "cards");
   await expect(page.getByRole("table", { name: "Items" })).toHaveCount(0);
   await page.waitForTimeout(900); // the view saves after a short pause
   await page.reload();
   await expect(page.getByRole("table", { name: "Items" })).toHaveCount(0);
-  await page.getByLabel("Layout", { exact: true }).selectOption("tabular");
+  await choose(page.getByLabel("Layout", { exact: true }), "tabular");
   await expect(page.getByRole("table", { name: "Items" })).toBeVisible();
   await page.waitForTimeout(900);
 });
@@ -93,7 +94,7 @@ test("items: create with relations, validation, edit, translations", async ({ pa
   await expect(page.getByText("No items", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Create item" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Creating item" })).toBeVisible();
-  await expect(page.getByLabel("Status")).toHaveValue("draft"); // schema default
+  await expect(page.getByLabel("Status")).toHaveAttribute("data-value", "draft"); // schema default
 
   // Required field: the API's message lands on the field.
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -198,15 +199,15 @@ test("batch actions, archive, kanban, export and import", async ({ page }) => {
   await page.getByLabel("Show archived items").uncheck();
 
   // Kanban: move a card with the keyboard-friendly select.
-  await page.getByLabel("Layout", { exact: true }).selectOption("kanban");
+  await choose(page.getByLabel("Layout", { exact: true }), "kanban");
   const board = page.getByRole("region", { name: "Draft" });
   await expect(board).toContainText("Launch party");
-  await board.getByLabel(/^Move .* to$/).first().selectOption("live");
+  await choose(board.getByLabel(/^Move .* to$/).first(), "live");
   await expect(page.getByRole("region", { name: "Live" })).toContainText("Launch party");
   await axe(page);
-  await page.getByLabel("Layout", { exact: true }).selectOption("calendar");
+  await choose(page.getByLabel("Layout", { exact: true }), "calendar");
   await expect(page.getByRole("grid", { name: "Calendar" })).toBeVisible();
-  await page.getByLabel("Layout", { exact: true }).selectOption("tabular");
+  await choose(page.getByLabel("Layout", { exact: true }), "tabular");
 
   // Export downloads a CSV of the current results.
   await page.getByRole("button", { name: "Import and export" }).or(page.getByText("Import and export")).first().click();
@@ -217,8 +218,8 @@ test("batch actions, archive, kanban, export and import", async ({ page }) => {
 
   // Import: a dry run, then the real thing.
   await page.getByLabel("Import a CSV or JSON file").setInputFiles({ name: "events.csv", mimeType: "text/csv", buffer: Buffer.from("Title,Status\nImported one,draft\nImported two,live\n") });
-  await page.getByLabel("Column Title").selectOption("title");
-  await page.getByLabel("Column Status").selectOption("status");
+  await choose(page.getByLabel("Column Title"), "title");
+  await choose(page.getByLabel("Column Status"), "status");
   await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByText("2 rows are valid")).toBeVisible();
   await page.getByRole("button", { name: "Import", exact: true }).click();

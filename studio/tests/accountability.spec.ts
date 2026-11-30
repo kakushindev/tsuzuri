@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { choose } from "./select.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -85,7 +86,7 @@ test("comments with a mention notify the mentioned user", async ({ page, browser
   await page.reload();
   await page.getByText("Comments", { exact: true }).click();
   await page.getByLabel("Leave a comment").fill("Can you check the intro?");
-  await page.getByLabel("Mention someone").selectOption({ label: "Cole" });
+  await choose(page.getByLabel("Mention someone"), { label: "Cole" });
   await page.getByRole("button", { name: "Comment", exact: true }).click();
   await expect(page.getByRole("list", { name: "Comments" })).toContainText("Can you check the intro? @Cole");
   await axe(page);

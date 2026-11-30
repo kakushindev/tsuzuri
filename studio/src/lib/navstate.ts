@@ -1,5 +1,6 @@
 // Navigation state that outlives page changes: which tree branches are
-// open, and how wide the navigation pane is. Kept per browser.
+// open and how wide the navigation pane is (kept per browser), and where
+// each pane was scrolled to (kept per tab).
 import { createSignal } from "solid-js";
 
 const KEY = "tsuzuri.nav";
@@ -36,3 +37,8 @@ export function setNavWidth(w: number) {
   setNavWidthSignal(Math.round(Math.min(NAV_MAX, Math.max(NAV_MIN, w))));
 }
 export const saveNavWidth = persist;
+
+// Where each navigation pane was scrolled to, for this tab only.
+const scrolls = new Map<string, number>();
+export const navScroll = (pane: string) => scrolls.get(pane) ?? 0;
+export const saveNavScroll = (pane: string, top: number) => { scrolls.set(pane, top); };

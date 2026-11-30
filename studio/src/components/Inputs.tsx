@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { t } from "../lib/i18n.ts";
 import type { OptionDef } from "../catalogue/catalogue.ts";
 import { Icon } from "./Icon.tsx";
+import { Select } from "./Select.tsx";
 
 let seq = 0;
 export const uid = (p: string) => `${p}-${++seq}`;
@@ -35,10 +36,8 @@ export function SelectField(props: { label: string; value: string | null | undef
   return (
     <div class={"field " + (props.class ?? "")}>
       <label class="field-label" for={id}>{props.label}</label>
-      <select id={id} class="input input-compact" disabled={props.disabled} onChange={e => props.onChange(e.currentTarget.value)}
-        aria-describedby={props.hint ? id + "-hint" : undefined}>
-        <For each={props.options}>{o => <option value={o.value} selected={(props.value ?? "") === o.value}>{o.text}</option>}</For>
-      </select>
+      <Select id={id} compact value={props.value} options={props.options} onChange={props.onChange} disabled={props.disabled}
+        aria-describedby={props.hint ? id + "-hint" : undefined} />
       <Show when={props.hint}><span id={id + "-hint"} class="field-hint">{props.hint}</span></Show>
     </div>
   );
