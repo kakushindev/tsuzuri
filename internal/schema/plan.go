@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -36,7 +38,21 @@ func (p Plan) Destructive() []Step {
 }
 
 func ident(parts ...string) string { return pgx.Identifier(parts).Sanitize() }
-func table(name string) string     { return ident("public", name) }
+
+// fkIndexSuffix names the indexes Tsuzuri adds for foreign keys.
+const fkIndexSuffix = "_fk_index"
+
+// fkIndexName is <table>_<column>_fk_index, shortened with a hash to fit
+// PostgreSQL's 63-byte identifiers.
+func fkIndexName(table, column string) string {
+	name := table + "_" + column + fkIndexSuffix
+	if len(name) <= 63 {
+		return name
+	}
+	h := sha256.Sum256([]byte(table + "\x00" + column))
+	return name[:63-len(fkIndexSuffix)-9] + "_" + hex.EncodeToString(h[:4]) + fkIndexSuffix
+}
+func table(name string) string { return ident("public", name) }
 
 type fieldKey [2]string
 
@@ -144,6 +160,13 @@ func diff(cur *Snapshot, cat *catalog, want *Snapshot) (Plan, error) {
 		col := cat.columns[[2]string(k)]
 		if col != nil && col.FKName != nil && sameFK(col, w.Schema) {
 			continue
+		}
+		// PostgreSQL doesn't index foreign keys; relational reads and the
+		// cascades need it. Tsuzuri indexes the foreign keys it creates (never
+		// adopted ones); the index is its own and snapshots don't list it.
+		if f := wantF[k].Schema; !f.IsPrimaryKey && !f.IsUnique && !f.IsIndexed && (col == nil || !(col.FKIndexed || col.Indexed || col.Unique || col.PrimaryKey)) {
+			fks = append(fks, Step{Kind: "index_relation", Collection: k[0], Field: k[1],
+				SQL: []string{fmt.Sprintf("CREATE INDEX IF NOT EXISTS %s ON %s (%s)", ident(fkIndexName(k[0], k[1])), table(k[0]), ident(k[1]))}})
 		}
 		name := w.Schema.ConstraintName
 		if name == "" {

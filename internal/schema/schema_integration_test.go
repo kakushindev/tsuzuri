@@ -66,6 +66,16 @@ func TestReferenceRoundTrip(t *testing.T) {
 	if creates != 33 {
 		t.Errorf("created %d tables, want 33", creates)
 	}
+	// Foreign keys Tsuzuri creates get an index; snapshots don't show it.
+	var fkIndexes int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname LIKE '%\_fk\_index'`).Scan(&fkIndexes); err != nil {
+		t.Fatal(err)
+	}
+	var translations bool
+	_ = pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'clubs_translations_clubs_id_fk_index')`).Scan(&translations)
+	if fkIndexes < 30 || !translations {
+		t.Errorf("foreign key indexes: %d, clubs_translations.clubs_id indexed: %v", fkIndexes, translations)
+	}
 
 	got, drift, err := schema.Read(ctx, pool)
 	if err != nil {

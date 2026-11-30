@@ -137,7 +137,7 @@ func Configure(ctx context.Context, tx pgx.Tx, tables []string, opts Options) ([
 	if opts.Origin == "" {
 		opts.Origin = "cli"
 	}
-	plan, err := Apply(ctx, tx, &want, Options{Origin: opts.Origin})
+	plan, err := Apply(ctx, tx, &want, Options{Origin: opts.Origin, Adopt: true})
 	if err != nil {
 		return report, plan, err
 	}

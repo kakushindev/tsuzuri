@@ -24,6 +24,9 @@ type Options struct {
 	// type, lengths, defaults, constraint names) from the database. Used by
 	// the schema edit endpoints, whose requests don't spell them out.
 	Lenient bool
+	// Adopt leaves the tables exactly as they are: configuring existing
+	// tables never runs DDL, so foreign keys don't get Tsuzuri's indexes.
+	Adopt bool
 }
 
 // ErrDestructive is returned when a plan drops data and Force isn't set.
@@ -78,6 +81,15 @@ func Apply(ctx context.Context, tx pgx.Tx, want *Snapshot, opts Options) (Plan, 
 	plan, _, err := Diff(ctx, tx, want)
 	if err != nil {
 		return Plan{}, err
+	}
+	if opts.Adopt {
+		kept := plan.Steps[:0]
+		for _, s := range plan.Steps {
+			if s.Kind != "index_relation" {
+				kept = append(kept, s)
+			}
+		}
+		plan.Steps = kept
 	}
 	if d := plan.Destructive(); len(d) > 0 && !opts.Force {
 		return plan, &DestructiveError{Steps: d}

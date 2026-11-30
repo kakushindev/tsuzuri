@@ -17,6 +17,7 @@ An existing open-source headless CMS, called "the reference CMS" in these docs, 
 | [PRD.md](PRD.md) | Product requirements, the Harbor Commons reference workload, release gates, decisions, and the reference CMS's type system and option reference (Appendices A and B) |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | Build order: 16 steps with exit gates, progress, test plan |
 | [BRAND.md](BRAND.md) | Brand, themeable palette, contrast guard, studio layout and components, design tokens |
+| [OPERATIONS.md](OPERATIONS.md) | Running an instance: database roles and schema modes, secrets, SSO providers and break-glass, storage, backup and restore, upgrades |
 
 Key decisions, summarized from the PRD:
 
@@ -67,7 +68,7 @@ Realtime: `/websocket` speaks the reference CMS's realtime protocol. Sockets sig
 
 Flows: `FLOWS_SCRIPT_TIMEOUT` (default `10s`) and `FLOWS_SCRIPT_MAX_MEMORY_MB` (default 32) limit Run Script; `FLOWS_ENV_ALLOW_LIST` names environment variables flows may read as `$env`; `FLOWS_REQUEST_ALLOW_PRIVATE=true` lets Request URL reach private networks. Every API instance runs queued and scheduled flows; each runs once.
 
-Other settings: `CORS_ORIGINS` (comma-separated exact origins allowed to call the API from a browser; bearer tokens only, since session cookies are refused cross-site), `HTTP_ADDR`, `STORAGE_DIR`, `STUDIO_DIR`. Sorting follows the database collation: create the database with a glibc `en_US.UTF-8` or ICU `en-US-u-ka-shifted` collation to order text like the reference CMS (the Compose PostgreSQL image already does).
+Other settings: `DATABASE_MAX_CONNS` (the API's connection pool, default 16; about twice the database host's cores), `CORS_ORIGINS` (comma-separated exact origins allowed to call the API from a browser; bearer tokens only, since session cookies are refused cross-site), `HTTP_ADDR`, `STORAGE_DIR`, `STUDIO_DIR`. Sorting follows the database collation: create the database with a glibc `en_US.UTF-8` or ICU `en-US-u-ka-shifted` collation to order text like the reference CMS (the Compose PostgreSQL image already does).
 
 Migrations run once via the `migrate` service (`tsuzuri migrate up`). Check them with `docker compose run --rm migrate migrate status`. To enable local telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318` and run `docker compose --profile observability up -d`; Grafana is on `localhost:3000` with Prometheus and Tempo data sources.
 

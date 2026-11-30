@@ -28,6 +28,7 @@ type column struct {
 	Default, GenerationExpr       *string
 	Ordinal                       int
 	PrimaryKey, Unique, Indexed   bool
+	FKIndexed                     bool    // has the index Tsuzuri adds for a foreign key
 	UniqueName, IndexName         *string // constraint or index to drop
 	FKName, FKTable, FKColumn     *string
 	FKUpdate, FKDelete            string
@@ -140,6 +141,10 @@ func loadCatalog(ctx context.Context, db DB) (*catalog, error) {
 			return nil, err
 		}
 		if c := cat.columns[[2]string{table, col}]; c != nil && !constraint {
+			if strings.HasSuffix(index, fkIndexSuffix) && !unique {
+				c.FKIndexed = true // managed with the relation, not part of snapshots
+				continue
+			}
 			if unique {
 				c.Unique, c.UniqueName = true, &index
 			} else {

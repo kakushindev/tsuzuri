@@ -262,3 +262,53 @@ func (s *Service) oidcUser(ctx context.Context, p *Provider, claims map[string]a
 	}
 	return id, nil
 }
+
+// ListProviders returns every provider without its client secret.
+func (s *Service) ListProviders(ctx context.Context) ([]Provider, error) {
+	rows, err := s.DB.Query(ctx, `SELECT key, label, icon, enabled, issuer_url, client_id, scopes, identifier_key,
+		allow_public_registration, default_role::text, coalesce(role_mapping, 'null'::jsonb), require_verified_email
+		FROM public.tsuzuri_auth_providers ORDER BY sort NULLS LAST, key`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Provider, error) {
+		var p Provider
+		var mapping []byte
+		err := r.Scan(&p.Key, &p.Label, &p.Icon, &p.Enabled, &p.IssuerURL, &p.ClientID, &p.Scopes, &p.IdentifierKey,
+			&p.AllowPublicRegistration, &p.DefaultRole, &mapping, &p.RequireVerifiedEmail)
+		if err == nil {
+			_ = json.Unmarshal(mapping, &p.RoleMapping)
+		}
+		return p, err
+	})
+}
+
+// SetProviderEnabled turns a provider on or off. Turning the last sign-in
+// method off is refused (AUTH-3).
+func (s *Service) SetProviderEnabled(ctx context.Context, key string, on bool) error {
+	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE public.tsuzuri_auth_providers SET enabled = $2 WHERE key = $1`, key, on)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return invalid("no provider " + key)
+		}
+		return signInGuard(ctx, tx)
+	})
+}
+
+// RemoveProvider deletes a provider; users who signed in with it keep their
+// accounts but need another sign-in method.
+func (s *Service) RemoveProvider(ctx context.Context, key string) error {
+	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM public.tsuzuri_auth_providers WHERE key = $1`, key)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return invalid("no provider " + key)
+		}
+		return signInGuard(ctx, tx)
+	})
+}

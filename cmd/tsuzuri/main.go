@@ -15,7 +15,7 @@ import (
 	"tsuzuri/internal/schema"
 )
 
-const usage = "usage: tsuzuri api|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema configure TABLE...|auth bootstrap EMAIL|auth set-password EMAIL|auth unlock EMAIL|auth enable-local"
+const usage = "usage: tsuzuri api|migrate up|status|down|schema snapshot|schema diff FILE|schema apply FILE [--force] [--dry-run]|schema unconfigured|schema configure TABLE...|auth bootstrap EMAIL|auth set-password EMAIL|auth unlock EMAIL|auth enable-local|auth disable-local|auth provider list|set FILE|enable|disable|remove KEY"
 
 // Offline operator commands; they use the operator DATABASE_URL, never an HTTP route.
 var operatorCommands = map[string]func(context.Context, *pgxpool.Pool, []string) error{
