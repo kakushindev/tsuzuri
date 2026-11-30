@@ -486,7 +486,8 @@ func (s *Service) CreateToken(ctx context.Context, user string, r TokenRequest) 
 		return TokenInfo{}, "", invalid("token name must be 1 to 100 characters")
 	}
 	if len(r.Surfaces) == 0 {
-		r.Surfaces = []string{"api"}
+		// Where a Directus static token works (TOK-6). MCP is opt-in.
+		r.Surfaces = []string{"api", "graphql", "realtime"}
 	}
 	for _, sf := range r.Surfaces {
 		if !slices.Contains([]string{"api", "graphql", "realtime", "mcp"}, sf) {

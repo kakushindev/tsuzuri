@@ -99,7 +99,7 @@ func TestGraphQL(t *testing.T) {
 	})
 
 	t.Run("token surfaces and GET", func(t *testing.T) {
-		_, apiOnly, _ := svc.CreateToken(context.Background(), bobID, auth.TokenRequest{Name: "api only"})
+		_, apiOnly, _ := svc.CreateToken(context.Background(), bobID, auth.TokenRequest{Name: "api only", Surfaces: []string{"api"}})
 		if r := gql(t, client{t, c.url, apiOnly}, "/graphql", `{ notes { title } }`, nil); r.Status != 403 {
 			t.Errorf("token without the graphql surface: %d", r.Status)
 		}

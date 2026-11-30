@@ -303,7 +303,9 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 
 **Evidence.** `TestResponseCache` runs on memory and on Redis (miniredis). It covers a miss and then a hit with a fresh request ID; two users with `$CURRENT_USER` rules on one URL each getting their own rows; a write purging; skipping with `Cache-Control: no-store`; a revoked permission taking effect on the next request; and Cache-Control rules applying only to anonymous reads. `TestCacheConfig` covers the settings.
 
-**Open in step 14.** The TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6). The cache doesn't purge for raw SQL writes that bypass the API and its events, nor for CLI schema changes until an instance next loads the schema; the TTL bounds both. For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
+**Built: TOK-6.** A new personal access token defaults to the surfaces where a Directus static token works: `api`, `graphql` and `realtime`. MCP stays opt-in. `TestStaticTokenCompatibility` uses a default token as `Authorization: Bearer` and as `?access_token=` on REST and GraphQL, and on the `/websocket` handshake. It also checks that a wrong token is 401 and never anonymous, and that an API-only token is refused on GraphQL. The `@directus/sdk` check in `test/e2e` uses the SDK's `staticToken()` unchanged. Importing Directus static tokens is MOD-14 (phase D).
+
+**Open in step 14.** MCP (MCP-1..5), with the studio Tokens tab it needs (TOK-1 has an API but no tab yet), and AI (AI-1..3, 6). The cache doesn't purge for raw SQL writes that bypass the API and its events, nor for CLI schema changes until an instance next loads the schema; the TTL bounds both. For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
 
 ## 2. Stack deliverables by step
 
