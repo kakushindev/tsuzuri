@@ -50,6 +50,7 @@ test("an admin builds a schema in the browser only", async ({ page }) => {
   const d = drawer(page);
   await d.getByLabel("Name").fill("Bad Name");
   await expect(d.getByText("Use lowercase letters")).toBeVisible();
+  await axe(page); // drawer open with a field error
   await d.getByLabel("Name").fill("brands");
   await choose(d.getByLabel("Folder"), "market");
   await d.getByRole("button", { name: "Create collection" }).click();

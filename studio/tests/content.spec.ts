@@ -99,6 +99,7 @@ test("items: create with relations, validation, edit, translations", async ({ pa
   // Required field: the API's message lands on the field.
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("field \"title\" is required")).toBeVisible();
+  await axe(page); // the save error showing
   await expect(page.getByLabel(/^Title/)).toBeFocused();
 
   await page.getByLabel(/^Title/).fill("Launch party");

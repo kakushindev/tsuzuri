@@ -52,6 +52,7 @@ test("wrong password keeps the email and explains", async ({ page }) => {
   await signIn(page, { email: admin.email, password: "not the password" });
   await expect(page.getByRole("alert")).toContainText("don't match an active account");
   await expect(page.getByLabel("Email")).toHaveValue(admin.email);
+  await axe(page); // with the error showing
 });
 
 test("an SSO error from the callback is shown", async ({ page }) => {
@@ -153,6 +154,12 @@ test("a studio user without admin access", async ({ page }) => {
 
 test("account preferences: dark appearance and Indonesian", async ({ page }) => {
   await signIn(page, editor, "/admin/account");
+  // The select's listbox open passes axe too.
+  await page.getByLabel("Appearance").click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await axe(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toBeHidden();
   await choose(page.getByLabel("Appearance"), "dark");
   await choose(page.getByLabel("Language"), "id-ID");
   await page.getByRole("button", { name: "Save" }).click();
