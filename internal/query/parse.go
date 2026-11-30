@@ -29,6 +29,8 @@ type Query struct {
 	// WantCursor asks List to return the next cursor (set when the request
 	// uses `cursor`, including an empty first-page `cursor=`).
 	WantCursor bool
+	// WithRevision selects a row version for an individual item read.
+	WithRevision bool
 }
 
 // Error is a query problem. Status 400 for malformed queries; 403 for

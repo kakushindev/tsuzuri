@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -78,6 +79,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	if err := checkConditions(c, payload, payload, true); err != nil {
 		return "", err
 	}
+	if err := s.resolveRelated(ctx, tx, w, user, e, c, payload, values); err != nil {
+		return "", err
+	}
 	pk := c.Fields[c.PrimaryKey]
 	if _, ok := values[pk.Name]; !ok && !pk.AutoKey && !pk.HasDefault {
 		if slices.Contains(pk.Special, "uuid") || pk.Type == "uuid" {
@@ -121,6 +125,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	if err := tx.QueryRow(ctx, sql, args...).Scan(&key); err != nil {
 		return "", dbError(err)
 	}
+	if err := s.writeChildren(ctx, tx, w, user, e, c, key, payload, true); err != nil {
+		return "", err
+	}
 	if h != nil {
 		if err := h.Written(ctx, tx, collection, "create", key, values); err != nil {
 			return "", err
@@ -130,7 +137,7 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 }
 
 // Update changes one item. Items outside the caller's update rule are 403.
-func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collection, key string, payload map[string]any, h Hooks) error {
+func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collection, key string, payload map[string]any, expected string, h Hooks) error {
 	e := s.Engine()
 	c, err := s.collection(e, w, collection, "update")
 	if err != nil {
@@ -166,6 +173,18 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	if cond != "" {
 		where += " AND " + cond
 	}
+	if expected != "" {
+		var actual string
+		sql := fmt.Sprintf("SELECT %s FROM %s t WHERE %s FOR UPDATE OF t", query.RowRevision("t"), query.Table(c.Name), where)
+		if err := tx.QueryRow(ctx, sql, args...).Scan(&actual); errors.Is(err, pgx.ErrNoRows) {
+			return forbidden()
+		} else if err != nil {
+			return dbError(err)
+		}
+		if actual != expected {
+			return &Error{409, "revision_conflict", "This item changed since you opened it.", ""}
+		}
+	}
 	if hasConditions(c) {
 		var raw []byte
 		err := tx.QueryRow(ctx, fmt.Sprintf("SELECT row_to_json(t) FROM %s t WHERE %s", query.Table(c.Name), where), args...).Scan(&raw)
@@ -182,9 +201,15 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 			}
 		}
 	}
+	if err := s.resolveRelated(ctx, tx, w, user, e, c, payload, values); err != nil {
+		return err
+	}
 	if len(values) == 0 {
 		// Nothing to change, but the caller must still be allowed to.
-		return s.exists(ctx, tx, c, where, args)
+		if err := s.exists(ctx, tx, c, where, args); err != nil {
+			return err
+		}
+		return s.writeChildren(ctx, tx, w, user, e, c, key, payload, false)
 	}
 	var sets []string
 	for _, name := range sortedKeys(values) {
@@ -197,6 +222,9 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	}
 	if tag.RowsAffected() == 0 {
 		return forbidden()
+	}
+	if err := s.writeChildren(ctx, tx, w, user, e, c, key, payload, false); err != nil {
+		return err
 	}
 	if h != nil {
 		return h.Written(ctx, tx, collection, "update", key, values)
@@ -275,6 +303,179 @@ func (s *Service) exists(ctx context.Context, tx pgx.Tx, c *query.Collection, wh
 
 // prepare checks permissions, rejects unknown, read-only and relational
 // alias fields, runs field validation and converts values for binding.
+func isObject(v any) bool {
+	_, ok := v.(map[string]any)
+	return ok
+}
+
+func keyString(v any) (string, bool) {
+	switch k := v.(type) {
+	case string:
+		return k, k != ""
+	case json.Number:
+		return k.String(), true
+	case float64:
+		return strconv.FormatFloat(k, 'f', -1, 64), true
+	}
+	return "", false
+}
+
+// resolveRelated writes nested many-to-one objects first (PRD EDT-3):
+// {"brand": {"name": "Acme"}} creates the brand, {"brand": {"id": 3,
+// "name": "Acme"}} updates it; either way the field gets the key. Each write
+// is permission-checked on its own collection.
+func (s *Service) resolveRelated(ctx context.Context, tx pgx.Tx, w Writer, user string, e *query.Engine, c *query.Collection, payload, values map[string]any) error {
+	for _, name := range sortedKeys(payload) {
+		f := c.Fields[name]
+		obj, ok := payload[name].(map[string]any)
+		if f == nil || f.Kind != query.ManyToOne || !ok {
+			continue
+		}
+		rc := e.Model.Collections[f.Related]
+		if rc == nil {
+			return bad(name, fmt.Sprintf("field %q can't take a nested item", name))
+		}
+		key, err := s.upsert(ctx, tx, w, user, rc, obj)
+		if err != nil {
+			return err
+		}
+		values[name] = key
+	}
+	return nil
+}
+
+// upsert updates the item when obj carries its primary key, else creates it.
+func (s *Service) upsert(ctx context.Context, tx pgx.Tx, w Writer, user string, rc *query.Collection, obj map[string]any) (string, error) {
+	if key, ok := keyString(obj[rc.PrimaryKey]); ok {
+		rest := make(map[string]any, len(obj))
+		for k, v := range obj {
+			if k != rc.PrimaryKey {
+				rest[k] = v
+			}
+		}
+		if len(rest) > 0 {
+			if err := s.Update(ctx, tx, w, user, rc.Name, key, rest, "", nil); err != nil {
+				return "", err
+			}
+		}
+		return key, nil
+	}
+	return s.Create(ctx, tx, w, user, rc.Name, obj, nil)
+}
+
+// writeChildren writes one-to-many values after their parent (EDT-3). Two
+// forms, as in Directus:
+//   - an array replaces the children: keys link existing items, objects
+//     with a key update them, objects without one are created; children
+//     left out are deselected;
+//   - {"create": [...], "update": [...], "delete": [keys]} changes only
+//     those.
+//
+// Deselecting deletes the child for junctions (M2M, translations, files)
+// and one_deselect_action "delete", and otherwise clears its foreign key.
+// M2M rows are junction items, so {"tags": [{"tags_id": 3}]} links tag 3
+// and {"tags": [{"tags_id": {"name": "new"}}]} creates it.
+func (s *Service) writeChildren(ctx context.Context, tx pgx.Tx, w Writer, user string, e *query.Engine, c *query.Collection, parent string, payload map[string]any, create bool) error {
+	for _, name := range sortedKeys(payload) {
+		f := c.Fields[name]
+		if f == nil || f.Kind != query.OneToMany || payload[name] == nil {
+			continue
+		}
+		rc := e.Model.Collections[f.Related]
+		if rc == nil {
+			return bad(name, fmt.Sprintf("field %q has no related collection", name))
+		}
+		link := func(obj map[string]any) (string, error) {
+			obj[f.RelatedOn] = parent
+			return s.upsert(ctx, tx, w, user, rc, obj)
+		}
+		deselect := func(key string) error {
+			if f.DeselectDelete {
+				return s.Delete(ctx, tx, w, rc.Name, key, nil)
+			}
+			return s.Update(ctx, tx, w, user, rc.Name, key, map[string]any{f.RelatedOn: nil}, "", nil)
+		}
+		switch v := payload[name].(type) {
+		case []any:
+			keep := map[string]bool{}
+			for _, entry := range v {
+				obj, isObj := entry.(map[string]any)
+				if !isObj {
+					key, ok := keyString(entry)
+					if !ok {
+						return bad(name, fmt.Sprintf("field %q takes keys or objects", name))
+					}
+					obj = map[string]any{rc.PrimaryKey: key}
+				}
+				key, err := link(obj)
+				if err != nil {
+					return err
+				}
+				keep[key] = true
+			}
+			if create {
+				continue
+			}
+			rows, err := tx.Query(ctx, fmt.Sprintf("SELECT %s::text FROM %s WHERE %s::text = $1",
+				query.Ident(rc.PrimaryKey), query.Table(rc.Name), query.Ident(f.RelatedOn)), parent)
+			if err != nil {
+				return dbError(err)
+			}
+			var stale []string
+			for rows.Next() {
+				var k string
+				if err := rows.Scan(&k); err != nil {
+					rows.Close()
+					return err
+				}
+				if !keep[k] {
+					stale = append(stale, k)
+				}
+			}
+			rows.Close()
+			for _, k := range stale {
+				if err := deselect(k); err != nil {
+					return err
+				}
+			}
+		case map[string]any:
+			for _, op := range []string{"create", "update", "delete"} {
+				list, _ := v[op].([]any)
+				if v[op] != nil && list == nil {
+					return bad(name, fmt.Sprintf("%s.%s must be a list", name, op))
+				}
+				for _, entry := range list {
+					if op == "delete" {
+						key, ok := keyString(entry)
+						if !ok {
+							return bad(name, fmt.Sprintf("%s.delete takes keys", name))
+						}
+						if err := deselect(key); err != nil {
+							return err
+						}
+						continue
+					}
+					obj, ok := entry.(map[string]any)
+					if !ok || (op == "update" && obj[rc.PrimaryKey] == nil) || (op == "create" && obj[rc.PrimaryKey] != nil && !slices.Contains([]string{"string"}, rc.Fields[rc.PrimaryKey].Type)) {
+						return bad(name, fmt.Sprintf("%s.%s takes item objects (update needs the key)", name, op))
+					}
+					if op == "create" {
+						obj[f.RelatedOn] = parent
+						if _, err := s.Create(ctx, tx, w, user, rc.Name, obj, nil); err != nil {
+							return err
+						}
+					} else if _, err := link(obj); err != nil {
+						return err
+					}
+				}
+			}
+		default:
+			return bad(name, fmt.Sprintf("field %q takes a list or {create, update, delete}", name))
+		}
+	}
+	return nil
+}
+
 func hasConditions(c *query.Collection) bool {
 	for _, f := range c.Fields {
 		if len(f.Conditions) > 0 {
@@ -338,7 +539,9 @@ func (s *Service) prepare(ctx context.Context, w Writer, c *query.Collection, ac
 		case f.Kind == query.Presentation:
 			continue // dividers and groups carry no data
 		case f.Kind == query.OneToMany:
-			return nil, bad(name, fmt.Sprintf("writing related items through %q isn't supported yet; write them in their own collection", name))
+			continue // written after the item: see writeChildren
+		case f.Kind == query.ManyToOne && isObject(v):
+			continue // a nested related item: see resolveRelated
 		case f.Unknown:
 			return nil, bad(name, fmt.Sprintf("field %q has an unsupported type and is read-only", name))
 		case slices.Contains(f.Special, "uuid") && action == "update",

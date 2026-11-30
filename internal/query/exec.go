@@ -26,8 +26,9 @@ type Engine struct {
 
 // Result of a read.
 type Result struct {
-	Data json.RawMessage // array for lists, object for single items
-	Meta map[string]any  // total_count / filter_count when requested
+	Data     json.RawMessage // array for lists, object for single items
+	Meta     map[string]any  // total_count / filter_count when requested
+	Revision string          // PostgreSQL row version for a conditional write
 	// NextCursor holds the keyset position after the last row when the
 	// query asked for cursors and more rows may follow; nil on the last page.
 	NextCursor []any
@@ -105,10 +106,16 @@ func (e *Engine) One(ctx context.Context, db DB, collection, id string, q *Query
 		return nil, &Error{Status: 404, Code: "not_found", Msg: "item not found"}
 	}
 	var raw json.RawMessage
-	if err := rows.Scan(&raw); err != nil {
+	result := &Result{}
+	columns := []any{&raw}
+	if one.WithRevision {
+		columns = append(columns, &result.Revision)
+	}
+	if err := rows.Scan(columns...); err != nil {
 		return nil, err
 	}
-	return &Result{Data: raw}, rows.Err()
+	result.Data = raw
+	return result, rows.Err()
 }
 
 func (e *Engine) selectSQL(b *builder, c *Collection, q *Query, id *string) (string, error) {
@@ -167,6 +174,9 @@ func (e *Engine) buildSelect(b *builder, c *Collection, q *Query, id *string) (s
 	}
 	order := orderSQL(keys)
 	sel := obj
+	if id != nil && q.WithRevision {
+		sel += ", " + RowRevision(ta)
+	}
 	if q.WantCursor {
 		for _, k := range keys {
 			sel += ", (" + k.expr + ")::text"
@@ -188,6 +198,12 @@ func (e *Engine) buildSelect(b *builder, c *Collection, q *Query, id *string) (s
 		sql += fmt.Sprintf(" OFFSET %d", q.Offset)
 	}
 	return sql, keys, nil
+}
+
+// RowRevision identifies a PostgreSQL tuple version, including the physical
+// table for partitioned collections. The alias is supplied by the compiler.
+func RowRevision(alias string) string {
+	return fmt.Sprintf("concat(%[1]s.tableoid, ':', %[1]s.xmin, ':', %[1]s.ctid)", alias)
 }
 
 func (e *Engine) meta(ctx context.Context, db DB, c *Collection, q *Query, perms Permissions) (map[string]any, error) {

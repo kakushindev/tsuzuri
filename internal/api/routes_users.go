@@ -103,7 +103,7 @@ func (h itemsHandler) updateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	err = pgx.BeginFunc(r.Context(), h.a.DB, func(tx pgx.Tx) error {
 		// Also with only a password: checks the caller may update this user.
-		if err := h.a.Items.Update(r.Context(), tx, c.Writer, c.User(), "tsuzuri_users", key, payload, nil); err != nil {
+		if err := h.a.Items.Update(r.Context(), tx, c.Writer, c.User(), "tsuzuri_users", key, payload, "", nil); err != nil {
 			return err
 		}
 		if hash != "" {

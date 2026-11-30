@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"slices"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/go-fuego/fuego"
 	"github.com/jackc/pgx/v5"
+	"tsuzuri/internal/items"
 	"tsuzuri/internal/query"
 	"tsuzuri/internal/schema"
 )
@@ -35,8 +37,12 @@ func (a *App) routes() {
 	a.meRoutes()
 	a.schemaRoutes()
 	a.schemaEditRoutes()
-	a.server.RegisterItems(itemsHandler{a})
+	items := itemsHandler{a}
+	a.server.RegisterItems(items)
+	fuego.PatchStd(a.server.F, BasePath+"/items/{collection}", items.updateBatch, fuego.OptionHide())
+	fuego.DeleteStd(a.server.F, BasePath+"/items/{collection}", items.deleteBatch, fuego.OptionHide())
 	a.systemRoutes()
+	a.importRoutes()
 	fuego.GetStd(a.server.F, BasePath+"/openapi.json", a.withCaller(a.server.SpecHandler(a.collectionDocs)).ServeHTTP, fuego.OptionHide())
 }
 
@@ -143,6 +149,24 @@ func (h itemsHandler) List(w http.ResponseWriter, r *http.Request) {
 			q.Cursor = vals
 		}
 	}
+	if format := v.Get("export"); format != "" {
+		if _, ok := exportTypes[format]; !ok {
+			fail(w, r, &Error{Status: 400, Code: "invalid_query", Message: "export must be csv, csv_excel, json, xml or yaml"})
+			return
+		}
+		if v.Get("limit") == "" {
+			q.Limit = -1
+		}
+		res, err := e.List(r.Context(), h.a.DB, collection, q, c.Perms)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		if err := writeExport(w, collection, format, res.Data); err != nil {
+			fail(w, r, err)
+		}
+		return
+	}
 	if col := e.Model.Collections[collection]; col != nil && col.Singleton && len(q.Aggregate) == 0 {
 		h.singleton(w, r, e, c, collection, q)
 		return
@@ -210,12 +234,27 @@ func (h itemsHandler) Read(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	res, err := e.One(r.Context(), h.a.DB, collection, r.PathValue("id"), q, c.Perms)
+	key := r.PathValue("id")
+	q.WithRevision = r.URL.Query().Get("revision") == "true"
+	res, err := e.One(r.Context(), h.a.DB, collection, key, q, c.Perms)
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
-	WriteOK(w, r, 200, res.Data)
+	h.writeItem(w, r, res, itemRevisionBinding(collection, key, c.User()))
+}
+
+func itemRevisionBinding(collection, key, user string) string {
+	binding, _ := json.Marshal([3]string{collection, key, user})
+	return "item-revision:" + string(binding)
+}
+
+func (h itemsHandler) writeItem(w http.ResponseWriter, r *http.Request, res *query.Result, binding string) {
+	env := OK(r.Context(), res.Data)
+	if res.Revision != "" {
+		env.Meta.Revision = h.a.signCursor([]any{res.Revision}, binding)
+	}
+	writeJSON(w, http.StatusOK, env)
 }
 
 func (h itemsHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -308,14 +347,67 @@ func (h itemsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	binding := itemRevisionBinding(collection, key, c.User())
+	var expected string
+	var q *query.Query
+	if token := r.Header.Get("X-Item-Revision"); token != "" {
+		values, valid := h.a.openCursor(token, binding)
+		if valid && len(values) == 1 {
+			expected, _ = values[0].(string)
+		}
+		if expected == "" {
+			fail(w, r, BadRequest("invalid_revision", "The item revision is invalid.", nil))
+			return
+		}
+		var err error
+		q, err = query.Parse(r.URL.Query(), query.DefaultLimits)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		q.WithRevision = true
+	}
+	var saved *query.Result
 	err := pgx.BeginFunc(r.Context(), h.a.DB, func(tx pgx.Tx) error {
-		return h.a.Items.Update(r.Context(), tx, c.Writer, c.User(), collection, key, payload, nil)
+		err := h.a.Items.Update(r.Context(), tx, c.Writer, c.User(), collection, key, payload, expected, nil)
+		if q == nil {
+			return err
+		}
+		var refused *items.Error
+		stale := errors.As(err, &refused) && refused.Code == "revision_conflict"
+		if err != nil && !stale {
+			return err
+		}
+		result, readErr := e.One(r.Context(), tx, collection, key, q, c.Perms)
+		if stale {
+			var details map[string]any
+			if readErr == nil {
+				details = map[string]any{"current": result.Data, "revision": h.a.signCursor([]any{result.Revision}, binding)}
+			}
+			return Conflict(refused.Code, refused.Msg, details)
+		}
+		if readErr != nil {
+			var hidden *query.Error
+			if errors.As(readErr, &hidden) && (hidden.Status == http.StatusForbidden || hidden.Status == http.StatusNotFound) {
+				return nil
+			}
+			return readErr
+		}
+		saved = result
+		return nil
 	})
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
-	h.respondKeys(w, r, e, c, collection, []string{key}, false)
+	switch {
+	case saved != nil:
+		h.writeItem(w, r, saved, binding)
+	case q != nil:
+		WriteOK(w, r, http.StatusOK, nil)
+	default:
+		h.respondKeys(w, r, e, c, collection, []string{key}, false)
+	}
 }
 
 func (h itemsHandler) Delete(w http.ResponseWriter, r *http.Request) {

@@ -33,6 +33,10 @@ type Field struct {
 	Related   string // ManyToOne: target collection. OneToMany: child collection
 	RelatedOn string // OneToMany: child column pointing to this collection
 	SortField string // OneToMany: child sort field, if any
+	// OneToMany: what happens to children removed from the list: deleted
+	// (one_deselect_action "delete", and junction rows of M2M, translations
+	// and files) or unlinked (the foreign key is set to null).
+	DeselectDelete bool
 
 	// Write-side metadata.
 	Required     bool
@@ -42,10 +46,10 @@ type Field struct {
 	// Conditions override required/readonly when their rule matches the
 	// item (MOD-10); evaluated in order, later matches win.
 	Conditions []Condition
-	Nullable     bool
-	HasDefault   bool
-	AutoKey      bool // auto-increment primary key
-	Unknown      bool // unsupported column type: never written
+	Nullable   bool
+	HasDefault bool
+	AutoKey    bool // auto-increment primary key
+	Unknown    bool // unsupported column type: never written
 }
 
 // Collection is a table-backed collection.
@@ -172,6 +176,7 @@ func NewModel(s *schema.Snapshot) *Model {
 			if one := m.Collections[target]; one != nil {
 				if f := one.Fields[*r.Meta.OneField]; f != nil {
 					f.Kind, f.Related, f.RelatedOn = OneToMany, r.Collection, r.Field
+					f.DeselectDelete = r.Meta.OneDeselectAction == "delete" || r.Meta.JunctionField != nil
 					if r.Meta.SortField != nil {
 						f.SortField = *r.Meta.SortField
 					}

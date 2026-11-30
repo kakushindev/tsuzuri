@@ -92,6 +92,14 @@ var systemCollections = []sysCollection{
 		field("id", "uuid", "uuid", "required", "default", "readonly"),
 		field("key", "string", "required"), field("language", "string", "required"), field("value", "text", "required"),
 	}},
+	{name: "tsuzuri_presets", icon: "bookmark", display: "{{bookmark}}", fields: []sysField{
+		field("id", "integer", "required", "default", "readonly", "autokey"),
+		field("bookmark", "string"), field("user", "uuid", "->tsuzuri_users"), field("role", "uuid", "->tsuzuri_roles"),
+		field("collection", "string", "required"), field("search", "string"),
+		field("layout", "string", "required", "default"), field("layout_query", "json", "cast-json"),
+		field("layout_options", "json", "cast-json"), field("refresh_interval", "integer"),
+		field("filter", "json", "cast-json"), field("icon", "string", "required", "default"), field("color", "string"),
+	}},
 	{name: "tsuzuri_folders", icon: "folder", display: "{{name}}", fields: []sysField{
 		field("id", "uuid", "uuid", "required", "default", "readonly"),
 		field("name", "string", "required"), field("parent", "uuid", "->tsuzuri_folders"),
@@ -120,6 +128,7 @@ var SystemEndpoints = map[string]string{
 	"tsuzuri_users": "users", "tsuzuri_roles": "roles", "tsuzuri_policies": "policies",
 	"tsuzuri_files": "files", "tsuzuri_folders": "folders", "tsuzuri_access": "access",
 	"tsuzuri_permissions": "permissions", "tsuzuri_translations": "translations",
+	"tsuzuri_presets": "presets",
 }
 
 // IsSystem reports whether a collection name is reserved for the system.

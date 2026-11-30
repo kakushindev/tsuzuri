@@ -14,6 +14,7 @@ import (
 // X-Request-ID response header.
 type Meta struct {
 	RequestID string `json:"requestId" validate:"required"`
+	Revision  string `json:"revision,omitempty"`
 }
 
 // Pagination is present on every collection read (PRD API-8). Total and

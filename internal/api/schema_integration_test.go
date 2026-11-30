@@ -229,7 +229,9 @@ func TestUsersAndTranslations(t *testing.T) {
 	if s, _, _ := c.do("POST", "/translations", map[string]any{"key": "products", "language": "id-ID", "value": "Lagi"}); s != 400 {
 		t.Errorf("duplicate translation: %d", s)
 	}
-	tok := struct{ AccessToken string `json:"access_token"` }{}
+	tok := struct {
+		AccessToken string `json:"access_token"`
+	}{}
 	_, data, _ := c.do("POST", "/auth/login", map[string]any{"email": "ed@example.com", "password": "a new password 456"})
 	_ = json.Unmarshal(data, &tok)
 	ed := client{t, c.url, tok.AccessToken}
@@ -268,4 +270,251 @@ func TestConditionsEnforced(t *testing.T) {
 	if s, _, msg := c.do("PATCH", "/items/events/2", map[string]any{"starts": nil}); s != 400 {
 		t.Errorf("clearing a required-by-condition field: %d %s", s, msg)
 	}
+}
+
+// TestRevisionsAndBatches: a stale save is a 409 with the current item, and
+// batch updates and deletes are all or nothing.
+func TestRevisionsAndBatches(t *testing.T) {
+	c, _ := admin(t)
+	c.ok("POST", "/collections", map[string]any{"collection": "notes", "schema": map[string]any{}, "fields": []map[string]any{
+		{"field": "id", "type": "integer", "schema": map[string]any{"is_primary_key": true, "has_auto_increment": true}},
+		{"field": "body", "type": "string", "meta": map[string]any{"required": true}},
+	}})
+	c.ok("POST", "/items/notes", []map[string]any{{"body": "a"}, {"body": "b"}, {"body": "c"}})
+
+	rev := func() string {
+		req, _ := http.NewRequest("GET", c.url+"/api/v1/items/notes/1?revision=true", nil)
+		req.Header.Set("Authorization", "Bearer "+c.tok)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			c.t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var env struct{ Meta struct{ Revision string } }
+		_ = json.NewDecoder(res.Body).Decode(&env)
+		return env.Meta.Revision
+	}
+	patch := func(revision string, body any) (int, string) {
+		b, _ := json.Marshal(body)
+		req, _ := http.NewRequest("PATCH", c.url+"/api/v1/items/notes/1", strings.NewReader(string(b)))
+		req.Header.Set("Authorization", "Bearer "+c.tok)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Item-Revision", revision)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			c.t.Fatal(err)
+		}
+		defer res.Body.Close()
+		raw, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(raw)
+	}
+	first := rev()
+	if first == "" {
+		t.Fatal("no revision on read")
+	}
+	if s, body := patch(first, map[string]any{"body": "editor one"}); s != 200 || !strings.Contains(body, `"revision"`) {
+		t.Fatalf("first save: %d %s", s, body)
+	}
+	s, body := patch(first, map[string]any{"body": "editor two"})
+	if s != 409 || !strings.Contains(body, "revision_conflict") || !strings.Contains(body, "editor one") {
+		t.Fatalf("stale save: %d %s", s, body)
+	}
+	if s, _ := patch("tampered", map[string]any{"body": "x"}); s != 400 {
+		t.Errorf("tampered revision: %d", s)
+	}
+
+	// Batch update by keys, then a failing batch leaves everything as it was.
+	c.ok("PATCH", "/items/notes", map[string]any{"keys": []int{2, 3}, "data": map[string]any{"body": "batched"}})
+	if got := c.ok("GET", "/items/notes?fields=body&filter[body][_eq]=batched", nil); strings.Count(string(got), "batched") != 2 {
+		t.Errorf("batch update: %s", got)
+	}
+	if s, _, _ := c.do("PATCH", "/items/notes", []map[string]any{{"id": 2, "body": "ok"}, {"id": 3, "body": nil}}); s != 400 {
+		t.Errorf("invalid batch entry: %d", s)
+	}
+	if got := c.ok("GET", "/items/notes/2?fields=body", nil); !strings.Contains(string(got), "batched") {
+		t.Errorf("failed batch wasn't rolled back: %s", got)
+	}
+	if s, _, _ := c.do("DELETE", "/items/notes", []int{2, 2}); s != 400 {
+		t.Errorf("duplicate keys: %d", s)
+	}
+	c.ok("DELETE", "/items/notes", []int{2, 3})
+	if got := c.ok("GET", "/items/notes?fields=id", nil); strings.Count(string(got), `"id"`) != 1 {
+		t.Errorf("batch delete: %s", got)
+	}
+}
+
+// TestNestedWrites: M2O objects, O2M lists in both forms, M2M through the
+// junction and translations, all in one request (EDT-3, EDT-4).
+func TestNestedWrites(t *testing.T) {
+	c, _ := admin(t)
+	pk := map[string]any{"field": "id", "type": "integer", "schema": map[string]any{"is_primary_key": true, "has_auto_increment": true}}
+	name := map[string]any{"field": "name", "type": "string"}
+	for _, col := range []string{"posts", "authors", "comments", "tags"} {
+		c.ok("POST", "/collections", map[string]any{"collection": col, "schema": map[string]any{}, "fields": []any{pk, name}})
+	}
+	// posts.author → authors (M2O)
+	c.ok("POST", "/fields/posts", map[string]any{"field": "author", "type": "integer"})
+	c.ok("POST", "/relations", map[string]any{"collection": "posts", "field": "author", "related_collection": "authors"})
+	// posts.comments ← comments.post (O2M, unlink on deselect)
+	c.ok("POST", "/fields/comments", map[string]any{"field": "post", "type": "integer"})
+	c.ok("POST", "/fields/posts", map[string]any{"field": "comments", "type": "alias", "meta": map[string]any{"special": []string{"o2m"}}})
+	c.ok("POST", "/relations", map[string]any{"collection": "comments", "field": "post", "related_collection": "posts", "meta": map[string]any{"one_field": "comments"}})
+	// posts.tags ↔ tags through posts_tags (M2M)
+	c.ok("POST", "/collections", map[string]any{"collection": "posts_tags", "schema": map[string]any{}, "fields": []any{pk,
+		map[string]any{"field": "posts_id", "type": "integer"}, map[string]any{"field": "tags_id", "type": "integer"}}})
+	c.ok("POST", "/fields/posts", map[string]any{"field": "tags", "type": "alias", "meta": map[string]any{"special": []string{"m2m"}}})
+	c.ok("POST", "/relations", map[string]any{"collection": "posts_tags", "field": "posts_id", "related_collection": "posts",
+		"meta": map[string]any{"one_field": "tags", "junction_field": "tags_id"}, "schema": map[string]any{"on_delete": "CASCADE"}})
+	c.ok("POST", "/relations", map[string]any{"collection": "posts_tags", "field": "tags_id", "related_collection": "tags",
+		"meta": map[string]any{"junction_field": "posts_id"}})
+	c.ok("POST", "/items/tags", map[string]any{"name": "go"})
+
+	fields := "?fields=name,author.name,comments.name,tags.tags_id.name"
+	post := c.ok("POST", "/items/posts"+fields, map[string]any{
+		"name": "Hello", "author": map[string]any{"name": "Ana"},
+		"comments": []any{map[string]any{"name": "first"}, map[string]any{"name": "second"}},
+		"tags":     []any{map[string]any{"tags_id": 1}, map[string]any{"tags_id": map[string]any{"name": "new"}}},
+	})
+	want := `{"name":"Hello","author":{"name":"Ana"},"comments":[{"name":"first"},{"name":"second"}],"tags":[{"tags_id":{"name":"go"}},{"tags_id":{"name":"new"}}]}`
+	if !sameJSONText(post, want) {
+		t.Fatalf("nested create: %s", post)
+	}
+
+	// Replace: keep comment 1 (renamed), drop comment 2 (unlinked, not deleted),
+	// drop the "go" tag (junction row deleted, tag kept).
+	got := c.ok("PATCH", "/items/posts/1"+fields, map[string]any{
+		"comments": []any{map[string]any{"id": 1, "name": "first!"}},
+		"tags":     []any{map[string]any{"id": 2}},
+	})
+	if !sameJSONText(got, `{"name":"Hello","author":{"name":"Ana"},"comments":[{"name":"first!"}],"tags":[{"tags_id":{"name":"new"}}]}`) {
+		t.Errorf("replace: %s", got)
+	}
+	if orphan := c.ok("GET", "/items/comments/2?fields=name,post", nil); !sameJSONText(orphan, `{"name":"second","post":null}`) {
+		t.Errorf("deselected comment: %s", orphan)
+	}
+	if n := c.ok("GET", "/items/posts_tags?fields=id", nil); strings.Count(string(n), `"id"`) != 1 {
+		t.Errorf("junction rows: %s", n)
+	}
+	if tags := c.ok("GET", "/items/tags?fields=name", nil); strings.Count(string(tags), "name") != 2 {
+		t.Errorf("tags must survive: %s", tags)
+	}
+
+	// Detailed form.
+	got = c.ok("PATCH", "/items/posts/1"+fields, map[string]any{"comments": map[string]any{
+		"create": []any{map[string]any{"name": "third"}}, "update": []any{map[string]any{"id": 1, "name": "one"}}, "delete": []any{},
+	}})
+	if !strings.Contains(string(got), `"one"`) || !strings.Contains(string(got), `"third"`) {
+		t.Errorf("detailed form: %s", got)
+	}
+	// A bad nested item rolls the whole write back.
+	if s, _, _ := c.do("PATCH", "/items/posts/1", map[string]any{"name": "changed", "comments": []any{map[string]any{"nope": 1}}}); s == 200 {
+		t.Error("invalid nested item accepted")
+	}
+	if got := c.ok("GET", "/items/posts/1?fields=name", nil); !strings.Contains(string(got), "Hello") {
+		t.Errorf("not rolled back: %s", got)
+	}
+}
+
+// TestImportExportPresets: exports in five formats, all-or-nothing imports
+// with mapping and dry runs, and per-user views next to shared bookmarks.
+func TestImportExportPresets(t *testing.T) {
+	c, svc := admin(t)
+	c.ok("POST", "/collections", map[string]any{"collection": "cities", "schema": map[string]any{}, "fields": []any{
+		map[string]any{"field": "id", "type": "integer", "schema": map[string]any{"is_primary_key": true, "has_auto_increment": true}},
+		map[string]any{"field": "name", "type": "string", "meta": map[string]any{"required": true}},
+		map[string]any{"field": "population", "type": "integer"},
+		map[string]any{"field": "tags", "type": "json", "meta": map[string]any{"special": []string{"cast-json"}}},
+	}})
+
+	// Import: a failing row rolls everything back and names the row.
+	csvData := "City,People,Tags\nBogor,1000000,\"[\"\"rain\"\"]\"\n,5,\n"
+	mapping := map[string]any{"City": "name", "People": "population", "Tags": "tags"}
+	s, _, msg := c.do("POST", "/utils/import/cities", map[string]any{"format": "csv", "data": csvData, "mapping": mapping})
+	if s != 400 || !strings.Contains(msg, "required") {
+		t.Fatalf("bad row: %d %s", s, msg)
+	}
+	if got := c.ok("GET", "/items/cities?fields=id", nil); string(got) != "[]" {
+		t.Fatalf("partial import: %s", got)
+	}
+	csvData = "City,People,Tags,Ignored\nBogor,1000000,\"[\"\"rain\"\"]\",x\nJakarta,10000000,,y\n"
+	mapping["Ignored"] = ""
+	if got := c.ok("POST", "/utils/import/cities", map[string]any{"format": "csv", "data": csvData, "mapping": mapping, "dry_run": true}); !strings.Contains(string(got), `"imported":false`) {
+		t.Errorf("dry run: %s", got)
+	}
+	if got := c.ok("GET", "/items/cities?fields=id", nil); string(got) != "[]" {
+		t.Fatalf("dry run wrote rows: %s", got)
+	}
+	c.ok("POST", "/utils/import/cities", map[string]any{"format": "csv", "data": csvData, "mapping": mapping})
+	c.ok("POST", "/utils/import/cities", map[string]any{"format": "json", "data": `[{"name": "Bandung", "population": 2500000}]`})
+
+	// Export.
+	get := func(q string) (int, http.Header, string) {
+		req, _ := http.NewRequest("GET", c.url+"/api/v1/items/cities?"+q, nil)
+		req.Header.Set("Authorization", "Bearer "+c.tok)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, res.Header, string(b)
+	}
+	_, h, body := get("export=csv&fields=name,population,tags&sort=name")
+	if !strings.HasPrefix(h.Get("Content-Disposition"), `attachment; filename="cities-`) ||
+		body != "name,population,tags\nBandung,2500000,\nBogor,1000000,\"[\"\"rain\"\"]\"\nJakarta,10000000,\n" {
+		t.Errorf("csv: %v %q", h, body)
+	}
+	if _, _, body = get("export=csv_excel&fields=name&limit=1&sort=name"); !strings.HasPrefix(body, "\xef\xbb\xbfname\nBandung") {
+		t.Errorf("csv_excel: %q", body)
+	}
+	if _, _, body = get("export=json&fields=name&filter[population][_gt]=2000000&sort=name"); body != `[{"name":"Bandung"},{"name":"Jakarta"}]` {
+		t.Errorf("json: %s", body)
+	}
+	if _, _, body = get("export=yaml&fields=name,population&limit=1&sort=name"); body != "- name: Bandung\n  population: 2500000\n" {
+		t.Errorf("yaml: %q", body)
+	}
+	if _, _, body = get("export=xml&fields=name&limit=1&sort=name"); !strings.Contains(body, "<item>\n    <name>Bandung</name>\n  </item>") {
+		t.Errorf("xml: %s", body)
+	}
+	if s, _, _ := get("export=pdf"); s != 400 {
+		t.Errorf("unknown format: %d", s)
+	}
+
+	// Presets: a studio user manages their own view, reads the global
+	// bookmark, and can't write anyone else's.
+	ctx := context.Background()
+	role := c.ok("POST", "/roles", map[string]any{"name": "Viewers"})
+	var roleRow struct{ ID string }
+	_ = json.Unmarshal(role, &roleRow)
+	pol := c.ok("POST", "/policies", map[string]any{"name": "Viewers", "app_access": true})
+	var polRow struct{ ID string }
+	_ = json.Unmarshal(pol, &polRow)
+	c.ok("POST", "/access", map[string]any{"role": roleRow.ID, "policy": polRow.ID})
+	u := c.ok("POST", "/users", map[string]any{"email": "v@example.com", "password": "viewer password 1", "role": roleRow.ID})
+	var user struct{ ID string }
+	_ = json.Unmarshal(u, &user)
+	_, tok, err := svc.CreateToken(ctx, user.ID, auth.TokenRequest{Name: "v"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := client{t, c.url, tok}
+	c.ok("POST", "/presets", map[string]any{"bookmark": "Big cities", "collection": "cities", "filter": map[string]any{"population": map[string]any{"_gt": 2000000}}})
+	c.ok("POST", "/presets", map[string]any{"bookmark": "Admin only", "collection": "cities", "user": c.meID()})
+	v.ok("POST", "/presets", map[string]any{"user": user.ID, "collection": "cities", "layout": "cards", "layout_query": map[string]any{"cards": map[string]any{"sort": []string{"name"}}}})
+	if s, _, _ := v.do("POST", "/presets", map[string]any{"user": c.meID(), "collection": "cities"}); s != 400 && s != 403 {
+		t.Errorf("view for someone else: %d", s)
+	}
+	got := v.ok("GET", "/presets?fields=bookmark,layout&sort=id", nil)
+	if !sameJSONText(got, `[{"bookmark":"Big cities","layout":"tabular"},{"bookmark":null,"layout":"cards"}]`) {
+		t.Errorf("visible presets: %s", got)
+	}
+	if s, _, _ := v.do("DELETE", "/presets/1", nil); s != 403 && s != 404 {
+		t.Errorf("deleting the global bookmark: %d", s)
+	}
+}
+
+func (c client) meID() string {
+	var me struct{ ID string }
+	_ = json.Unmarshal(c.ok("GET", "/users/me?fields=id", nil), &me)
+	return me.ID
 }

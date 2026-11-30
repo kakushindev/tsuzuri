@@ -194,25 +194,40 @@ func Load(ctx context.Context, db DB, acc *Accountability) (*Set, error) {
 	}
 	if acc.App {
 		for _, m := range appMinimum {
-			key := [2]string{m.collection, "read"}
 			var filter map[string]any
-			if m.op != "" {
-				filter = substitute(map[string]any{"id": map[string]any{m.op: m.value}}, acc).(map[string]any)
+			if m.filter != "" {
+				_ = json.Unmarshal([]byte(m.filter), &filter)
+				filter = substitute(filter, acc).(map[string]any)
 			}
-			s.rules[key] = append(s.rules[key], Rule{Filter: filter, Fields: []string{"*"}})
+			var validation map[string]any
+			if m.validation != "" {
+				_ = json.Unmarshal([]byte(m.validation), &validation)
+				validation = substitute(validation, acc).(map[string]any)
+			}
+			for _, action := range strings.Split(m.actions, ",") {
+				r := Rule{Filter: filter, Fields: []string{"*"}}
+				if action == "create" {
+					r.Validation = validation
+				}
+				key := [2]string{m.collection, action}
+				s.rules[key] = append(s.rules[key], r)
+			}
 		}
 	}
 	return s, nil
 }
 
-// appMinimum is what every studio user can read, whatever their policies
-// grant (Directus' app access minimum permissions): their own user, roles
-// and policies.
-var appMinimum = []struct{ collection, op, value string }{
-	{"tsuzuri_users", "_eq", "$CURRENT_USER"},
-	{"tsuzuri_roles", "_in", "$CURRENT_ROLES"},
-	{"tsuzuri_policies", "_in", "$CURRENT_POLICIES"},
-	{"tsuzuri_translations", "", ""}, // every row
+// appMinimum is what every studio user can do, whatever their policies
+// grant (Directus' app access minimum permissions): read their own user,
+// roles and policies and the translation strings; read their own views,
+// their roles' and global bookmarks; manage their own views and bookmarks.
+var appMinimum = []struct{ collection, actions, filter, validation string }{
+	{"tsuzuri_users", "read", `{"id": {"_eq": "$CURRENT_USER"}}`, ""},
+	{"tsuzuri_roles", "read", `{"id": {"_in": "$CURRENT_ROLES"}}`, ""},
+	{"tsuzuri_policies", "read", `{"id": {"_in": "$CURRENT_POLICIES"}}`, ""},
+	{"tsuzuri_translations", "read", "", ""},
+	{"tsuzuri_presets", "read", `{"_or": [{"user": {"_eq": "$CURRENT_USER"}}, {"_and": [{"user": {"_null": true}}, {"role": {"_in": "$CURRENT_ROLES"}}]}, {"_and": [{"user": {"_null": true}}, {"role": {"_null": true}}]}]}`, ""},
+	{"tsuzuri_presets", "create,update,delete", `{"user": {"_eq": "$CURRENT_USER"}}`, `{"user": {"_eq": "$CURRENT_USER"}, "role": {"_null": true}}`},
 }
 
 func decode(raw []byte, acc *Accountability) (map[string]any, error) {
