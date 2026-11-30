@@ -332,3 +332,27 @@ func Warnings(ctx context.Context, db DB) ([]Warning, error) {
 	}
 	return out, nil
 }
+
+// App reports whether the caller may use the studio.
+func (s *Set) App() bool { return s.Acc != nil && (s.Acc.App || s.Acc.Admin) }
+
+// Summary describes the caller's access per collection and action, for the
+// studio: "full" when one rule covers every row and field, "partial"
+// otherwise. Admins get no entries: they have everything.
+func (s *Set) Summary() map[string]map[string]string {
+	out := map[string]map[string]string{}
+	for key, rules := range s.rules {
+		level := "partial"
+		for _, r := range rules {
+			if r.Filter == nil && slices.Contains(r.Fields, "*") {
+				level = "full"
+				break
+			}
+		}
+		if out[key[0]] == nil {
+			out[key[0]] = map[string]string{}
+		}
+		out[key[0]][key[1]] = level
+	}
+	return out
+}

@@ -27,7 +27,6 @@ type App struct {
 	Auth    *auth.Service
 	Items   *items.Service
 	Origin  string // public origin for CSRF checks and OIDC callbacks, e.g. https://cms.example.com
-	Project string // shown by /server/info
 	Version string
 	Secure  bool   // Secure cookies (false only for plain-http local development)
 	Key     []byte // signs cursors

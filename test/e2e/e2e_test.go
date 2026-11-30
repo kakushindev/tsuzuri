@@ -60,7 +60,7 @@ func (e *env) run(stdin string, args ...string) string {
 	return string(out)
 }
 
-func setup(t *testing.T) *env {
+func setup(t *testing.T, studioDir string) *env {
 	t.Helper()
 	ctx := context.Background()
 	e := &env{t: t, dir: t.TempDir()}
@@ -115,10 +115,13 @@ func setup(t *testing.T) *env {
 	addr := l.Addr().String()
 	l.Close()
 	e.base = "http://" + addr
-	studio := filepath.Join(e.dir, "studio")
-	_ = os.MkdirAll(filepath.Join(studio, "studio-static"), 0o755)
-	_ = os.WriteFile(filepath.Join(studio, "index.html"), []byte("<!doctype html><title>Tsuzuri</title>"), 0o644)
-	_ = os.WriteFile(filepath.Join(studio, "studio-static", "app.js"), []byte("console.log(1)"), 0o644)
+	studio := studioDir
+	if studio == "" {
+		studio = filepath.Join(e.dir, "studio")
+		_ = os.MkdirAll(filepath.Join(studio, "studio-static"), 0o755)
+		_ = os.WriteFile(filepath.Join(studio, "index.html"), []byte("<!doctype html><title>Tsuzuri</title>"), 0o644)
+		_ = os.WriteFile(filepath.Join(studio, "studio-static", "app.js"), []byte("console.log(1)"), 0o644)
+	}
 	api := exec.Command(e.bin, "api")
 	api.Env = append(os.Environ(), "DATABASE_URL="+e.runtime, "TSUZURI_SECRET_KEY="+secret, "HTTP_ADDR="+addr,
 		"PUBLIC_ORIGIN="+e.base, "STUDIO_DIR="+studio, "STORAGE_DIR="+filepath.Join(e.dir, "storage"), "OTEL_EXPORTER_OTLP_ENDPOINT=")
@@ -195,7 +198,7 @@ func do(t *testing.T, c *http.Client, method, url string, body any, header ...st
 }
 
 func TestEndToEnd(t *testing.T) {
-	e := setup(t)
+	e := setup(t, "")
 	api := e.base + "/api/v1"
 	plain := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 

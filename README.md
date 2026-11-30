@@ -10,7 +10,7 @@ Directus is the product reference: Tsuzuri aims to match its capabilities and AP
 
 ## Status
 
-**In development.** The documents below describe v2, the target, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. Steps 1–8 of [IMPLEMENTATION.md](IMPLEMENTATION.md) are built: the metadata core and DDL engine, adoption, the Directus query engine, roles and policies, authentication (local, OIDC, TOTP, personal access tokens) and the v2 REST surface. `tsuzuri api` now serves v2; the v1 API runs as `tsuzuri api-v1` until its studio is replaced (steps 9–11).
+**In development.** The documents below describe v2, the target, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. Steps 1–9 of [IMPLEMENTATION.md](IMPLEMENTATION.md) are built: the metadata core and DDL engine, adoption, the Directus query engine, roles and policies, authentication (local, OIDC, TOTP, personal access tokens), the v2 REST surface, and the new studio shell with theming at `/admin`. `tsuzuri api` serves v2; the v1 API still runs as `tsuzuri api-v1` for its smoke tests.
 
 | Document | Contents |
 |---|---|
@@ -39,7 +39,7 @@ export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 24)"   # optional local obser
 docker compose up --build -d
 ```
 
-Open `http://localhost:8080/`. `/readyz` checks the database, migrations, runtime grants and storage. PostgreSQL and files use named volumes. The API and worker run as a separate, restricted `tsuzuri_runtime` login; only the migration and operator steps use the owner credential. This is a workstation deployment, not a production security profile.
+Open `http://localhost:8080/admin`. `/readyz` checks the database, migrations, runtime grants and storage. PostgreSQL and files use named volumes. The API and worker run as a separate, restricted `tsuzuri_runtime` login; only the migration and operator steps use the owner credential. This is a workstation deployment, not a production security profile.
 
 The session cookie is `Secure`. Browsers accept it on `http://localhost`; for any other hostname serve the studio over HTTPS and set `PUBLIC_ORIGIN` to the browser-visible origin.
 
@@ -49,7 +49,9 @@ Create the first administrator once (the password is read from standard input), 
 printf '%s\n' "$ADMIN_PASSWORD" | docker compose run --rm -T migrate auth bootstrap admin@example.com
 ```
 
-Other settings: `CORS_ORIGINS` (comma-separated exact origins allowed to call the API from a browser; bearer tokens only, since session cookies are refused cross-site), `TSUZURI_PROJECT_NAME`, `HTTP_ADDR`, `STORAGE_DIR`, `STUDIO_DIR`. Sorting follows the database collation: create the database with a glibc `en_US.UTF-8` or ICU `en-US-u-ka-shifted` collation to order text like Directus (the Compose PostgreSQL image already does).
+Studio strings are English literals in the code; after adding one, run `npm run i18n` in `studio/` and translate the new entries in `src/locales/id.json` (the build fails while catalogs are stale).
+
+Other settings: `CORS_ORIGINS` (comma-separated exact origins allowed to call the API from a browser; bearer tokens only, since session cookies are refused cross-site), `HTTP_ADDR`, `STORAGE_DIR`, `STUDIO_DIR`. Sorting follows the database collation: create the database with a glibc `en_US.UTF-8` or ICU `en-US-u-ka-shifted` collation to order text like Directus (the Compose PostgreSQL image already does).
 
 Migrations run once via the `migrate` service (`tsuzuri migrate up`). Check them with `docker compose run --rm migrate migrate status`. To enable local telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4318` and run `docker compose --profile observability up -d`; Grafana is on `localhost:3000` with Prometheus and Tempo data sources.
 
@@ -72,10 +74,10 @@ The REST envelope stays as it is: every JSON response has exactly `meta`, `data`
 Use Go (version in `go.mod`), Node 24/npm, PostgreSQL server and client binaries including `pg_config`, Python 3, Bash and curl. From the project root:
 
 ```sh
-(cd studio && npm ci && npm run build && npx --no-install playwright install --with-deps chromium)
+(cd studio && npm ci && npm test && npm run build && npx --no-install playwright install --with-deps chromium)
 go test ./...
 go test -tags integration ./...   # v2 packages against a disposable PostgreSQL (needs initdb/pg_ctl)
-go test -tags e2e ./test/e2e/     # the built binary as the runtime role, incl. the full Directus parity corpus
+go test -tags e2e ./test/e2e/     # the built binary as the runtime role: parity corpus, then the studio's Playwright journeys
 bash scripts/test-bootstrap.sh    # v1 (api-v1) smoke suites until v1 is retired
 ```
 

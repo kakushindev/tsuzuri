@@ -278,7 +278,12 @@ func (a *App) meRoutes() {
 		if !ok {
 			return
 		}
-		secret, url, err := a.Auth.GenerateTFA(r.Context(), c.User(), a.Project)
+		var issuer string
+		if err := a.DB.QueryRow(r.Context(), `SELECT project_name FROM public.tsuzuri_settings`).Scan(&issuer); err != nil {
+			fail(w, r, err)
+			return
+		}
+		secret, url, err := a.Auth.GenerateTFA(r.Context(), c.User(), issuer)
 		if err != nil {
 			fail(w, r, err)
 			return

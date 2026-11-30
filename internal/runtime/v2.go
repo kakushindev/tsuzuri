@@ -54,7 +54,6 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 			DB:      pool,
 			Auth:    &auth.Service{DB: pool, Box: box},
 			Origin:  c.origin,
-			Project: envOr("TSUZURI_PROJECT_NAME", "Tsuzuri"),
 			Version: Version,
 			Secure:  !strings.HasPrefix(c.origin, "http://"),
 			Key:     cursorKey[:],
@@ -113,13 +112,6 @@ func corsOrigins(v string) (map[string]bool, error) {
 		out[o] = true
 	}
 	return out, nil
-}
-
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }
 
 type v2Handler struct {

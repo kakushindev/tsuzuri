@@ -16,8 +16,14 @@ import (
 
 func (a *App) routes() {
 	a.std("GET", "/server/info", func(w http.ResponseWriter, r *http.Request) {
-		WriteOK(w, r, 200, map[string]any{"project": map[string]any{"project_name": a.Project}, "version": a.Version})
-	}, fuego.OptionSummary("Server information"), fuego.OptionTags("Server"))
+		project, err := a.readSettings(r, publicSettings)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		WriteOK(w, r, 200, map[string]any{"project": project, "version": a.Version})
+	}, fuego.OptionSummary("Server information and public project settings"), fuego.OptionTags("Server"))
+	a.settingsRoutes()
 	a.std("GET", "/server/health", func(w http.ResponseWriter, r *http.Request) {
 		if err := a.DB.Ping(r.Context()); err != nil {
 			writeError(w, r, &Error{Status: 503, Code: "service_unavailable", Message: "database unavailable"})

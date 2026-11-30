@@ -98,7 +98,7 @@ Admins pick any project color. The studio derives the primary family from it, th
 3. **Focus ring:** must reach 3:1 against both `background` and `background-normal`; if not, fall back to `foreground-accent`.
 4. **Dark mode** repeats the checks against dark surfaces and lightens instead of darkening.
 
-The worked example is Harbor Commons's `#E5383B`: 4.26:1 on white, so it keeps brand fills for icons and indicators, while button fills and link text use a darker shade such as `#C81E36` (5.68:1; the exact value comes from the OKLCH steps). The Appearance screen previews the derived shades and shows which ones were adjusted. An admin may switch the guard off per project, but only after a warning that names the failing pairs. The guard applies to theme overrides and custom CSS variables too; custom CSS selectors are the admin's responsibility and are flagged in the accessibility notes on the Appearance screen.
+The worked example is Harbor Commons's `#E5383B`: 4.26:1 on white, so it keeps brand fills for icons and indicators, while button fills and link text use the first OKLCH step that passes, `#DE3035` (4.61:1 against white; `studio/src/theme/contrast.ts` computes it and its tests pin it). The Appearance screen previews the derived shades and shows which ones were adjusted. An admin may switch the guard off per project, but only after a warning that names the failing pairs. The guard applies to theme overrides and custom CSS variables too; custom CSS selectors are the admin's responsibility and are flagged in the accessibility notes on the Appearance screen.
 
 ## 5. Typography
 
@@ -299,7 +299,7 @@ The CSS custom properties follow the theme areas. Every studio component reads t
 
 Dark mode redefines the globals from §4.2 under `@media (prefers-color-scheme: dark)` when the appearance is `auto`, and under `[data-theme="dark"]` when it's forced. Area tokens inherit from the globals, so most of them need no dark-specific value.
 
-**Migration from the current studio:** `studio/src/studio.css` defines `--accent: #2f80ed`, which is 3.87:1 on white and fails for text. Replace the ad-hoc variables (`--accent`, `--ink`, `--muted`, `--line`, `--surface`, `--sidebar`) with the `--theme--*` tokens above.
+**Implementation:** `studio/src/theme/tokens.css` holds these tokens (plus `--theme--primary-fill`, `--theme--primary-text` and `--theme--on-primary`, which the contrast guard sets at runtime) and maps them to Tailwind utilities; the v1 `studio.css` variables are gone.
 
 ## 13. Voice and microcopy
 
@@ -307,7 +307,7 @@ Dark mode redefines the globals from §4.2 under `@media (prefers-color-scheme: 
 - Counts are precise and scoped: "1–25 of 200 items", "5 revisions", "No items". Avoid "Oops", "Whoops" and exclamation marks.
 - Errors say what happened and what to do next: "Couldn't save. Someone else changed *Name* since you opened this item. Review both versions." Never blame the user, and never expose stack traces in the UI.
 - Destructive confirms name the object and the consequence: "Delete 3 items from Organizations? This can't be undone."
-- The studio ships in English and Bahasa Indonesia, and every string is a `$t:` key. Write source strings without idioms so they translate cleanly. Dates and numbers follow the user's locale.
+- The studio ships in English and Bahasa Indonesia. Source code uses the English text itself, `t("Sign in with {provider}")`; `npm run i18n` hashes each literal into `src/locales/en.json` and the other catalogs, which translators fill by hash. Database labels (collection and field names) use `$t:` keys. Write source strings without idioms so they translate cleanly. Dates and numbers follow the user's locale.
 
 ## 14. Do and don't
 

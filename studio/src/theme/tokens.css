@@ -1,0 +1,192 @@
+/* Theme tokens (BRAND.md §12). Components read only these variables; the
+   theme runtime (theme.ts) sets the project color family and overrides. */
+@import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "material-symbols/outlined.css";
+
+:root {
+  color-scheme: light;
+  /* globals: --theme--primary* come from the contrast guard at runtime */
+  --theme--primary: #2F5BEA;
+  --theme--primary-fill: #2F5BEA;
+  --theme--primary-text: #2F5BEA;
+  --theme--on-primary: #FFFFFF;
+  --theme--primary-accent: color-mix(in srgb, var(--theme--primary-fill), #121B2B 25%);
+  --theme--primary-background: color-mix(in srgb, var(--theme--background), var(--theme--primary) 10%);
+  --theme--primary-subdued: color-mix(in srgb, var(--theme--background), var(--theme--primary) 50%);
+  --theme--secondary: #F2A93B;
+  --theme--success: #12805C;
+  --theme--warning: #A15C00;
+  --theme--danger: #C8283F;
+  --theme--danger-background: #FDECEE;
+  --theme--success-background: color-mix(in srgb, var(--theme--background), var(--theme--success) 10%);
+  --theme--warning-background: color-mix(in srgb, var(--theme--background), var(--theme--warning) 10%);
+  --theme--foreground: #3D4A5C;
+  --theme--foreground-accent: #121B2B;
+  --theme--foreground-subdued: #5F6E84;
+  --theme--background: #FFFFFF;
+  --theme--background-subdued: #F7F9FC;
+  --theme--background-normal: #F1F4F9;
+  --theme--background-accent: #E6EBF2;
+  --theme--border-color-subdued: #EDF1F6;
+  --theme--border-color: #DCE3EC;
+  --theme--border-color-accent: #7D8BA0;
+  --theme--border-radius: 6px;
+  --theme--border-width: 2px;
+  --theme--focus: var(--theme--primary);
+
+  /* fonts */
+  --theme--fonts--sans--font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+  --theme--fonts--display--font-family: "Inter Variable", "Inter Display", "Inter", system-ui, sans-serif;
+  --theme--fonts--monospace--font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --theme--fonts--serif--font-family: "Source Serif 4", Georgia, serif;
+
+  /* navigation */
+  --theme--navigation--modules--background: #0F1726;
+  --theme--navigation--modules--button--foreground: #9AA8BC;
+  --theme--navigation--modules--button--foreground-hover: #FFFFFF;
+  --theme--navigation--modules--button--background-active: var(--theme--background-normal);
+  --theme--navigation--modules--button--foreground-active: var(--theme--foreground-accent);
+  --theme--navigation--background: var(--theme--background-normal);
+  --theme--navigation--project--background: var(--theme--background-accent);
+  --theme--navigation--list--icon--foreground: var(--theme--primary-text);
+  --theme--navigation--list--foreground: var(--theme--foreground-accent);
+  --theme--navigation--list--background-hover: var(--theme--background-accent);
+  --theme--navigation--list--background-active: var(--theme--background-accent);
+
+  /* header */
+  --theme--header--background: var(--theme--background);
+  --theme--header--height: 60px;
+  --theme--header--title--foreground: var(--theme--foreground-accent);
+  --theme--header--headline--foreground: var(--theme--foreground-subdued);
+  --theme--header--box-shadow: 0 4px 7px -4px rgb(18 27 43 / .2);
+
+  /* form */
+  --theme--form--column-gap: 32px;
+  --theme--form--row-gap: 40px;
+  --theme--form--field--label--foreground: var(--theme--foreground-accent);
+  --theme--form--field--label--font-weight: 600;
+  --theme--form--field--input--height: 60px;
+  --theme--form--field--input--padding: 16px;
+  --theme--form--field--input--background: var(--theme--background);
+  --theme--form--field--input--border-color: var(--theme--border-color-accent);
+  --theme--form--field--input--border-color-focus: var(--theme--primary-text);
+
+  /* sidebar */
+  --theme--sidebar--background: var(--theme--background-normal);
+  --theme--sidebar--width: 284px;
+  --theme--sidebar--section--toggle--background: var(--theme--background-accent);
+  --theme--sidebar--section--form--field--input--height: 52px;
+
+  /* popover */
+  --theme--popover--menu--background: #FBFCFE;
+  --theme--popover--menu--border-radius: 6px;
+  --theme--popover--menu--box-shadow: 0 0 6px rgb(18 27 43 / .2), 0 0 12px 2px rgb(18 27 43 / .05);
+
+  /* public */
+  --theme--public--background: var(--theme--background);
+  --theme--public--art--background: #0F1726;
+  --theme--public--art--primary: var(--theme--primary);
+  --theme--public--art--secondary: #F2A93B;
+
+  /* banner */
+  --theme--banner--background: #0F1726;
+  --theme--banner--title--foreground: #FFFFFF;
+  --theme--banner--subtitle--foreground: #9AA8BC;
+  --theme--banner--border-radius: 6px;
+}
+
+/* Tsuzuri Dark: auto appearance follows the system; forced dark uses the
+   attribute. Area tokens inherit from the globals. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) {
+    color-scheme: dark;
+    --theme--on-primary: #0F1726;
+    --theme--primary-accent: color-mix(in srgb, var(--theme--primary-fill), #FFFFFF 20%);
+    --theme--success: #3DD6A3;
+    --theme--warning: #FFB84D;
+    --theme--danger: #FF6B7F;
+    --theme--danger-background: color-mix(in srgb, var(--theme--background), var(--theme--danger) 14%);
+    --theme--foreground: #C5CEDB;
+    --theme--foreground-accent: #F1F4F9;
+    --theme--foreground-subdued: #8593A8;
+    --theme--background: #0F1726;
+    --theme--background-subdued: #131C2D;
+    --theme--background-normal: #172033;
+    --theme--background-accent: #1F2A40;
+    --theme--border-color-subdued: #18223A;
+    --theme--border-color: #26334D;
+    --theme--border-color-accent: #64748F;
+    --theme--navigation--modules--background: #0A101C;
+    --theme--popover--menu--background: #172033;
+    --theme--header--box-shadow: 0 4px 7px -4px rgb(0 0 0 / .5);
+  }
+}
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --theme--on-primary: #0F1726;
+  --theme--primary-accent: color-mix(in srgb, var(--theme--primary-fill), #FFFFFF 20%);
+  --theme--success: #3DD6A3;
+  --theme--warning: #FFB84D;
+  --theme--danger: #FF6B7F;
+  --theme--danger-background: color-mix(in srgb, var(--theme--background), var(--theme--danger) 14%);
+  --theme--foreground: #C5CEDB;
+  --theme--foreground-accent: #F1F4F9;
+  --theme--foreground-subdued: #8593A8;
+  --theme--background: #0F1726;
+  --theme--background-subdued: #131C2D;
+  --theme--background-normal: #172033;
+  --theme--background-accent: #1F2A40;
+  --theme--border-color-subdued: #18223A;
+  --theme--border-color: #26334D;
+  --theme--border-color-accent: #64748F;
+  --theme--navigation--modules--background: #0A101C;
+  --theme--popover--menu--background: #172033;
+  --theme--header--box-shadow: 0 4px 7px -4px rgb(0 0 0 / .5);
+}
+
+/* Tsuzuri Minimal: no tinted surfaces, hairline borders. */
+:root[data-theme="tsuzuri-minimal"] {
+  --theme--navigation--background: var(--theme--background);
+  --theme--sidebar--background: var(--theme--background);
+  --theme--navigation--project--background: var(--theme--background);
+  --theme--border-color: var(--theme--border-color-subdued);
+}
+/* Tsuzuri Color Match: navigation and header tinted from the project color. */
+:root[data-theme="tsuzuri-color-match"] {
+  --theme--navigation--background: color-mix(in srgb, var(--theme--background), var(--theme--primary) 8%);
+  --theme--navigation--list--background-hover: color-mix(in srgb, var(--theme--background), var(--theme--primary) 16%);
+  --theme--navigation--list--background-active: color-mix(in srgb, var(--theme--background), var(--theme--primary) 16%);
+  --theme--header--background: color-mix(in srgb, var(--theme--background), var(--theme--primary) 4%);
+}
+
+/* Tailwind utilities map onto the tokens: bg-bg-normal, text-fg-subdued… */
+@theme inline {
+  --color-primary: var(--theme--primary);
+  --color-primary-fill: var(--theme--primary-fill);
+  --color-primary-text: var(--theme--primary-text);
+  --color-on-primary: var(--theme--on-primary);
+  --color-primary-accent: var(--theme--primary-accent);
+  --color-primary-bg: var(--theme--primary-background);
+  --color-fg: var(--theme--foreground);
+  --color-fg-accent: var(--theme--foreground-accent);
+  --color-fg-subdued: var(--theme--foreground-subdued);
+  --color-bg: var(--theme--background);
+  --color-bg-subdued: var(--theme--background-subdued);
+  --color-bg-normal: var(--theme--background-normal);
+  --color-bg-accent: var(--theme--background-accent);
+  --color-line: var(--theme--border-color);
+  --color-line-subdued: var(--theme--border-color-subdued);
+  --color-line-accent: var(--theme--border-color-accent);
+  --color-success: var(--theme--success);
+  --color-warning: var(--theme--warning);
+  --color-danger: var(--theme--danger);
+  --color-danger-bg: var(--theme--danger-background);
+  --color-success-bg: var(--theme--success-background);
+  --color-warning-bg: var(--theme--warning-background);
+  --font-sans: var(--theme--fonts--sans--font-family);
+  --font-display: var(--theme--fonts--display--font-family);
+  --font-mono: var(--theme--fonts--monospace--font-family);
+  --radius-theme: var(--theme--border-radius);
+}

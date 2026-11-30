@@ -1,0 +1,70 @@
+// A small history router for the studio under /admin.
+import { createSignal } from "solid-js";
+
+export const BASE = "/admin";
+
+const [location, setLocation] = createSignal(currentPath());
+export { location };
+
+function currentPath(): string {
+  return typeof window === "undefined" ? BASE : window.location.pathname + window.location.search;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => setLocation(currentPath()));
+}
+
+export function navigate(to: string, opts: { replace?: boolean } = {}) {
+  if (to === currentPath()) return;
+  if (opts.replace) history.replaceState(null, "", to);
+  else history.pushState(null, "", to);
+  setLocation(currentPath());
+}
+
+/** Intercepts same-origin left clicks on <a href="/admin/..."> links. */
+export function interceptLinks(root: HTMLElement) {
+  root.addEventListener("click", e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest?.("a");
+    if (!a || a.target || a.hasAttribute("download") || a.origin !== window.location.origin) return;
+    if (!a.pathname.startsWith(BASE)) return;
+    if (a.getAttribute("href")?.startsWith("#")) return; // in-page links (skip links)
+    e.preventDefault();
+    navigate(a.pathname + a.search);
+  });
+}
+
+export type Route =
+  | { name: "login"; error?: string; redirect?: string }
+  | { name: "content"; collection?: string; id?: string }
+  | { name: "users" }
+  | { name: "files" }
+  | { name: "settings"; page: string }
+  | { name: "account" }
+  | { name: "not-found" };
+
+export function match(path: string): Route {
+  const u = new URL(path, "http://x");
+  const parts = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  if (parts[0] !== "admin" || parts.length === 1) return { name: "content" };
+  switch (parts[1]) {
+    case "login":
+      return { name: "login", error: u.searchParams.get("error") ?? undefined, redirect: u.searchParams.get("redirect") ?? undefined };
+    case "content":
+      return { name: "content", collection: parts[2], id: parts[3] };
+    case "users":
+      return { name: "users" };
+    case "files":
+      return { name: "files" };
+    case "settings":
+      return { name: "settings", page: parts[2] ?? "project" };
+    case "account":
+      return { name: "account" };
+  }
+  return { name: "not-found" };
+}
+
+/** Only local studio paths are valid post-login destinations. */
+export function safeRedirect(to: string | undefined): string {
+  return to && to.startsWith(BASE + "/") && !to.startsWith("//") && !to.startsWith(BASE + "/login") ? to : BASE + "/content";
+}

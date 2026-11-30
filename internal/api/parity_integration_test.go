@@ -70,7 +70,7 @@ func server(t *testing.T, pool *pgxpool.Pool) (*httptest.Server, *auth.Service) 
 		t.Fatal(err)
 	}
 	svc := &auth.Service{DB: pool, Box: box}
-	app := &api.App{DB: pool, Auth: svc, Project: "Parity", Version: "test", Key: []byte("cursor-key")}
+	app := &api.App{DB: pool, Auth: svc, Version: "test", Key: []byte("cursor-key")}
 	app.Items = &items.Service{Engine: func() *query.Engine {
 		e, _ := app.Engine(context.Background())
 		return e
@@ -234,4 +234,88 @@ func reflectEqual(a, b any) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)
 	return string(x) == string(y)
+}
+
+// TestSettings: public project settings on /server/info, full settings for
+// studio users, admin-only updates with validation, and /permissions/me.
+func TestSettings(t *testing.T) {
+	ctx := context.Background()
+	pool := reference(t)
+	srv, svc := server(t, pool)
+	var users map[string]string
+	raw, _ := os.ReadFile(fixture + "users.json")
+	_ = json.Unmarshal(raw, &users)
+	tok := map[string]string{}
+	for _, who := range []string{"parity-admin@example.com", "shop-staff@example.com", "photo-intake@example.com"} {
+		_, s, err := svc.CreateToken(ctx, users[who], auth.TokenRequest{Name: "settings"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		tok[who] = s
+	}
+	call := func(who, method, path string, body any) (int, map[string]any) {
+		t.Helper()
+		var rd io.Reader
+		if body != nil {
+			b, _ := json.Marshal(body)
+			rd = strings.NewReader(string(b))
+		}
+		req, _ := http.NewRequest(method, srv.URL+"/api/v1"+path, rd)
+		if who != "" {
+			req.Header.Set("Authorization", "Bearer "+tok[who])
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var env map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&env)
+		data, _ := env["data"].(map[string]any)
+		return res.StatusCode, data
+	}
+	s, info := call("", "GET", "/server/info", nil)
+	project, _ := info["project"].(map[string]any)
+	if s != 200 || project["project_color"] != "#2F5BEA" || project["project_name"] != "Tsuzuri" {
+		t.Fatalf("server info: %d %v", s, info)
+	}
+	if _, has := project["modified_by"]; has {
+		t.Error("server info leaks modified_by")
+	}
+	if s, _ = call("", "GET", "/settings", nil); s != 403 {
+		t.Errorf("anonymous settings: %d", s)
+	}
+	if s, _ = call("photo-intake@example.com", "GET", "/settings", nil); s != 403 {
+		t.Errorf("API-only user reads settings: %d", s)
+	}
+	if s, _ = call("shop-staff@example.com", "GET", "/settings", nil); s != 200 {
+		t.Errorf("studio user reads settings: %d", s)
+	}
+	if s, _ = call("shop-staff@example.com", "PATCH", "/settings", map[string]any{"project_color": "#E5383B"}); s != 403 {
+		t.Errorf("non-admin updates settings: %d", s)
+	}
+	for _, bad := range []map[string]any{{"project_color": "red"}, {"default_appearance": "sepia"}, {"modified_by": nil}, {"project_name": " "}} {
+		if s, _ = call("parity-admin@example.com", "PATCH", "/settings", bad); s != 400 {
+			t.Errorf("%v accepted: %d", bad, s)
+		}
+	}
+	s, got := call("parity-admin@example.com", "PATCH", "/settings", map[string]any{"project_color": "#E5383B", "project_name": "Harbor Commons",
+		"theme_light_overrides": map[string]any{"--theme--border-radius": "4px"}})
+	if s != 200 || got["project_color"] != "#E5383B" || got["modified_by"] != users["parity-admin@example.com"] {
+		t.Fatalf("update: %d %v", s, got)
+	}
+	if _, info = call("", "GET", "/server/info", nil); info["project"].(map[string]any)["project_name"] != "Harbor Commons" {
+		t.Errorf("server info after update: %v", info)
+	}
+	_, me := call("shop-staff@example.com", "GET", "/permissions/me", nil)
+	cols, _ := me["collections"].(map[string]any)
+	if me["admin"] != false || me["app"] != true || cols["shop_coupons"] == nil {
+		t.Errorf("shop permissions: %v", me)
+	}
+	if _, me = call("photo-intake@example.com", "GET", "/permissions/me", nil); me["app"] != false {
+		t.Errorf("gallery app access: %v", me)
+	}
+	if _, me = call("parity-admin@example.com", "GET", "/permissions/me", nil); me["admin"] != true || me["app"] != true {
+		t.Errorf("admin: %v", me)
+	}
 }

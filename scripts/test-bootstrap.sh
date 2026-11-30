@@ -51,7 +51,6 @@ export E2E_PUBLISHER_EMAIL=publisher@example.test E2E_PUBLISHER_PASSWORD=publish
 python3 scripts/test-identity.py "$bin" "$runtime_url" "$tmp/api.log"
 python3 scripts/test-content.py "$bin" "$runtime_url"
 python3 scripts/test-editorial.py "$bin" "$runtime_url"
-(cd studio && npm run test:e2e)
 kill -TERM "$worker"; wait "$worker"; worker=
 "$bin" migrate down
 [[ $(curl -sS -o /dev/null -w '%{http_code}' "$BASE_URL/readyz") == 503 ]]
@@ -59,4 +58,4 @@ kill -TERM "$worker"; wait "$worker"; worker=
 grant_runtime
 curl -fsS "$BASE_URL/readyz" >/dev/null
 kill -TERM "$api"; wait "$api"; api=
-echo 'PASS: Goose lifecycle, least-privilege runtime, enrollment, policy, identity, content reads, editorial workflow, browser journeys and graceful shutdown'
+echo 'PASS: Goose lifecycle, least-privilege runtime, enrollment, policy, identity, content reads, editorial workflow and graceful shutdown (v1 API; studio journeys run in test/e2e)'

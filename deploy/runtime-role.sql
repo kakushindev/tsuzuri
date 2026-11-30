@@ -29,7 +29,7 @@ GRANT SELECT ON TABLE public.tsuzuri_collections, public.tsuzuri_fields, public.
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.tsuzuri_users, public.tsuzuri_roles, public.tsuzuri_policies,
     public.tsuzuri_access, public.tsuzuri_permissions, public.tsuzuri_sessions, public.tsuzuri_access_tokens,
     public.tsuzuri_tokens, public.tsuzuri_oidc_states, public.tsuzuri_files, public.tsuzuri_folders TO tsuzuri_runtime;
-GRANT SELECT, UPDATE ON TABLE public.tsuzuri_auth_settings TO tsuzuri_runtime;
+GRANT SELECT, UPDATE ON TABLE public.tsuzuri_auth_settings, public.tsuzuri_settings TO tsuzuri_runtime;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO tsuzuri_runtime;
 -- Collection tables: DML on every table that isn't a tsuzuri_ system table,
 -- now and for collections the owner creates later.
