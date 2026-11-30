@@ -16,7 +16,7 @@ Updated 30 November 2026 for the next agent. Steps 1–14 are done: phases A, B 
   - Keep id.json complete; BRAND requires both languages.
   - Data labels must be thunks: `() => t("…")`.
 - Org rule: verify facts and never assume. If a resource can't be accessed, stop and ask.
-- Keep the `{meta, data, error}` envelope with Directus paths and DSL. Use Fuego, Go tests, Solid 2 with Kobalte 2 and Tailwind 4, and `public` with the `tsuzuri_` prefix. Use **libvips everywhere** for image transforms.
+- Keep the `{meta, data, error}` envelope with the reference CMS's paths and query DSL. Use Fuego, Go tests, Solid 2 with Kobalte 2 and Tailwind 4, and `public` with the `tsuzuri_` prefix. Use **libvips everywhere** for image transforms.
 
 ## State
 
@@ -50,7 +50,7 @@ LC_ALL=C go test -tags integration ./...
 LC_ALL=C go test -tags e2e ./test/e2e/ -count=1
 ```
 
-- The e2e suite runs the parity corpus (254 requests, 43 GraphQL), the `@directus/sdk` GraphQL and realtime check, the runtime-role checks and 32 Playwright journeys. It needs `studio/dist` and Playwright's Chromium.
+- The e2e suite runs the parity corpus (254 requests, 43 GraphQL), the reference SDK's GraphQL and realtime check, the runtime-role checks and 32 Playwright journeys. It needs `studio/dist` and Playwright's Chromium.
 
 ## What's open
 
@@ -84,7 +84,7 @@ Each step's "Open" list in IMPLEMENTATION.md says what's left; step 14 ends with
 - **Flow filters run before the write transaction** (`runFilters` in every write handler) because their operations read and write through the pool. Action flows are queued inside the transaction (`enqueueActions` in `activityHooks.Written`) and never query the pool there.
 - **`fastschema/qjs` panics** on every call after a context timeout closes the module. `flows.script` recovers and reports `script_timeout`. Each run gets a fresh runtime and an empty temporary directory, since the library mounts its working directory at `/`.
 - **GraphQL resolvers must read the caller from the context** (`gqlCallerKey`), never from the builder: schemas are shared between callers with the same access shape.
-- **`@directus/sdk`'s realtime generator drops messages** that arrive while no `next()` is pending; `tests/sdk/check.ts` arms the wait before each write.
+- **The reference SDK's realtime generator drops messages** that arrive while no `next()` is pending; `tests/sdk/check.ts` arms the wait before each write.
 - **Cache keys** include the caller's effective policies and `App.version` (the schema version). Hits replace a marker in the stored body with a new request ID.
 - **MCP tools call REST in-process** (`App.internalCall` on `App.inner`, the API without the cache). New REST behaviour reaches MCP automatically, and parity holds by construction.
 - **OAuth metadata lives at the root** (`/.well-known/oauth-*`); `internal/runtime/server.go` routes it to the API.

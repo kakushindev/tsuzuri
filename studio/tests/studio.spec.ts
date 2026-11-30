@@ -30,18 +30,18 @@ test("sign-in combinations: local only, SSO only, both", async ({ page }) => {
   await axe(page);
   if (shots) await page.screenshot({ path: `${shots}/login-local.png` });
 
-  await options({ providers: [{ name: "harbor", label: "Harbor Commons Account", icon: "key", driver: "oidc" }], disableDefault: true });
+  await options({ providers: [{ name: "harbor", label: "Harbor ID", icon: "key", driver: "oidc" }], disableDefault: true });
   await page.reload();
-  const sso = page.getByRole("link", { name: "Sign in with Harbor Commons Account" });
+  const sso = page.getByRole("link", { name: "Sign in with Harbor ID" });
   await expect(sso).toBeVisible();
   await expect(sso).toHaveAttribute("href", "/api/v1/auth/login/harbor?redirect=%2Fadmin%2Fcontent");
   await expect(page.getByLabel("Email")).toHaveCount(0);
   await expect(page.getByText("or", { exact: true })).toHaveCount(0);
 
   await page.unroute("**/api/v1/auth");
-  await options({ providers: [{ name: "harbor", label: "Harbor Commons Account", icon: "key", driver: "oidc" }], disableDefault: false });
+  await options({ providers: [{ name: "harbor", label: "Harbor ID", icon: "key", driver: "oidc" }], disableDefault: false });
   await page.reload();
-  await expect(page.getByRole("link", { name: "Sign in with Harbor Commons Account" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in with Harbor ID" })).toBeVisible();
   await expect(page.getByText("or", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   await axe(page);
@@ -116,11 +116,11 @@ test("opening a collection and the folder tree", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/content\/news_posts$/);
   await expect(page.getByRole("heading", { level: 1, name: "News posts" })).toBeVisible();
   await expect(page.getByRole("link", { name: "News posts", exact: true })).toHaveAttribute("aria-current", "page");
-  await page.getByLabel("Search collections").fill("vouch");
+  await page.getByLabel("Search collections").fill("coupon");
   await expect(page.getByRole("navigation", { name: "Collections" }).locator(".tree a .label")).toHaveText(["Shop coupons"]);
 });
 
-test("the contrast guard adjusts Harbor Commons red and reports the pairs", async ({ page }) => {
+test("the contrast guard adjusts a mid red and reports the pairs", async ({ page }) => {
   await signIn(page, admin, "/admin/settings/appearance");
   await expect(page.getByRole("heading", { level: 1, name: "Appearance" })).toBeVisible();
   await page.getByLabel("Project color", { exact: true }).fill("#E5383B");

@@ -14,7 +14,7 @@ var (
 )
 
 // columnType returns the PostgreSQL column type for a field (PRD Appendix A).
-// Auto-increment keys use serial types, as Directus does, so their default is
+// Auto-increment keys use serial types, as the reference CMS does, so their default is
 // nextval(...) and snapshots round-trip.
 func columnType(f Field) (string, bool) {
 	s := f.Schema
@@ -181,7 +181,7 @@ func defaultSQL(v any) (string, bool) {
 }
 
 // parseDefault turns information_schema.columns.column_default into the
-// value Directus puts in snapshots: literals become JSON values, sequences
+// value the reference CMS puts in snapshots: literals become JSON values, sequences
 // and functions stay as their expression text.
 func parseDefault(expr *string) any {
 	if expr == nil {

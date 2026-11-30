@@ -260,7 +260,7 @@ func Read(ctx context.Context, db DB) (*Snapshot, []Drift, error) {
 		return nil, nil, err
 	}
 	// Columns of configured tables without field metadata are exported with
-	// meta null, as Directus does.
+	// meta null, as the reference CMS does.
 	for table := range configured {
 		for _, col := range cat.tables[table] {
 			if !withMeta[[2]string{table, col.Name}] {

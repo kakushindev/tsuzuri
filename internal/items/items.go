@@ -375,7 +375,7 @@ func (s *Service) upsert(ctx context.Context, tx pgx.Tx, w Writer, user string, 
 }
 
 // writeChildren writes one-to-many values after their parent (EDT-3). Two
-// forms, as in Directus:
+// forms, as in the reference CMS:
 //   - an array replaces the children: keys link existing items, objects
 //     with a key update them, objects without one are created; children
 //     left out are deselected;
@@ -557,7 +557,7 @@ func (s *Service) prepare(ctx context.Context, w Writer, c *query.Collection, ac
 			return nil, bad(name, fmt.Sprintf("field %q has an unsupported type and is read-only", name))
 		case slices.Contains(f.Special, "uuid") && action == "update",
 			slices.ContainsFunc(f.Special, func(sp string) bool { return strings.HasPrefix(sp, "date-") || strings.HasPrefix(sp, "user-") }):
-			continue // generated; client values are ignored, as in Directus
+			continue // generated; client values are ignored, as in the reference CMS
 		}
 		if f.Validation != nil && v != nil {
 			if _, ok := access.Matches(f.Validation, map[string]any{name: v}); !ok {

@@ -9,32 +9,32 @@ func set(rules map[[2]string][]Rule) *Set {
 	return &Set{Acc: &Accountability{User: "u1"}, rules: rules}
 }
 
-// Harbor Commons's Photo Intake API policy: create name/description/photo with
+// The reference Photo Intake API policy: create title/caption/photo with
 // status preset to "pending" (PRD §2).
-func galleryRules() *Set {
+func photoIntakeRules() *Set {
 	return set(map[[2]string][]Rule{
-		{"gallery_submissions", "create"}: {{Fields: []string{"name", "description", "photo"}, Presets: map[string]any{"status": "pending"}}},
+		{"photo_entries", "create"}: {{Fields: []string{"title", "caption", "photo"}, Presets: map[string]any{"status": "pending"}}},
 	})
 }
 
 func TestPrepareWritePresetsAndFields(t *testing.T) {
-	s := galleryRules()
-	out, err := s.PrepareWrite("gallery_submissions", "create", map[string]any{"name": "x", "photo": "p"})
+	s := photoIntakeRules()
+	out, err := s.PrepareWrite("photo_entries", "create", map[string]any{"title": "x", "photo": "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out["status"] != "pending" || out["name"] != "x" {
+	if out["status"] != "pending" || out["title"] != "x" {
 		t.Fatalf("presets not applied: %v", out)
 	}
-	_, err = s.PrepareWrite("gallery_submissions", "create", map[string]any{"name": "x", "status": "approved"})
+	_, err = s.PrepareWrite("photo_entries", "create", map[string]any{"title": "x", "status": "approved"})
 	var we *WriteError
 	if !errors.As(err, &we) || we.Status != 403 || we.Field != "status" {
 		t.Fatalf("writing a field outside the rule must be 403 on that field, got %v", err)
 	}
-	if _, err := s.PrepareWrite("gallery_submissions", "update", map[string]any{"name": "x"}); err == nil {
+	if _, err := s.PrepareWrite("photo_entries", "update", map[string]any{"title": "x"}); err == nil {
 		t.Fatal("no update rule: update must be refused")
 	}
-	if _, err := s.PrepareWrite("voting_votes", "create", map[string]any{}); err == nil {
+	if _, err := s.PrepareWrite("poll_votes", "create", map[string]any{}); err == nil {
 		t.Fatal("no rules for the collection: create must be refused")
 	}
 }

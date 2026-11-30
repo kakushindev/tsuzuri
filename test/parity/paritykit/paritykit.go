@@ -33,11 +33,11 @@ type Identity struct{ Email, Token, Role, Policy string }
 // Identities used by the corpus. "anon" sends no credentials and "invalid"
 // sends a token that doesn't exist.
 var Identities = map[string]Identity{
-	"admin":   {"parity-admin@example.com", "parity-token-admin", "", ""},
-	"shop":    {"shop-staff@example.com", "parity-token-shop", "Shop Staff", ""},
-	"newsroom":     {"newsroom-editor@example.com", "parity-token-newsroom", "Newsroom", ""},
-	"gallery": {"photo-intake@example.com", "parity-token-gallery", "", "Photo Intake API"},
-	"voting":  {"poll-ballots@example.com", "parity-token-voting", "", "Poll Ballots API"},
+	"admin":    {"parity-admin@example.com", "parity-token-admin", "", ""},
+	"shop":     {"shop-staff@example.com", "parity-token-shop", "Shop Staff", ""},
+	"newsroom": {"newsroom-editor@example.com", "parity-token-newsroom", "Newsroom", ""},
+	"photos":   {"photo-intake@example.com", "parity-token-photos", "", "Photo Intake API"},
+	"polls":    {"poll-ballots@example.com", "parity-token-polls", "", "Poll Ballots API"},
 }
 
 // Tokens overrides identity tokens, for targets whose tokens have their own
@@ -110,7 +110,7 @@ func LoadCorpus(path string) ([]Request, error) {
 	return append(reads, writes...), nil
 }
 
-var placeholder = regexp.MustCompile(`\{(org|article|voucher|file:root|slug):(\d+)\}`)
+var placeholder = regexp.MustCompile(`\{(club|post|coupon|file:root|slug):(\d+)\}`)
 
 // Resolver looks up values that aren't derivable from IDs alone, such as a
 // generated slug, using an admin call against the system under test.
@@ -123,12 +123,12 @@ func Expand(s string, resolve Resolver) (string, error) {
 		p := placeholder.FindStringSubmatch(m)
 		n, _ := strconv.Atoi(p[2])
 		switch p[1] {
-		case "org":
-			return ID("org", n)
-		case "article":
-			return ID("article", n)
-		case "voucher":
-			return ID("voucher", n)
+		case "club":
+			return ID("club", n)
+		case "post":
+			return ID("post", n)
+		case "coupon":
+			return ID("coupon", n)
 		case "file:root":
 			return ID("file", "root", n)
 		default:
@@ -186,7 +186,7 @@ type Golden struct {
 	URL    string `json:"url"` // path and query only
 	As     string `json:"as"`
 	Status int    `json:"status"`
-	// Data is the Directus `data` member (or the whole body for errors),
+	// Data is the reference `data` member (or the whole body for errors),
 	// normalized. Errors keep only their codes because messages differ.
 	Data   any      `json:"data,omitempty"`
 	Meta   any      `json:"meta,omitempty"`
@@ -200,7 +200,7 @@ var volatile = map[string]bool{
 	"filename_disk": true, "last_access": true, "last_page": true,
 }
 
-// Normalize prepares a Directus JSON body for storage and comparison.
+// Normalize prepares a reference JSON body for storage and comparison.
 // adminID is replaced by "<admin>" because the bootstrap admin's UUID is
 // random per instance; generated integer IDs of rows created by write cases
 // are replaced with "<new>".

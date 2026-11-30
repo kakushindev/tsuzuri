@@ -173,7 +173,7 @@ func (a *App) caller(r *http.Request) (*Caller, error) {
 		}
 		bearer = tok
 	} else if q := r.URL.Query().Get("access_token"); q != "" {
-		bearer = q // Directus-compatible (TOK-6); prefer the header
+		bearer = q // compatible with reference clients (TOK-6); prefer the header
 	}
 	session := ""
 	if ck, err := r.Cookie(SessionCookie); err == nil {

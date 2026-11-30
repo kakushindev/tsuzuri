@@ -33,7 +33,7 @@ type createTokenInput struct {
 type fakeItems struct{}
 
 func (fakeItems) List(w http.ResponseWriter, r *http.Request) {
-	if r.PathValue("collection") != "organizations" {
+	if r.PathValue("collection") != "clubs" {
 		WriteError(w, r, NotFound("Collection not found."))
 		return
 	}
@@ -77,15 +77,15 @@ func spike(t *testing.T) *Server {
 
 func collectionDocs(r *http.Request) (map[string]any, map[string]any, error) {
 	return map[string]any{
-		"/items/organizations": map[string]any{"get": map[string]any{
-			"operationId": "listOrganizations", "summary": "List organizations",
+		"/items/clubs": map[string]any{"get": map[string]any{
+			"operationId": "listClubs", "summary": "List clubs",
 			"responses": map[string]any{"200": map[string]any{
-				"description": "Organizations page",
-				"content":     map[string]any{"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/Item_organizations"}}},
+				"description": "Clubs page",
+				"content":     map[string]any{"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/Item_clubs"}}},
 			}},
 		}},
 	}, map[string]any{
-		"Item_organizations": map[string]any{"type": "object", "properties": map[string]any{
+		"Item_clubs": map[string]any{"type": "object", "properties": map[string]any{
 			"id":   map[string]any{"type": "string", "format": "uuid"},
 			"name": map[string]any{"type": "string", "nullable": true},
 		}},
@@ -185,14 +185,14 @@ func TestResponsesUseEnvelope(t *testing.T) {
 	}
 
 	// Generic item routes work for any collection name and keep the envelope.
-	rec, body = do(t, h, "GET", BasePath+"/items/organizations", "")
+	rec, body = do(t, h, "GET", BasePath+"/items/clubs", "")
 	assertEnvelope(t, rec, body, false)
 	rec, body = do(t, h, "GET", BasePath+"/items/nope", "")
 	assertEnvelope(t, rec, body, true)
 	if rec.Code != 404 {
 		t.Fatalf("unknown collection status %d", rec.Code)
 	}
-	rec, body = do(t, h, "GET", BasePath+"/items/organizations/abc", "")
+	rec, body = do(t, h, "GET", BasePath+"/items/clubs/abc", "")
 	assertEnvelope(t, rec, body, false)
 	if body["data"].(map[string]any)["id"] != "abc" {
 		t.Fatalf("item read = %v", body)
@@ -236,7 +236,7 @@ func TestSpec(t *testing.T) {
 	if _, ok := paths[BasePath+"/items/{collection}"]; ok {
 		t.Fatal("generic items route is visible; it must be hidden")
 	}
-	if _, ok := paths[BasePath+"/items/organizations"]; !ok {
+	if _, ok := paths[BasePath+"/items/clubs"]; !ok {
 		t.Fatal("per-caller collection path was not merged")
 	}
 
@@ -248,7 +248,7 @@ func TestSpec(t *testing.T) {
 	}
 	slices.Sort(names)
 	t.Logf("component names: %v", names)
-	for _, want := range []string{"Envelope_api.serverInfo", "PageEnvelope_api.tokenSummary", "ErrorEnvelope", "Item_organizations"} {
+	for _, want := range []string{"Envelope_api.serverInfo", "PageEnvelope_api.tokenSummary", "ErrorEnvelope", "Item_clubs"} {
 		if _, ok := schemas[want]; !ok {
 			t.Errorf("missing component %q (have %v)", want, names)
 		}
@@ -296,7 +296,7 @@ func TestSpecIsPerRequestCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := doc["paths"].(map[string]any)[BasePath+"/items/organizations"]; ok {
+	if _, ok := doc["paths"].(map[string]any)[BasePath+"/items/clubs"]; ok {
 		t.Fatal("a previous caller's collection paths leaked into another caller's document")
 	}
 	clash := func(*http.Request) (map[string]any, map[string]any, error) {

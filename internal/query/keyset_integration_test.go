@@ -135,17 +135,17 @@ func TestQueryErrors(t *testing.T) {
 		{"fields=nope", 403},
 		{`filter={"nope":{"_eq":1}}`, 403},
 		{`filter={"name":{"_bogus":1}}`, 400},
-		{`filter={"region":{"_eq":"not-a-number"}}`, 400},
+		{`filter={"district":{"_eq":"not-a-number"}}`, 400},
 		{"sort=translations", 400},
 		{"limit=-2", 400},
 		{"cursor=&offset=5", 400},
 		{`deep={"translations":{"_filter":{"nope":{"_eq":1}}}}&fields=translations.*`, 403},
-		{"fields=" + strings.Repeat("cluster.", 9) + "name", 403},
+		{"fields=" + strings.Repeat("category.", 9) + "name", 403},
 	} {
 		v, _ := url.ParseQuery(c.params)
 		q, err := query.Parse(v, query.DefaultLimits)
 		if err == nil {
-			_, err = e.List(ctx, pool, "organizations", q, nil)
+			_, err = e.List(ctx, pool, "clubs", q, nil)
 		}
 		qe, ok := err.(*query.Error)
 		if !ok || qe.Status != c.status {

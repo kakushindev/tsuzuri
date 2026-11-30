@@ -194,7 +194,7 @@ func TestPersonalAccessTokens(t *testing.T) {
 	s, clk, pool := service(t)
 	id, _ := s.Bootstrap(ctx, "a@example.com", pw)
 	in7 := clk.t.Add(7 * 24 * time.Hour)
-	info, secret, err := s.CreateToken(ctx, id, auth.TokenRequest{Name: "deploy", ExpiresAt: &in7, Surfaces: []string{"api", "mcp"}, ReadOnly: true, Collections: []string{"organizations"}})
+	info, secret, err := s.CreateToken(ctx, id, auth.TokenRequest{Name: "deploy", ExpiresAt: &in7, Surfaces: []string{"api", "mcp"}, ReadOnly: true, Collections: []string{"clubs"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,7 +272,7 @@ func TestServiceAccountsAndSignInGuard(t *testing.T) {
 		t.Fatalf("disabling the only sign-in method: %v", err)
 	}
 	idp := newIdP(t)
-	if err := s.SaveProvider(ctx, auth.Provider{Key: "harbor", Label: "Harbor Commons Account", Enabled: true, IssuerURL: idp.URL, ClientID: "tsuzuri", ClientSecret: "s3cret"}); err != nil {
+	if err := s.SaveProvider(ctx, auth.Provider{Key: "harbor", Label: "Harbor ID", Enabled: true, IssuerURL: idp.URL, ClientID: "tsuzuri", ClientSecret: "s3cret"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.SetLocalEnabled(ctx, false); err != nil {
@@ -281,7 +281,7 @@ func TestServiceAccountsAndSignInGuard(t *testing.T) {
 	if _, err := s.Login(ctx, "photo-intake@example.com", pw, "", auth.ModeJSON, client); code(err) != "local_login_disabled" {
 		t.Fatalf("local login while disabled: %v", err)
 	}
-	if err := s.SaveProvider(ctx, auth.Provider{Key: "harbor", Label: "Harbor Commons Account", Enabled: false, IssuerURL: idp.URL, ClientID: "tsuzuri"}); code(err) != "no_sign_in_method" {
+	if err := s.SaveProvider(ctx, auth.Provider{Key: "harbor", Label: "Harbor ID", Enabled: false, IssuerURL: idp.URL, ClientID: "tsuzuri"}); code(err) != "no_sign_in_method" {
 		t.Fatalf("disabling the last provider: %v", err)
 	}
 	providers, disableDefault, _ := s.SignInOptions(ctx)
@@ -308,7 +308,7 @@ func TestOIDC(t *testing.T) {
 	var role string
 	_ = pool.QueryRow(ctx, `INSERT INTO public.tsuzuri_roles (name) VALUES ('Store') RETURNING id`).Scan(&role)
 	save := func(register bool) {
-		if err := s.SaveProvider(ctx, auth.Provider{Key: "harbor", Label: "Harbor Commons Account", Enabled: true, IssuerURL: idp.URL,
+		if err := s.SaveProvider(ctx, auth.Provider{Key: "harbor", Label: "Harbor ID", Enabled: true, IssuerURL: idp.URL,
 			ClientID: "tsuzuri", ClientSecret: "s3cret", AllowPublicRegistration: register, RequireVerifiedEmail: true,
 			RoleMapping: map[string]string{"store-managers": role}}); err != nil {
 			t.Fatal(err)

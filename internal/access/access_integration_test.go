@@ -230,7 +230,7 @@ func isStatus(err error, status int) bool {
 func itoa(i int) string { b, _ := json.Marshal(i); return string(b) }
 
 // A role whose policies grant content permissions but no app access can't
-// use the studio; Harbor Commons's "Newsroom" is this case (PRD §2).
+// use the studio; the reference project's "Newsroom" role is this case.
 func TestRoleWarnings(t *testing.T) {
 	pool, _ := setup(t)
 	warnings, err := access.Warnings(context.Background(), pool)

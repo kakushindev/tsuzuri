@@ -55,7 +55,7 @@ export async function loadTranslations() {
   } catch { /* not readable: keys show as-is */ }
 }
 
-/** Directus' own translation keys, used by imported policies and roles. */
+/** The reference CMS's own translation keys, used by imported policies and roles. */
 const builtin = (): Record<string, string> => ({ public_label: t("Public"), public_description: t("Controls what API data is publicly available without authenticating.") });
 
 /** Resolves a database string: "$t:key" becomes the translation for the

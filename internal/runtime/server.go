@@ -309,7 +309,7 @@ func flowsConfig(env func(string) string) (v2api.FlowsConfig, error) {
 }
 
 // cacheConfig reads the response cache settings (PRD API-7), named as in
-// Directus: CACHE_ENABLED, CACHE_STORE (memory or redis, with REDIS as the
+// the reference CMS: CACHE_ENABLED, CACHE_STORE (memory or redis, with REDIS as the
 // connection URL), CACHE_TTL (default 5m; 30s, 1h, 1d…), CACHE_AUTO_PURGE
 // (default true), CACHE_NAMESPACE, CACHE_STATUS_HEADER,
 // CACHE_VALUE_MAX_SIZE (bytes), CACHE_SKIP_ALLOWED, and

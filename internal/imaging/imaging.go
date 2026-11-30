@@ -86,7 +86,7 @@ func Probe(src []byte) (Meta, error) {
 	return Meta{Width: img.Width(), Height: img.Height(), Type: mimes[img.OriginalFormat()]}, nil
 }
 
-// Params is one transform, as in Directus' /assets query.
+// Params is one transform, as in the reference /assets query.
 type Params struct {
 	Width, Height int    // 0: keep the aspect ratio from the other side
 	Fit           string // cover (default), contain, inside, outside

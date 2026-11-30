@@ -54,17 +54,17 @@ func forbidden(format string, a ...any) error {
 
 // Limits bounds what a query may ask for.
 type Limits struct {
-	DefaultLimit int // applied when limit is absent (Directus: 100)
+	DefaultLimit int // applied when limit is absent (reference: 100)
 	MaxLimit     int // -1 allows limit=-1
 	MaxDepth     int // relational path depth
 }
 
-// DefaultLimits match Directus defaults with a depth bound.
+// DefaultLimits match the reference defaults with a depth bound.
 var DefaultLimits = Limits{DefaultLimit: 100, MaxLimit: -1, MaxDepth: 8}
 
 var bracket = regexp.MustCompile(`\[([^\]]*)\]`)
 
-// Parse reads Directus query parameters.
+// Parse reads the reference query parameters.
 func Parse(v url.Values, lim Limits) (*Query, error) {
 	q := &Query{Limit: lim.DefaultLimit}
 	q.Fields = list(v, "fields")

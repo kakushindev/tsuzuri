@@ -272,7 +272,7 @@ func canonical(s *Snapshot) *Snapshot {
 	raw, _ := json.Marshal(s)
 	var c Snapshot
 	_ = json.Unmarshal(raw, &c)
-	c.Directus, c.Tsuzuri = "", ""
+	c.Reference, c.Tsuzuri = "", ""
 	for i := range c.Fields {
 		if c.Fields[i].Meta != nil && len(c.Fields[i].Meta.Special) == 0 {
 			c.Fields[i].Meta.Special = nil

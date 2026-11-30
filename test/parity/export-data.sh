@@ -12,9 +12,9 @@ print(" ".join("-t public." + c["collection"] for c in d["collections"] if c.get
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # shellcheck disable=SC2086
-docker exec "$C" pg_dump -U directus -d directus --data-only --column-inserts --rows-per-insert=200 --no-owner --no-privileges $tables > "$tmp/rows.sql"
-docker exec "$C" psql -U directus -d directus -At -F, -c "SELECT id, email, coalesce(first_name, ''), coalesce(last_name, '') FROM directus_users ORDER BY id" > "$tmp/users.csv"
-docker exec "$C" psql -U directus -d directus -At -F, -c "SELECT id, coalesce(folder::text, ''), coalesce(type, ''), filename_download FROM directus_files ORDER BY id" > "$tmp/files.csv"
+docker exec "$C" pg_dump -U reference -d reference --data-only --column-inserts --rows-per-insert=200 --no-owner --no-privileges $tables > "$tmp/rows.sql"
+docker exec "$C" psql -U reference -d reference -At -F, -c "SELECT id, email, coalesce(first_name, ''), coalesce(last_name, '') FROM directus_users ORDER BY id" > "$tmp/users.csv"
+docker exec "$C" psql -U reference -d reference -At -F, -c "SELECT id, coalesce(folder::text, ''), coalesce(type, ''), filename_download FROM directus_files ORDER BY id" > "$tmp/files.csv"
 python3 -I - "$tmp" <<'PY'
 import json, sys
 tmp = sys.argv[1]
@@ -27,7 +27,7 @@ while len(folders) < len(acc["folders"]):
         if f["id"] not in done and (f["parent"] is None or f["parent"] in done):
             folders.append(f); done.add(f["id"])
 q = lambda s: "'" + s.replace("'", "''") + "'"
-out = ["-- Seeded rows of the parity reference dataset, exported from Directus 11.16.1",
+out = ["-- Seeded rows of the parity reference dataset, exported from the reference CMS",
        "-- by export-data.sh (synthetic data only). Load after applying schema.snapshot.json.",
        "BEGIN;",
        "INSERT INTO public.tsuzuri_users (id, email, first_name, last_name, status) VALUES " + ", ".join(

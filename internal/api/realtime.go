@@ -19,7 +19,7 @@ import (
 	"tsuzuri/internal/query"
 )
 
-// Realtime (PRD API-4, EDT-9) at /websocket, with the Directus message
+// Realtime (PRD API-4, EDT-9) at /websocket, with the reference message
 // shapes: auth, ping/pong, subscribe/unsubscribe, items CRUD, plus
 // presence for collaborative editing. Every event is re-checked against
 // the subscriber's current permissions (resolved again from their
@@ -171,7 +171,7 @@ func (a *App) realtimeRoutes() {
 		a.presenceLeave(c)
 		ws.Close(websocket.StatusNormalClosure, "")
 	}
-	// Outside the /api/v1 base, at the path Directus uses.
+	// Outside the /api/v1 base, at the path the reference CMS uses.
 	fuego.GetStd(a.server.F, "/websocket", handler, fuego.OptionHide())
 }
 

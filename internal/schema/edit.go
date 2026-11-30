@@ -6,7 +6,7 @@ import (
 	"slices"
 )
 
-// Schema edits for the Directus-style /collections, /fields and /relations
+// Schema edits for the reference-style /collections, /fields and /relations
 // endpoints (PRD MOD-1..3). Each edit changes a copy of the current
 // snapshot; the caller applies the result with Apply and Options.Lenient,
 // since column details the database derives (data_type, lengths) aren't
@@ -107,7 +107,7 @@ type FieldInput struct {
 }
 
 // AddCollection adds a collection. A table collection without fields gets
-// Directus' default primary key: an auto-increment integer "id".
+// The reference default primary key: an auto-increment integer "id".
 func (s *Snapshot) AddCollection(in NewCollection) error {
 	if s.collection(in.Collection) != nil {
 		return conflict("collection %q already exists", in.Collection)

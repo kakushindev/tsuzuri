@@ -19,7 +19,7 @@ import (
 	"tsuzuri/internal/query"
 )
 
-// gqlError carries a Directus-style code in extensions.
+// gqlError carries a reference-style code in extensions.
 type gqlError struct {
 	msg, code string
 }
@@ -31,8 +31,8 @@ func (e *gqlError) Is(target error) bool       { _, ok := target.(*gqlError); re
 
 var _ gqlerrors.ExtendedError = (*gqlError)(nil)
 
-// asGQL maps API errors to GraphQL errors with Directus codes: hidden and
-// missing items are FORBIDDEN, as in Directus.
+// asGQL maps API errors to GraphQL errors with the reference codes: hidden and
+// missing items are FORBIDDEN, as in the reference CMS.
 func asGQL(err error) error {
 	if err == nil {
 		return nil

@@ -24,7 +24,7 @@ import (
 	"tsuzuri/internal/auth"
 )
 
-const productsFolder = "9708f912-3e2e-5cee-a9e5-312a50a726ca" // public in the fixture
+const productsFolder = "9708f912-3e2e-5cee-a9e5-312a50a726ca" // "Products", public in the fixture
 
 func pngOf(w, h int, c color.RGBA) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -90,7 +90,7 @@ func TestFilesAndAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, shop, _ := svc.CreateToken(ctx, users["shop-staff@example.com"], auth.TokenRequest{Name: "files"})
-	_, gallery, _ := svc.CreateToken(ctx, users["photo-intake@example.com"], auth.TokenRequest{Name: "files"})
+	_, photos, _ := svc.CreateToken(ctx, users["photo-intake@example.com"], auth.TokenRequest{Name: "files"})
 	api := srv.URL + "/api/v1"
 
 	upload := func(token, folder, name string, content []byte) raw {
@@ -183,8 +183,8 @@ func TestFilesAndAssets(t *testing.T) {
 	if r := send(t, "GET", srv.URL+"/assets/"+p.Data.ID, "", nil, nil); r.status != 404 {
 		t.Errorf("private file, anonymous: %d", r.status)
 	}
-	if r := send(t, "GET", srv.URL+"/assets/"+p.Data.ID, gallery, nil, nil); r.status != 200 {
-		t.Errorf("gallery reads every file: %d", r.status)
+	if r := send(t, "GET", srv.URL+"/assets/"+p.Data.ID, photos, nil, nil); r.status != 200 {
+		t.Errorf("photo intake reads every file: %d", r.status)
 	}
 
 	// Risky types download instead of rendering; the allow-list refuses others.
@@ -219,8 +219,8 @@ func TestFilesAndAssets(t *testing.T) {
 	}
 	// Someone without update rights can't replace.
 	body, ct = multipartBody(nil, "x.png", red)
-	if r := send(t, "PATCH", api+"/files/"+f.ID, gallery, body, map[string]string{"Content-Type": ct}); r.status != 403 {
-		t.Errorf("gallery replaces: %d", r.status)
+	if r := send(t, "PATCH", api+"/files/"+f.ID, photos, body, map[string]string{"Content-Type": ct}); r.status != 403 {
+		t.Errorf("photo intake replaces: %d", r.status)
 	}
 	// Metadata edits still take JSON.
 	c.ok("PATCH", "/files/"+f.ID, map[string]any{"title": "Blue square", "focal_point_x": 250, "focal_point_y": 150})

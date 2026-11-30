@@ -65,9 +65,9 @@ export const post = <T>(path: string, body?: unknown) => request<T>(path, { meth
 export const del = (path: string) => request<null>(path, { method: "DELETE" }).then(() => undefined);
 
 /**
- * tsuzuriFetch adapts Tsuzuri responses to the Directus shape so
- * `@directus/sdk` works unchanged (PRD API-8):
- *   createDirectus(url, { globals: { fetch: tsuzuriFetch } })
+ * tsuzuriFetch adapts Tsuzuri responses to the reference shape so the
+ * reference SDK works unchanged (PRD API-8): pass it as the SDK client's
+ * `globals.fetch`.
  * Success: {meta, data, error:null} → {data, meta}. Errors:
  * {error:{code,message}} → {errors:[{message, extensions:{code}}]}.
  * Paths are rewritten under /api/v1 when the SDK URL is the site root.
@@ -83,7 +83,7 @@ export function createTsuzuriFetch(base: typeof fetch = fetch): typeof fetch {
     if (!body || typeof body !== "object" || !("meta" in body) || !("error" in body)) return new Response(text, res);
     const env = body as Envelope<unknown>;
     const out = env.error
-      ? { errors: [{ message: env.error.message, extensions: { code: directusCode(env.error.code, res.status), tsuzuri: env.error.code } }] }
+      ? { errors: [{ message: env.error.message, extensions: { code: referenceCode(env.error.code, res.status), tsuzuri: env.error.code } }] }
       : { data: env.data, meta: env.meta.pagination ? { filter_count: env.meta.pagination.total, total_count: env.meta.pagination.collectionTotal } : undefined };
     const headers = new Headers(res.headers);
     headers.delete("Content-Length");
@@ -91,8 +91,8 @@ export function createTsuzuriFetch(base: typeof fetch = fetch): typeof fetch {
   };
 }
 
-/** Maps Tsuzuri error codes to Directus extension codes. */
-export function directusCode(code: string, status: number): string {
+/** Maps Tsuzuri error codes to the reference extension codes. */
+export function referenceCode(code: string, status: number): string {
   const map: Record<string, string> = {
     invalid_credentials: "INVALID_CREDENTIALS", invalid_otp: "INVALID_OTP", otp_required: "INVALID_OTP",
     invalid_token: "INVALID_TOKEN", token_expired: "TOKEN_EXPIRED", forbidden: "FORBIDDEN", csrf: "FORBIDDEN",

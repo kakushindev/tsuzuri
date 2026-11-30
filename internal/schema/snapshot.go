@@ -1,4 +1,4 @@
-// Package schema is the v2 metadata core (PRD MOD-1..13): Directus-style
+// Package schema is the metadata core (PRD MOD-1..13): reference-style
 // collections, fields and relations backed by real tables in public, a DDL
 // engine that plans and applies changes in one transaction, and snapshot
 // export, diff and apply.
@@ -13,12 +13,12 @@ import (
 	"strings"
 )
 
-// Snapshot is the portable schema document. Its shape follows the Directus 11
-// snapshot (`GET /schema/snapshot`) so Harbor Commons snapshots load unchanged;
-// Tsuzuri writes "tsuzuri" instead of "directus" for the producer version.
+// Snapshot is the portable schema document. Its shape follows the reference
+// CMS's snapshot (`GET /schema/snapshot`) so its snapshots load unchanged;
+// Tsuzuri writes its own producer version and leaves the reference one empty.
 type Snapshot struct {
 	Version     int          `json:"version"`
-	Directus    string       `json:"directus,omitempty"`
+	Reference   string       `json:"directus,omitempty"` // producer version written by the reference CMS
 	Tsuzuri     string       `json:"tsuzuri,omitempty"`
 	Vendor      string       `json:"vendor"`
 	Collections []Collection `json:"collections"`
@@ -140,9 +140,9 @@ type RelationSchema struct {
 	OnDelete         string `json:"on_delete"`
 }
 
-// Parse reads a Tsuzuri or Directus snapshot, accepting the bare document or
-// the `{"data": …}` API envelope. Directus system collection names are
-// translated to their Tsuzuri equivalents (directus_users → tsuzuri_users).
+// Parse reads a Tsuzuri or reference snapshot, accepting the bare document or
+// the `{"data": …}` API envelope. The reference CMS's system collection
+// names are translated to their Tsuzuri equivalents (tsuzuri_users and so on).
 func Parse(raw []byte) (*Snapshot, error) {
 	var probe map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &probe); err != nil {
@@ -167,7 +167,7 @@ func Parse(raw []byte) (*Snapshot, error) {
 	return &s, s.Validate()
 }
 
-// SystemName maps a Directus system collection to Tsuzuri's name.
+// SystemName maps a reference system collection to Tsuzuri's name.
 func SystemName(name string) string {
 	if strings.HasPrefix(name, "directus_") {
 		return "tsuzuri_" + strings.TrimPrefix(name, "directus_")
@@ -228,7 +228,7 @@ func (s *Snapshot) Sort() {
 // Hash is the SHA-256 of the canonical document, ignoring producer versions.
 func (s *Snapshot) Hash() string {
 	c := *s
-	c.Directus, c.Tsuzuri = "", ""
+	c.Reference, c.Tsuzuri = "", ""
 	c.Sort()
 	raw, _ := json.Marshal(c)
 	sum := sha256.Sum256(raw)

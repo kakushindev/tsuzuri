@@ -28,7 +28,7 @@ import (
 	"tsuzuri/internal/events"
 )
 
-// CacheConfig mirrors Directus' CACHE_* settings.
+// CacheConfig mirrors the reference CMS's CACHE_* settings.
 type CacheConfig struct {
 	Enabled      bool
 	TTL          time.Duration

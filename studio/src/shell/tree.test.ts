@@ -12,20 +12,20 @@ const c = (collection: string, opts: { group?: string; sort?: number; hidden?: b
 test("folders group collections, sorted by sort then name", () => {
   const tree = buildTree([
     c("store", { folder: true, sort: 2 }),
-    c("newsroom", { folder: true, sort: 1 }),
-    c("news_posts", { group: "newsroom", sort: 2 }),
-    c("help_articles", { group: "newsroom", sort: 1 }),
+    c("site", { folder: true, sort: 1 }),
+    c("news_posts", { group: "site", sort: 2 }),
+    c("news_digests", { group: "site", sort: 1 }),
     c("store_products", { group: "store" }),
     c("languages"),
     c("internal", { hidden: true }),
     c("empty", { folder: true }),
   ]);
-  assert.deepEqual(tree.map(n => n.info.collection), ["newsroom", "store", "languages"]);
-  assert.deepEqual(tree[0].children.map(n => n.info.collection), ["help_articles", "news_posts"]);
+  assert.deepEqual(tree.map(n => n.info.collection), ["site", "store", "languages"]);
+  assert.deepEqual(tree[0].children.map(n => n.info.collection), ["news_digests", "news_posts"]);
 });
 
 test("search keeps matching collections and their folders", () => {
-  const tree = buildTree([c("newsroom", { folder: true }), c("news_posts", { group: "newsroom" }), c("languages")], "artic");
+  const tree = buildTree([c("site", { folder: true }), c("news_posts", { group: "site" }), c("languages")], "posts");
   assert.equal(tree.length, 1);
   assert.equal(tree[0].children[0].info.collection, "news_posts");
 });

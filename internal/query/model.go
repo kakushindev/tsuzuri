@@ -1,4 +1,4 @@
-// Package query compiles Directus-style item queries (PRD API-2: fields,
+// Package query compiles reference-style item queries (PRD API-2: fields,
 // filter, search, sort, limit/offset/page, meta, aggregate, groupBy, deep,
 // alias) into one parameterized PostgreSQL statement per request. Nested
 // relations are shaped with correlated json_build_object / json_agg

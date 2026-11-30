@@ -17,7 +17,7 @@ import (
 )
 
 // TestStaticTokenCompatibility is the TOK-6 check: a personal access token
-// with default settings works wherever a Directus static token does, as
+// with default settings works wherever a reference static token does, as
 // Authorization: Bearer or ?access_token=, and nowhere it shouldn't.
 func TestStaticTokenCompatibility(t *testing.T) {
 	c, svc := admin(t)

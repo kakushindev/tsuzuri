@@ -1,5 +1,5 @@
-// Schema client for the data model studio: Directus-shaped collections,
-// fields and relations, plus the multi-request flows Directus' studio runs
+// Schema client for the data model studio: reference-shaped collections,
+// fields and relations, plus the multi-request flows the reference studio runs
 // for relational fields (M2O, O2M, M2M with a junction, translations,
 // file/files). Flows are pure plans (lists of requests) so they can be
 // tested without a server, then executed in order.

@@ -2,7 +2,7 @@
 
 // Package e2e tests the built binary end to end: migrations, the operator
 // CLI, the least-privilege runtime role and the v2 HTTP surface, then the
-// whole Directus parity corpus over the running server.
+// whole reference parity corpus over the running server.
 //
 //	LC_ALL=C go test -tags e2e ./test/e2e/
 package e2e
@@ -226,10 +226,10 @@ func TestEndToEnd(t *testing.T) {
 			}
 			paritykit.Tokens[name] = tok
 		}
-		// @directus/sdk's GraphQL client with staticToken() (TOK-6) replays
+		// the reference SDK's GraphQL client with staticToken() (TOK-6) replays
 		// the corpus's GraphQL reads before writes change the data.
 		sdk(t, e, "graphql")
-		rows, err := paritykit.Compare("tsuzuri", e.base, root+"test/parity/corpus.json", root+"test/parity/golden/directus")
+		rows, err := paritykit.Compare("tsuzuri", e.base, root+"test/parity/corpus.json", root+"test/parity/golden/reference")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -336,9 +336,9 @@ func TestEndToEnd(t *testing.T) {
 // tokens.
 func sdk(t *testing.T, e *env, phase string) {
 	t.Helper()
-	arg, _ := filepath.Abs(root + "test/parity/golden/directus")
+	arg, _ := filepath.Abs(root + "test/parity/golden/reference")
 	if phase == "graphql" {
-		cases, err := paritykit.SDKCases("tsuzuri", e.base, root+"test/parity/corpus.json", root+"test/parity/golden/directus")
+		cases, err := paritykit.SDKCases("tsuzuri", e.base, root+"test/parity/corpus.json", root+"test/parity/golden/reference")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -354,7 +354,7 @@ func sdk(t *testing.T, e *env, phase string) {
 	cmd.Env = append(os.Environ(), "SDK_URL="+e.base+"/api/v1", "SDK_WS=ws"+strings.TrimPrefix(e.base, "http")+"/websocket", "SDK_TOKENS="+string(tokens))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Errorf("@directus/sdk %s check: %v\n%s", phase, err, out)
+		t.Errorf("reference SDK %s check: %v\n%s", phase, err, out)
 		return
 	}
 	t.Logf("%s", strings.TrimSpace(string(out)))

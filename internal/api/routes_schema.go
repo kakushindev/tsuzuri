@@ -10,7 +10,7 @@ import (
 	"tsuzuri/internal/schema"
 )
 
-// Directus-style schema editing (PRD MOD-1..3): /collections, /fields and
+// Reference-style schema editing (PRD MOD-1..3): /collections, /fields and
 // /relations writes. Each request edits the current snapshot and applies it
 // in one transaction (DDL plus metadata), admin-only and in managed mode.
 

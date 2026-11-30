@@ -207,7 +207,7 @@ func isUnique(err error) bool {
 
 // ---------------------------------------------------------------- login
 
-// Mode is how login returns credentials (Directus /auth/login modes).
+// Mode is how login returns credentials (reference /auth/login modes).
 type Mode string
 
 const (
@@ -219,7 +219,7 @@ const (
 // Tokens issued by login or refresh.
 type Tokens struct {
 	AccessToken  string    `json:"access_token,omitempty"`
-	Expires      int64     `json:"expires,omitempty"` // access token lifetime in ms (Directus)
+	Expires      int64     `json:"expires,omitempty"` // access token lifetime in ms (reference)
 	RefreshToken string    `json:"refresh_token,omitempty"`
 	SessionToken string    `json:"-"` // set as a cookie by the HTTP layer
 	SessionUntil time.Time `json:"-"`
@@ -486,7 +486,7 @@ func (s *Service) CreateToken(ctx context.Context, user string, r TokenRequest) 
 		return TokenInfo{}, "", invalid("token name must be 1 to 100 characters")
 	}
 	if len(r.Surfaces) == 0 {
-		// Where a Directus static token works (TOK-6). MCP is opt-in.
+		// Where a reference static token works (TOK-6). MCP is opt-in.
 		r.Surfaces = []string{"api", "graphql", "realtime"}
 	}
 	for _, sf := range r.Surfaces {

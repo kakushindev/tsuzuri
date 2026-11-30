@@ -94,7 +94,7 @@ func (h itemsHandler) coll(w http.ResponseWriter, r *http.Request) (string, bool
 }
 
 // systemRoutes serves system collections through the items handler at their
-// Directus paths (/users, /roles, /policies, /files, /folders).
+// Reference paths (/users, /roles, /policies, /files, /folders).
 func (a *App) systemRoutes() {
 	h := itemsHandler{a}
 	for collection, path := range schema.SystemEndpoints {
@@ -332,7 +332,7 @@ func (h itemsHandler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 // respondKeys reads written items back with the caller's read permissions.
-// Items the caller can't read come back as null (Directus answers 204).
+// Items the caller can't read come back as null (the reference CMS answers 204).
 func (h itemsHandler) respondKeys(w http.ResponseWriter, r *http.Request, e *query.Engine, c *Caller, collection string, keys []string, batch bool) {
 	q, err := query.Parse(r.URL.Query(), query.DefaultLimits)
 	if err != nil {

@@ -20,10 +20,10 @@ const (
 	Mismatch   Verdict = "mismatch"
 )
 
-// documentedStatus lists Directus status codes Tsuzuri deliberately answers
+// documentedStatus lists reference status codes Tsuzuri deliberately answers
 // differently (PRD API-8): hidden or missing items are 404, not 403.
 var documentedStatus = map[[2]int]string{
-	{403, 404}: "Tsuzuri returns 404 for missing or hidden items and unknown collections; Directus returns 403.",
+	{403, 404}: "Tsuzuri returns 404 for missing or hidden items and unknown collections; the reference CMS returns 403.",
 	{204, 200}: "Tsuzuri always returns an envelope; a create the caller can't read back has data: null.",
 }
 
@@ -33,7 +33,7 @@ type Row struct {
 }
 
 // Compare replays the corpus against a running target ("tsuzuri" or
-// "directus") at base and judges each response against its golden. Run it
+// "reference") at base and judges each response against its golden. Run it
 // against a freshly seeded target: write cases change state.
 func Compare(target, base, corpus, golden string) ([]Row, error) {
 	prefix := ""
@@ -93,7 +93,7 @@ func judge(target string, want Golden, status int, resp []byte, adminID string, 
 		if err := json.Unmarshal(resp, &env); err != nil {
 			return Mismatch, "response is not a JSON envelope"
 		}
-		// Re-wrap as Directus shape so the same normalizer applies.
+		// Re-wrap in the reference shape so the same normalizer applies.
 		// GraphQL answers already have it ({data, errors}).
 		if len(env.Errors) > 0 {
 			// keep resp
@@ -111,7 +111,7 @@ func judge(target string, want Golden, status int, resp []byte, adminID string, 
 		return Mismatch, fmt.Sprintf("status %d, want %d", status, want.Status)
 	}
 	if len(want.Errors) > 0 || len(codes) > 0 {
-		if target == "directus" && !reflect.DeepEqual(codes, want.Errors) {
+		if target == "reference" && !reflect.DeepEqual(codes, want.Errors) {
 			return Mismatch, fmt.Sprintf("error codes %v, want %v", codes, want.Errors)
 		}
 		return Match, "" // Tsuzuri error codes are mapped, not identical (API-8)
@@ -208,7 +208,7 @@ func SlugResolver(base string) Resolver { return slugResolver(base) }
 func slugResolver(base string) Resolver {
 	return func(kind string, n int) (string, error) {
 		q := url.Values{
-			"filter": {fmt.Sprintf(`{"news_posts_id":{"_eq":"%s"},"languages_code":{"_eq":"en-US"}}`, ID("article", n))},
+			"filter": {fmt.Sprintf(`{"news_posts_id":{"_eq":"%s"},"languages_code":{"_eq":"en-US"}}`, ID("post", n))},
 			"fields": {"slug"},
 		}
 		status, body, err := Do("GET", base+"/items/news_posts_translations?"+q.Encode(), nil, "admin")
@@ -232,7 +232,7 @@ func Count(rows []Row) map[Verdict]int {
 	return c
 }
 
-// SDKCase is one GraphQL read, expanded, for the @directus/sdk check.
+// SDKCase is one GraphQL read, expanded, for the reference SDK check.
 type SDKCase struct {
 	Key       string         `json:"key"`
 	As        string         `json:"as"`

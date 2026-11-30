@@ -2,7 +2,7 @@ package schema
 
 import "strings"
 
-// System collections (Directus directus_* → tsuzuri_*) that the query engine
+// System collections (the reference CMS's system tables → tsuzuri_*) that the query engine
 // serves through their own endpoints (/users, /roles, /policies, /files,
 // /folders) and that user collections relate to. They're defined in code,
 // not in tsuzuri_collections, and never appear in snapshots.

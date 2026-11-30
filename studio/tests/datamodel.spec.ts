@@ -37,21 +37,21 @@ test.describe.configure({ mode: "serial" });
 test("an admin builds a schema in the browser only", async ({ page }) => {
   await signIn(page, "/admin/settings/data-model");
   await expect(page.getByRole("heading", { level: 1, name: "Data model" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Collections" })).toContainText("Organizations");
+  await expect(page.getByRole("list", { name: "Collections" })).toContainText("Clubs");
   await axe(page);
 
   // A folder, then a collection inside it with system fields.
   await page.getByRole("button", { name: "Create folder" }).click();
-  await drawer(page).getByLabel("Name").fill("shop");
+  await drawer(page).getByLabel("Name").fill("market");
   await drawer(page).getByRole("button", { name: "Create folder" }).click();
-  await expect(page.getByRole("list", { name: "Collections" })).toContainText("Shop");
+  await expect(page.getByRole("list", { name: "Collections" })).toContainText("Market");
 
   await page.getByRole("button", { name: "Create collection" }).click();
   const d = drawer(page);
   await d.getByLabel("Name").fill("Bad Name");
   await expect(d.getByText("Use lowercase letters")).toBeVisible();
   await d.getByLabel("Name").fill("brands");
-  await choose(d.getByLabel("Folder"), "shop");
+  await choose(d.getByLabel("Folder"), "market");
   await d.getByRole("button", { name: "Create collection" }).click();
   await expect(page).toHaveURL(/\/admin\/settings\/data-model\/brands$/);
   await createField(page, "Input", "name", async f => {
@@ -61,12 +61,12 @@ test("an admin builds a schema in the browser only", async ({ page }) => {
 
   await page.goto("/admin/settings/data-model");
   await page.getByRole("button", { name: "Create collection" }).click();
-  await drawer(page).getByLabel("Name").fill("shop_items");
+  await drawer(page).getByLabel("Name").fill("market_items");
   await choose(drawer(page).getByLabel("Primary key"), "uuid");
-  await choose(drawer(page).getByLabel("Folder"), "shop");
+  await choose(drawer(page).getByLabel("Folder"), "market");
   for (const f of ["Status", "Created by", "Created on"]) await drawer(page).getByLabel(f).check();
   await drawer(page).getByRole("button", { name: "Create collection" }).click();
-  await expect(page).toHaveURL(/shop_items$/);
+  await expect(page).toHaveURL(/market_items$/);
   await expect(page.getByRole("list", { name: "Fields" })).toContainText("user_created");
 
   // Fields of several kinds.
@@ -120,18 +120,18 @@ test("an admin builds a schema in the browser only", async ({ page }) => {
   const brand = await api.post("/api/v1/items/brands", { data: { name: "Acme" }, headers: { Origin: new URL(page.url()).origin } });
   expect(brand.status()).toBe(200);
   const brandId = (await brand.json()).data.id;
-  const item = await api.post("/api/v1/items/shop_items?fields=title,price,brand.name,status", {
+  const item = await api.post("/api/v1/items/market_items?fields=title,price,brand.name,status", {
     data: { title: "Hoodie", price: "199000.50", brand: brandId }, headers: { Origin: new URL(page.url()).origin } });
   expect(await item.json()).toMatchObject({ data: { title: "Hoodie", price: "199000.50", brand: { name: "Acme" }, status: "draft" } });
-  const invalid = await api.post("/api/v1/items/shop_items", { data: { title: "" }, headers: { Origin: new URL(page.url()).origin } });
+  const invalid = await api.post("/api/v1/items/market_items", { data: { title: "" }, headers: { Origin: new URL(page.url()).origin } });
   expect((await invalid.json()).error.message).toBe("Give it a title");
 
   // The new collections show in the content navigation, inside the folder.
   await page.goto("/admin/content");
   const nav = page.getByRole("navigation", { name: "Collections" });
-  await expect(nav.getByRole("button", { name: "Shop" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Shop items", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Shop items translations" })).toHaveCount(0); // hidden junction
+  await expect(nav.getByRole("button", { name: "Market" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Market items", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Market items translations" })).toHaveCount(0); // hidden junction
 });
 
 test("collection settings, translations and deletion", async ({ page }) => {
@@ -151,21 +151,21 @@ test("collection settings, translations and deletion", async ({ page }) => {
   await axe(page);
 
   // Deleting needs the typed name.
-  await page.goto("/admin/settings/data-model/shop_items");
+  await page.goto("/admin/settings/data-model/market_items");
   await page.getByRole("button", { name: "Delete collection" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete collection" }).click();
-  await expect(page.getByLabel("Type shop_items to confirm")).toHaveAttribute("aria-invalid", "true");
-  await page.getByLabel("Type shop_items to confirm").fill("shop_items");
+  await expect(page.getByLabel("Type market_items to confirm")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("Type market_items to confirm").fill("market_items");
   await page.getByRole("dialog").getByRole("button", { name: "Delete collection" }).click();
   await expect(page).toHaveURL(/\/admin\/settings\/data-model$/);
-  // Junctions stay (as in Directus); the collection itself is gone.
-  await expect(page.getByRole("list", { name: "Collections" }).getByRole("link", { name: "Shop items", exact: true })).toHaveCount(0);
+  // Junctions stay (as in the reference CMS); the collection itself is gone.
+  await expect(page.getByRole("list", { name: "Collections" }).getByRole("link", { name: "Market items", exact: true })).toHaveCount(0);
 });
 
 test("users, roles and the permission matrix", async ({ page }) => {
   await signIn(page, "/admin/settings/policies");
   await page.getByRole("button", { name: "Create policy" }).click();
-  await drawer(page).getByLabel("Name").fill("Shop editors");
+  await drawer(page).getByLabel("Name").fill("Market editors");
   await drawer(page).getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/admin\/settings\/policies\/[0-9a-f-]+$/);
   await page.getByRole("button", { name: "Read on brands: no access" }).click();
@@ -183,16 +183,16 @@ test("users, roles and the permission matrix", async ({ page }) => {
   // A role with that policy, and a user with that role.
   await page.goto("/admin/settings/policies");
   await page.getByRole("button", { name: "Create role" }).click();
-  await drawer(page).getByLabel("Name").fill("Shop staff");
+  await drawer(page).getByLabel("Name").fill("Market staff");
   await drawer(page).getByRole("button", { name: "Save" }).click();
-  await page.getByRole("group", { name: "Policies for Shop staff" }).getByLabel("Shop editors").check();
+  await page.getByRole("group", { name: "Policies for Market staff" }).getByLabel("Market editors").check();
 
   await page.goto("/admin/users");
   await page.getByRole("button", { name: "Create user" }).click();
   await drawer(page).getByLabel("First name").fill("Sam");
   await drawer(page).getByLabel("Email").fill("sam@example.com");
   await drawer(page).getByLabel("Password").fill("short");
-  await choose(drawer(page).getByLabel("Role"), { label: "Shop staff" });
+  await choose(drawer(page).getByLabel("Role"), { label: "Market staff" });
   await drawer(page).getByRole("button", { name: "Save" }).click();
   await expect(drawer(page).getByRole("alert")).toContainText("12");
   await drawer(page).getByLabel("Password").fill("sam password 0001");
@@ -208,5 +208,5 @@ test("users, roles and the permission matrix", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   const nav = page.getByRole("navigation", { name: "Collections" });
   await expect(nav.getByRole("link", { name: "Brands" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Organizations" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Clubs" })).toHaveCount(0);
 });

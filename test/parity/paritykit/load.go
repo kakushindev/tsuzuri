@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// LoadAccess writes the Harbor Commons roles, policies, access links and permissions
+// LoadAccess writes the reference roles, policies, access links and permissions
 // from fixture/access.json into a Tsuzuri database, and gives each corpus
 // identity its role or direct policy (user IDs from fixture/users.json).
 // IDs are derived from names, so repeated loads match.

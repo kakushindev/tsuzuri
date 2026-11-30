@@ -214,7 +214,7 @@ func (a *App) createFile(ctx context.Context, c *Caller, meta map[string]any, fi
 }
 
 // readMultipart walks a multipart body: text parts set metadata for the
-// files that follow them (as in Directus), file parts are uploaded.
+// files that follow them (as in the reference CMS), file parts are uploaded.
 func (a *App) readMultipart(w http.ResponseWriter, r *http.Request, each func(meta map[string]any, filename string, part io.Reader) error) error {
 	mr, err := r.MultipartReader()
 	if err != nil {

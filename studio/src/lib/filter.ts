@@ -1,4 +1,4 @@
-// Evaluates a Directus filter against one item's values, with the same
+// Evaluates a reference filter against one item's values, with the same
 // semantics as the API (internal/access Matches): used for field conditions
 // in the form. Relational paths can't be evaluated on a payload and fail.
 

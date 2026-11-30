@@ -81,7 +81,7 @@ type PublicProvider struct {
 }
 
 // SignInOptions lists enabled providers and whether local login is off
-// (Directus `disableDefault`).
+// (the reference `disableDefault`).
 func (s *Service) SignInOptions(ctx context.Context) ([]PublicProvider, bool, error) {
 	st, err := s.Settings(ctx)
 	if err != nil {

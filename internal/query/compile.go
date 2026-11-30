@@ -88,7 +88,7 @@ func (b *builder) rulesCond(c *Collection, ta string, rules []ReadRule) (string,
 }
 
 // fieldGuard wraps expr so the field shows only on rows whose rules allow
-// it (Directus 11 field-level item permissions). "" means no guard needed.
+// it (reference field-level item permissions). "" means no guard needed.
 func (b *builder) fieldGuard(c *Collection, ta, field string) (string, error) {
 	rules, _ := b.readable(c)
 	if rules == nil {
@@ -204,7 +204,7 @@ func (b *builder) object(c *Collection, ta string, n *node, deep map[string]any,
 		}
 		if f.Kind == OneToMany || (f.Kind == ManyToOne && child != nil) {
 			// Relations into collections the caller can't read are left out,
-			// whether requested by "*" or by a nested path (Directus does the
+			// whether requested by "*" or by a nested path (the reference CMS does the
 			// same); the many-to-one key itself stays a plain field.
 			if t := b.m.Collections[f.Related]; t == nil {
 				return nil
@@ -371,7 +371,7 @@ func (b *builder) fieldValue(c *Collection, ta string, f *Field, child *node, de
 	return "", forbidden("field %q has no data", f.Name)
 }
 
-// format renders a column as Directus does in JSON.
+// format renders a column as the reference CMS does in JSON.
 func format(expr string, f *Field) string {
 	if f == nil {
 		return expr

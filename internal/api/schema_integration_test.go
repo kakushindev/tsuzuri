@@ -74,7 +74,7 @@ func admin(t *testing.T) (client, *auth.Service) {
 	return client{t, srv.URL, tok}, svc
 }
 
-// TestSchemaEditing builds a schema from nothing through the Directus-style
+// TestSchemaEditing builds a schema from nothing through the reference-style
 // endpoints, uses it right away, then takes it apart (MOD-1..3).
 func TestSchemaEditing(t *testing.T) {
 	c, _ := admin(t)

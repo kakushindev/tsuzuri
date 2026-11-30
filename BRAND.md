@@ -29,7 +29,7 @@ Status: v2 draft, 30 November 2026. All contrast ratios below were computed with
 1. **Tsuzuri brand layer:** the defaults in this guide. Used on docs, the marketing site, installer and setup screens, error pages before a project loads, and every project that hasn't customized its appearance.
 2. **Project layer:** what admins configure in Settings → Appearance: project color, logo, login foreground/background, favicon, public note, default appearance (auto/light/dark), light and dark theme choice, per-area overrides, and custom CSS. Users can also choose their own theme and overrides in their preferences (ACL-1).
 
-Overrides are grouped by area, and the token names follow the same grouping (see §12): **globals, fonts, navigation, header, form, sidebar, public, popover, banner**. The structure is deliberately close to the Directus theme schema so imported Directus themes map one-to-one (PRD MOD-14), but the default values are ours.
+Overrides are grouped by area, and the token names follow the same grouping (see §12): **globals, fonts, navigation, header, form, sidebar, public, popover, banner**. The structure is deliberately close to the reference CMS's theme schema so its imported themes map one-to-one (PRD MOD-14), but the default values are ours.
 
 Built-in themes: **Tsuzuri Light** (default), **Tsuzuri Dark** (default dark), **Tsuzuri Minimal** (no tinted surfaces, hairline borders), **Tsuzuri Color Match** (navigation and header tinted from the project color).
 
@@ -98,7 +98,7 @@ Admins pick any project color. The studio derives the primary family from it, th
 3. **Focus ring:** must reach 3:1 against both `background` and `background-normal`; if not, fall back to `foreground-accent`.
 4. **Dark mode** repeats the checks against dark surfaces and lightens instead of darkening.
 
-The worked example is Harbor Commons's `#E5383B`: 4.26:1 on white, so it keeps brand fills for icons and indicators, while button fills and link text use the first OKLCH step that passes, `#DE3035` (4.61:1 against white; `studio/src/theme/contrast.ts` computes it and its tests pin it). The Appearance screen previews the derived shades and shows which ones were adjusted. An admin may switch the guard off per project, but only after a warning that names the failing pairs. The guard applies to theme overrides and custom CSS variables too; custom CSS selectors are the admin's responsibility and are flagged in the accessibility notes on the Appearance screen.
+The worked example is a mid red, `#E5383B`: 4.23:1 on white, so it keeps brand fills for icons and indicators, while button fills and link text use the first OKLCH step that passes, `#DE3035` (4.59:1 against white, same hue; `studio/src/theme/contrast.ts` computes it and its tests pin it). The Appearance screen previews the derived shades and shows which ones were adjusted. An admin may switch the guard off per project, but only after a warning that names the failing pairs. The guard applies to theme overrides and custom CSS variables too; custom CSS selectors are the admin's responsibility and are flagged in the accessibility notes on the Appearance screen.
 
 ## 5. Typography
 
@@ -127,7 +127,7 @@ Use sentence case for UI text, tabular numerals in tables and counts, and never 
 
 ### 6.0 Studio look (November 2026 refresh)
 
-The studio keeps Directus' layout and behaviour: rail, navigation, header, context sidebar and drawers. Its look moved away from a 1:1 copy toward a calmer, current style. The references are shadcn/ui (and its Solid ports on the same Kobalte primitives: solid-ui, shadcn-solid), Linear and Vercel's dashboard.
+The studio keeps the reference CMS's layout and behaviour: rail, navigation, header, context sidebar and drawers. Its look moved away from a 1:1 copy toward a calmer, current style. The references are shadcn/ui (and its Solid ports on the same Kobalte primitives: solid-ui, shadcn-solid), Linear and Vercel's dashboard.
 
 - **Chrome and panels.** The rail and navigation sit on a neutral chrome (`background-normal`: `#F4F4F5` light, `#09090B` dark). The page and the context sidebar are floating panels: white (`#111114` dark), 1 px `border-color`, 14 px radius, a small shadow, and 8 px from the window edges.
 - **Neutrals** are zinc-based: `foreground` `#3F3F46`, `foreground-accent` `#18181B` and `foreground-subdued` `#62626B` on white, with dark counterparts. Every text pair passes 4.5:1. Input borders `#8A8A93` pass 3:1.
@@ -195,14 +195,14 @@ The studio keeps Directus' layout and behaviour: rail, navigation, header, conte
 
 ## 8. Iconography
 
-- **Material Symbols Outlined**, weight 400, grade 0, optical size 24, filled variant only for active states. Collection, field, role and policy icons are stored as Material Symbols names (e.g. `supervised_user_circle`, `store`, `verified`) so Directus imports keep their icons.
+- **Material Symbols Outlined**, weight 400, grade 0, optical size 24, filled variant only for active states. Collection, field, role and policy icons are stored as Material Symbols names (e.g. `supervised_user_circle`, `store`, `verified`) so imports from the reference CMS keep their icons.
 - Sizes: 18 (dense rows), 20 (default UI), 24 (rail and headers), 48–64 (empty states).
 - Icons that carry meaning have an accessible name; decorative icons are `aria-hidden`.
 
 ## 9. Public pages (login, invite, reset, share viewer)
 
 - **Layout:** a split screen. On the left (min 420 px), a form column with the project logo (40×40 tile in the project color), project name and descriptor, then the sign-in options. On the right, the **public foreground** image over the **public background** (image or the default art). Under 960 px the art column becomes a 160 px header band.
-- **Sign-in options order:** SSO provider buttons first (full-width, provider icon + "Sign in with Harbor Commons Account"), then a divider "or", then the local email/password form, only if local login is enabled. If only local is enabled, no divider. If only one SSO provider is enabled and local is off, one large button (auto-redirect optional, PRD AUTH-3).
+- **Sign-in options order:** SSO provider buttons first (full-width, provider icon + "Sign in with Harbor ID"), then a divider "or", then the local email/password form, only if local login is enabled. If only local is enabled, no divider. If only one SSO provider is enabled and local is off, one large button (auto-redirect optional, PRD AUTH-3).
 - **Errors:** inline above the form with a notice (danger), and provider-specific messages. Keep entered email on failure. Lockout states the retry path, never the attempt count.
 - **Default art:** Ink Night background, a single Thread Amber line stitching across Kakushin Blue fields. Its animation respects `prefers-reduced-motion` and stops after 5 s.
 - **Footer:** public note (Markdown, sanitized), language switcher, and "Powered by Tsuzuri" (hideable).
@@ -330,7 +330,7 @@ Dark mode redefines the globals from §4.2 under `@media (prefers-color-scheme: 
 - Sentence case for buttons, titles and menus ("Create item", "Add existing", "Export items"). Buttons start with a verb.
 - Counts are precise and scoped: "1–25 of 200 items", "5 revisions", "No items". Avoid "Oops", "Whoops" and exclamation marks.
 - Errors say what happened and what to do next: "Couldn't save. Someone else changed *Name* since you opened this item. Review both versions." Never blame the user, and never expose stack traces in the UI.
-- Destructive confirms name the object and the consequence: "Delete 3 items from Organizations? This can't be undone."
+- Destructive confirms name the object and the consequence: "Delete 3 items from Clubs? This can't be undone."
 - The studio ships in English and Bahasa Indonesia. Source code uses the English text itself, `t("Sign in with {provider}")`; `npm run i18n` hashes each literal into `src/locales/en.json` and the other catalogs, which translators fill by hash. Database labels (collection and field names) use `$t:` keys. Write source strings without idioms so they translate cleanly. Dates and numbers follow the user's locale.
 
 ## 14. Do and don't
@@ -342,4 +342,4 @@ Dark mode redefines the globals from §4.2 under `@media (prefers-color-scheme: 
 | Keep one primary action per header | Stack several filled buttons side by side, except Create New / Add Existing |
 | Use drawers for related data and configuration, and modals only for compare/confirm | Open full-page navigations for relation picking |
 | Show a label next to every icon-only control's tooltip and `aria-label` | Rely on icon shape or color alone |
-| Reuse Directus-familiar structure (rail, nav, header, sidebar) for user familiarity | Copy Directus's purple brand, logos or illustrations |
+| Reuse the reference CMS's familiar structure (rail, nav, header, sidebar) for user familiarity | Copy the reference CMS's brand colors, logos or illustrations |

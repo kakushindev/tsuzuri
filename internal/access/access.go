@@ -241,7 +241,7 @@ func Load(ctx context.Context, db DB, acc *Accountability) (*Set, error) {
 }
 
 // appMinimum is what every studio user can do, whatever their policies
-// grant (Directus' app access minimum permissions): read their own user,
+// grant (the reference CMS's app access minimum permissions): read their own user,
 // roles and policies and the translation strings; read their own views,
 // their roles' and global bookmarks; manage their own views and bookmarks;
 // read active manual flows.

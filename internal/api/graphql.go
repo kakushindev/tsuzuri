@@ -4,7 +4,7 @@ package api
 // system collections, generated from what the caller may read and write.
 // Each root field becomes one query-engine call: the selection set is
 // translated into fields and deep arguments, so permissions, limits and
-// SQL are exactly those of REST. Type and field names follow Directus.
+// SQL are exactly those of REST. Type and field names follow the reference CMS.
 
 import (
 	"crypto/sha256"
@@ -220,7 +220,7 @@ type gqlBuilder struct {
 }
 
 // typeName: collections keep their names; system collections use the
-// Directus names (directus_users, directus_files…) so queries carry over.
+// the reference CMS's system names so queries carry over.
 func typeName(collection string) string {
 	if schema.IsSystem(collection) {
 		return "directus_" + strings.ReplaceAll(schema.SystemEndpoints[collection], "/", "_")

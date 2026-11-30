@@ -17,7 +17,7 @@ import (
 
 func TestMain(m *testing.M) { testpg.Main(m) }
 
-func harbor(t *testing.T) *schema.Snapshot {
+func reference(t *testing.T) *schema.Snapshot {
 	t.Helper()
 	raw, err := os.ReadFile("../../test/parity/fixture/schema.snapshot.json")
 	if err != nil {
@@ -25,7 +25,7 @@ func harbor(t *testing.T) *schema.Snapshot {
 	}
 	s, err := schema.Parse(raw)
 	if err != nil {
-		t.Fatalf("parse Harbor Commons snapshot: %v", err)
+		t.Fatalf("parse reference snapshot: %v", err)
 	}
 	return s
 }
@@ -42,17 +42,17 @@ func apply(t *testing.T, pool *pgxpool.Pool, s *schema.Snapshot, opts schema.Opt
 	return plan, err
 }
 
-// The step 3 exit gate: the Harbor Commons reference schema applies to an empty
+// The step 3 exit gate: the reference schema applies to an empty
 // database as real tables, exports identically, and re-applying is a no-op.
 func TestReferenceRoundTrip(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := testpg.DB(t)
-	want := harbor(t)
+	want := reference(t)
 
 	plan, err := apply(t, pool, want, schema.Options{Origin: "import"})
 	if err != nil {
-		t.Fatalf("apply Harbor Commons snapshot: %v", err)
+		t.Fatalf("apply reference snapshot: %v", err)
 	}
 	creates := 0
 	for _, s := range plan.Steps {
@@ -75,7 +75,7 @@ func TestReferenceRoundTrip(t *testing.T) {
 		t.Fatalf("drift after apply: %+v", drift)
 	}
 	if d := schema.Compare(want, got); d != "" {
-		t.Fatalf("exported snapshot differs from Harbor Commons's: %s", d)
+		t.Fatalf("exported snapshot differs from the reference: %s", d)
 	}
 	if want.Hash() == "" || got.Hash() == "" {
 		t.Fatal("empty hash")
@@ -109,7 +109,7 @@ func TestSnapshotPortable(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	src, dst := testpg.DB(t), testpg.DB(t)
-	if _, err := apply(t, src, harbor(t), schema.Options{}); err != nil {
+	if _, err := apply(t, src, reference(t), schema.Options{}); err != nil {
 		t.Fatal(err)
 	}
 	exported, _, err := schema.Read(ctx, src)
@@ -132,7 +132,7 @@ func TestDestructiveNeedsForce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := testpg.DB(t)
-	full := harbor(t)
+	full := reference(t)
 	if _, err := apply(t, pool, full, schema.Options{}); err != nil {
 		t.Fatal(err)
 	}
@@ -140,17 +140,17 @@ func TestDestructiveNeedsForce(t *testing.T) {
 	smaller := *full
 	smaller.Fields, smaller.Relations, smaller.Collections = nil, nil, nil
 	for _, c := range full.Collections {
-		if c.Collection != "voting_votes" {
+		if c.Collection != "poll_votes" {
 			smaller.Collections = append(smaller.Collections, c)
 		}
 	}
 	for _, f := range full.Fields {
-		if f.Collection != "voting_votes" && !(f.Collection == "venue_rooms" && f.Field == "location") {
+		if f.Collection != "poll_votes" && !(f.Collection == "venue_rooms" && f.Field == "address") {
 			smaller.Fields = append(smaller.Fields, f)
 		}
 	}
 	for _, r := range full.Relations {
-		if r.Collection != "voting_votes" {
+		if r.Collection != "poll_votes" {
 			smaller.Relations = append(smaller.Relations, r)
 		}
 	}
@@ -159,16 +159,16 @@ func TestDestructiveNeedsForce(t *testing.T) {
 	if !errors.As(err, &de) || len(de.Steps) != 2 {
 		t.Fatalf("want refusal with 2 destructive steps, got %v", err)
 	}
-	if _, err := pool.Exec(ctx, "SELECT location FROM public.venue_rooms LIMIT 0"); err != nil {
+	if _, err := pool.Exec(ctx, "SELECT address FROM public.venue_rooms LIMIT 0"); err != nil {
 		t.Fatalf("refused plan still changed the database: %v", err)
 	}
 	if _, err := apply(t, pool, &smaller, schema.Options{Force: true}); err != nil {
 		t.Fatalf("forced apply: %v", err)
 	}
 	var exists bool
-	_ = pool.QueryRow(ctx, "SELECT to_regclass('public.voting_votes') IS NOT NULL").Scan(&exists)
+	_ = pool.QueryRow(ctx, "SELECT to_regclass('public.poll_votes') IS NOT NULL").Scan(&exists)
 	if exists {
-		t.Fatal("voting_votes still exists after forced drop")
+		t.Fatal("poll_votes still exists after forced drop")
 	}
 }
 
@@ -177,12 +177,12 @@ func TestDriftDetected(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	pool := testpg.DB(t)
-	if _, err := apply(t, pool, harbor(t), schema.Options{}); err != nil {
+	if _, err := apply(t, pool, reference(t), schema.Options{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, stmt := range []string{
 		"ALTER TABLE public.venue_buildings DROP COLUMN name",
-		"ALTER TABLE public.venue_rooms ALTER COLUMN capacity TYPE text",
+		"ALTER TABLE public.venue_rooms ALTER COLUMN seats TYPE text",
 	} {
 		if _, err := pool.Exec(ctx, stmt); err != nil {
 			t.Fatal(err)
@@ -196,14 +196,14 @@ func TestDriftDetected(t *testing.T) {
 	for _, d := range drift {
 		got[d.Collection+"."+d.Field] = true
 	}
-	if !got["venue_buildings.name"] || !got["venue_rooms.capacity"] || len(drift) != 2 {
+	if !got["venue_buildings.name"] || !got["venue_rooms.seats"] || len(drift) != 2 {
 		t.Fatalf("drift = %+v", drift)
 	}
 	// Re-applying the snapshot repairs it (the type change is destructive).
-	if _, err := apply(t, pool, harbor(t), schema.Options{}); !errors.Is(err, schema.ErrDestructive) {
+	if _, err := apply(t, pool, reference(t), schema.Options{}); !errors.Is(err, schema.ErrDestructive) {
 		t.Fatalf("repairing a type change should need force, got %v", err)
 	}
-	if _, err := apply(t, pool, harbor(t), schema.Options{Force: true}); err != nil {
+	if _, err := apply(t, pool, reference(t), schema.Options{Force: true}); err != nil {
 		t.Fatalf("repair: %v", err)
 	}
 }
@@ -409,7 +409,7 @@ func TestManagedVsLocked(t *testing.T) {
 			t.Errorf("locked role can't read metadata: %v", err)
 		}
 		// And an apply attempt fails on privileges, not silently.
-		if _, err := schema.Apply(ctx, tx, harbor(t), schema.Options{}); err == nil {
+		if _, err := schema.Apply(ctx, tx, reference(t), schema.Options{}); err == nil {
 			t.Error("locked role applied a schema change")
 		}
 		return errRollback // the failed apply aborted the transaction

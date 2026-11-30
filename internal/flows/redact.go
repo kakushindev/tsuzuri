@@ -62,7 +62,7 @@ func RedactSteps(steps []Step) []Step {
 var cronParser = cron.NewParser(cron.SecondOptional | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)
 
 // NextRun returns the next time a cron expression fires after t. Like
-// Directus, six fields mean the first is seconds.
+// the reference CMS, six fields mean the first is seconds.
 func NextRun(expr string, t time.Time) (time.Time, error) {
 	s, err := cronParser.Parse(expr)
 	if err != nil {

@@ -15,7 +15,7 @@ test("the catalog is keyed by the hash of its English text", () => {
 
 test("translate looks up by hash, falls back to English, interpolates", () => {
   assert.equal(translate("Sign in", "id-ID"), "Masuk");
-  assert.equal(translate("Sign in with {provider}", "id", { provider: "Harbor Commons" }), "Masuk dengan Harbor Commons");
+  assert.equal(translate("Sign in with {provider}", "id", { provider: "Harbor ID" }), "Masuk dengan Harbor ID");
   assert.equal(translate("Not in any catalog", "id-ID"), "Not in any catalog");
   assert.equal(translate("Sign in", "fr-FR"), "Sign in");
   assert.equal(interpolate("{a} and {b}", { a: 1 }), "1 and {b}");

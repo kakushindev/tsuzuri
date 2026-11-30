@@ -16,7 +16,7 @@ import (
 // an empty temporary directory; the std and os modules are removed before
 // user code runs. Memory is capped by QuickJS and time by the context.
 //
-// The code follows Directus:
+// The code follows the reference CMS:
 //
 //	module.exports = async function (data) { return { … } }
 func (eng *Engine) script(ctx context.Context, code string, data map[string]any) (result any, err error) {

@@ -39,7 +39,7 @@ var (
 	testLogs       = api.NewLogRing(50)
 )
 
-// reference loads Harbor Commons's schema, rows and access rules, as Directus served
+// reference loads the Harbor Commons schema, rows and access rules, as the reference CMS served
 // them when the goldens were recorded.
 func reference(t *testing.T) *pgxpool.Pool {
 	t.Helper()
@@ -105,7 +105,7 @@ func server(t *testing.T, pool *pgxpool.Pool, opts ...func(*api.App)) (*httptest
 	return srv, svc
 }
 
-// TestParity replays the whole Directus corpus (reads, then writes) over
+// TestParity replays the whole reference corpus (reads, then writes) over
 // HTTP against the v2 API: the step 8 exit gate.
 func TestParity(t *testing.T) {
 	ctx := context.Background()
@@ -124,7 +124,7 @@ func TestParity(t *testing.T) {
 	}
 	t.Cleanup(func() { paritykit.Tokens = map[string]string{} })
 
-	rows, err := paritykit.Compare("tsuzuri", srv.URL, "../../test/parity/corpus.json", "../../test/parity/golden/directus")
+	rows, err := paritykit.Compare("tsuzuri", srv.URL, "../../test/parity/corpus.json", "../../test/parity/golden/reference")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,15 +151,15 @@ func TestSystemGuards(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, want := range map[string]int{
-		"/items/tsuzuri_users":                       403,
-		"/items/tsuzuri_sessions":                    403,
-		"/users?fields=password":                     403,
-		"/users?fields=tfa_secret":                   403,
-		`/users?filter={"password":{"_nnull":true}}`: 403,
-		"/users?sort=auth_data":                      403,
-		"/users?fields=id,email":                     200,
-		"/files?fields=id,folder.name&limit=1":       200,
-		"/roles?fields=name,users.email&filter[name][_eq]=Shop%20Store%20Manager": 200,
+		"/items/tsuzuri_users":                                          403,
+		"/items/tsuzuri_sessions":                                       403,
+		"/users?fields=password":                                        403,
+		"/users?fields=tfa_secret":                                      403,
+		`/users?filter={"password":{"_nnull":true}}`:                    403,
+		"/users?sort=auth_data":                                         403,
+		"/users?fields=id,email":                                        200,
+		"/files?fields=id,folder.name&limit=1":                          200,
+		"/roles?fields=name,users.email&filter[name][_eq]=Shop%20Staff": 200,
 	} {
 		req, _ := http.NewRequest("GET", srv.URL+"/api/v1"+path, nil)
 		req.Header.Set("Authorization", "Bearer "+tok)
@@ -188,8 +188,8 @@ func TestSystemWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gallery := users["photo-intake@example.com"]
-	_, galleryTok, err := svc.CreateToken(ctx, gallery, auth.TokenRequest{Name: "gallery"})
+	photos := users["photo-intake@example.com"]
+	_, photosTok, err := svc.CreateToken(ctx, photos, auth.TokenRequest{Name: "photos"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,10 +212,10 @@ func TestSystemWrites(t *testing.T) {
 		_ = json.NewDecoder(res.Body).Decode(&env)
 		return res.StatusCode, env
 	}
-	if s, _ := call(galleryTok, "GET", "/items/news_posts?limit=1", nil); s != 403 {
-		t.Fatalf("gallery reads events before the grant: %d", s)
+	if s, _ := call(photosTok, "GET", "/items/news_posts?limit=1", nil); s != 403 {
+		t.Fatalf("photo intake reads news before the grant: %d", s)
 	}
-	s, env := call(admin, "POST", "/policies", map[string]any{"name": "Articles reader", "app_access": false})
+	s, env := call(admin, "POST", "/policies", map[string]any{"name": "News reader", "app_access": false})
 	if s != 200 {
 		t.Fatalf("create policy: %d %v", s, env)
 	}
@@ -225,32 +225,32 @@ func TestSystemWrites(t *testing.T) {
 	}
 	policy := env["data"].(map[string]any)["id"].(string)
 	if s, env = call(admin, "POST", "/permissions", map[string]any{"policy": policy, "collection": "news_posts", "action": "read",
-		"fields": []string{"id", "location"}}); s != 200 {
+		"fields": []string{"id", "place"}}); s != 200 {
 		t.Fatalf("create permission: %d %v", s, env)
 	}
-	if got := env["data"].(map[string]any)["fields"]; !reflectEqual(got, []any{"id", "location"}) {
+	if got := env["data"].(map[string]any)["fields"]; !reflectEqual(got, []any{"id", "place"}) {
 		t.Errorf("permission fields read back as %v", got)
 	}
-	if s, env = call(admin, "POST", "/access", map[string]any{"user": gallery, "policy": policy}); s != 200 {
+	if s, env = call(admin, "POST", "/access", map[string]any{"user": photos, "policy": policy}); s != 200 {
 		t.Fatalf("attach policy: %d %v", s, env)
 	}
-	if s, env = call(galleryTok, "GET", "/items/news_posts?limit=1&fields=id,location", nil); s != 200 {
-		t.Fatalf("gallery after the grant: %d %v", s, env)
+	if s, env = call(photosTok, "GET", "/items/news_posts?limit=1&fields=id,place", nil); s != 200 {
+		t.Fatalf("photo intake after the grant: %d %v", s, env)
 	}
-	if s, _ = call(galleryTok, "GET", "/items/news_posts?limit=1&fields=created_at", nil); s != 403 {
+	if s, _ = call(photosTok, "GET", "/items/news_posts?limit=1&fields=created_at", nil); s != 403 {
 		t.Errorf("field outside the grant: %d", s)
 	}
 	s, env = call(admin, "GET", "/policies/"+policy+"?fields=name,permissions.collection,roles.user", nil)
 	if s != 200 {
 		t.Fatalf("policy with relations: %d %v", s, env)
 	}
-	if s, _ = call(galleryTok, "POST", "/policies", map[string]any{"name": "self-granted"}); s != 403 {
+	if s, _ = call(photosTok, "POST", "/policies", map[string]any{"name": "self-granted"}); s != 403 {
 		t.Errorf("non-admin creates a policy: %d", s)
 	}
-	if s, env = call(admin, "PATCH", "/users/"+gallery, map[string]any{"status": "suspended"}); s != 200 {
+	if s, env = call(admin, "PATCH", "/users/"+photos, map[string]any{"status": "suspended"}); s != 200 {
 		t.Fatalf("suspend: %d %v", s, env)
 	}
-	if s, _ = call(galleryTok, "GET", "/items/news_posts?limit=1&fields=id", nil); s != 401 {
+	if s, _ = call(photosTok, "GET", "/items/news_posts?limit=1&fields=id", nil); s != 401 {
 		t.Errorf("suspended user's token: %d", s)
 	}
 }
@@ -338,7 +338,7 @@ func TestSettings(t *testing.T) {
 		t.Errorf("shop permissions: %v", me)
 	}
 	if _, me = call("photo-intake@example.com", "GET", "/permissions/me", nil); me["app"] != false {
-		t.Errorf("gallery app access: %v", me)
+		t.Errorf("photo intake app access: %v", me)
 	}
 	if _, me = call("parity-admin@example.com", "GET", "/permissions/me", nil); me["admin"] != true || me["app"] != true {
 		t.Errorf("admin: %v", me)

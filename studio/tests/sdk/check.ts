@@ -1,14 +1,14 @@
-// The @directus/sdk check (IMPLEMENTATION.md step 14 gate, PRD TOK-6):
+// The reference SDK check (IMPLEMENTATION.md step 14 gate, PRD TOK-6):
 // the SDK's own GraphQL and realtime clients, with staticToken(), against
 // a target that holds the parity fixture. Run by test/e2e; it can also run
-// against Directus itself to check the harness.
+// against the reference CMS itself to check the harness.
 //
 //   node --experimental-strip-types tests/sdk/check.ts graphql cases.json
 //   node --experimental-strip-types tests/sdk/check.ts realtime golden-dir
 //
 // Environment: SDK_URL (API base, e.g. http://host/api/v1), SDK_WS (the
 // realtime URL), SDK_TOKENS (JSON: identity → token).
-import { createDirectus, createItem, deleteItem, graphql, realtime, rest, staticToken } from "@directus/sdk";
+import { createDirectus as createClient, createItem, deleteItem, graphql, realtime, rest, staticToken } from "@directus/sdk";
 import { deepStrictEqual } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +22,7 @@ const [phase, arg] = process.argv.slice(2);
 const failures: string[] = [];
 
 function client(as: string) {
-  const c = createDirectus(base);
+  const c = createClient(base);
   return as === "anon" ? c : c.with(staticToken(tokens[as]!));
 }
 
@@ -43,10 +43,10 @@ if (phase === "graphql") {
   }
   console.log(`graphql: ${cases.length} cases, ${failures.length} failures`);
 } else if (phase === "realtime") {
-  const golden = JSON.parse(readFileSync(join(arg!, "regions-list@admin.json"), "utf8")) as Golden;
+  const golden = JSON.parse(readFileSync(join(arg!, "districts-list@admin.json"), "utf8")) as Golden;
   const c = client("admin").with(realtime({ url: process.env.SDK_WS!, authMode: "handshake", reconnect: false })).with(rest());
   await c.connect();
-  const { subscription, unsubscribe } = await c.subscribe("organization_regions" as never, { query: { sort: ["id"] } as never });
+  const { subscription, unsubscribe } = await c.subscribe("districts" as never, { query: { sort: ["id"] } as never });
   const it = subscription[Symbol.asyncIterator]();
   const next = async (what: string) => {
     const timer = new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), 5000));
@@ -54,14 +54,14 @@ if (phase === "graphql") {
   };
   try {
     const init = await next("init");
-    try { deepStrictEqual(norm(init.data), norm(golden.data)); } catch { failures.push(`realtime init differs from regions-list@admin: ${JSON.stringify(init.data).slice(0, 200)}`); }
+    try { deepStrictEqual(norm(init.data), norm(golden.data)); } catch { failures.push(`realtime init differs from districts-list@admin: ${JSON.stringify(init.data).slice(0, 200)}`); }
     // The SDK's generator only sees messages while a next() is pending.
     const pendingCreate = next("create");
-    const created = await c.request(createItem("organization_regions" as never, { name: "SDK region" } as never)) as { id: number };
+    const created = await c.request(createItem("districts" as never, { name: "SDK district" } as never)) as { id: number };
     const ev = await pendingCreate;
-    if (ev.event !== "create" || ev.data[0]?.name !== "SDK region") failures.push(`realtime create: ${JSON.stringify(ev)}`);
+    if (ev.event !== "create" || ev.data[0]?.name !== "SDK district") failures.push(`realtime create: ${JSON.stringify(ev)}`);
     const pendingDelete = next("delete");
-    await c.request(deleteItem("organization_regions" as never, created.id as never));
+    await c.request(deleteItem("districts" as never, created.id as never));
     const del = await pendingDelete;
     if (del.event !== "delete" || String(del.data[0]) !== String(created.id)) failures.push(`realtime delete: ${JSON.stringify(del)}`);
   } catch (e) {

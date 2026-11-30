@@ -27,7 +27,7 @@ func TestMain(m *testing.M) { testpg.Main(m) }
 
 const fixture = "../../test/parity/fixture/"
 
-// loadReference applies Harbor Commons's schema and the seeded rows Directus served
+// loadReference applies the Harbor Commons schema and the seeded rows the reference CMS served
 // when the goldens were recorded.
 func loadReference(t *testing.T) (*pgxpool.Pool, *query.Engine) {
 	t.Helper()
@@ -83,7 +83,7 @@ func skipReason(path string, q url.Values) string {
 		return "system collection (files, folders, users: steps 7 and 12)"
 	}
 	for _, f := range strings.Split(q.Get("fields"), ",") {
-		for _, rel := range []string{"banner_icon.", "image.", "photo.", "icon.", "author."} {
+		for _, rel := range []string{"cover.", "image.", "photo.", "icon.", "logo.", "author."} {
 			if strings.HasPrefix(f, rel) {
 				return "field of a system collection (" + strings.TrimSuffix(rel, ".") + ")"
 			}
@@ -92,7 +92,7 @@ func skipReason(path string, q url.Values) string {
 	return ""
 }
 
-// TestGoldenReads replays every read in the Directus corpus, for every
+// TestGoldenReads replays every read in the reference corpus, for every
 // identity, through access resolution and the engine against the same rows
 // (step 5 and step 6 exit gates).
 func TestGoldenReads(t *testing.T) {
@@ -103,7 +103,7 @@ func TestGoldenReads(t *testing.T) {
 	raw, _ := os.ReadFile(fixture + "users.json")
 	_ = json.Unmarshal(raw, &users)
 
-	files, _ := filepath.Glob("../../test/parity/golden/directus/*.json")
+	files, _ := filepath.Glob("../../test/parity/golden/reference/*.json")
 	sort.Strings(files)
 	matched, skipped, mismatched := map[string]int{}, 0, 0
 	for _, file := range files {
@@ -164,7 +164,7 @@ func TestGoldenReads(t *testing.T) {
 		total += n
 	}
 	t.Logf("reads: %d match %v, %d skipped (later steps), %d mismatch", total, matched, skipped, mismatched)
-	for _, as := range []string{"admin", "anon", "shop", "newsroom", "gallery", "voting"} {
+	for _, as := range []string{"admin", "anon", "shop", "newsroom", "photos", "polls"} {
 		if matched[as] == 0 {
 			t.Errorf("no goldens compared for %s", as)
 		}
@@ -173,7 +173,7 @@ func TestGoldenReads(t *testing.T) {
 
 var localhost = netip.MustParseAddr("127.0.0.1")
 
-// statusOK: Tsuzuri answers 404 where Directus says 403 for missing items
+// statusOK: Tsuzuri answers 404 where the reference CMS says 403 for missing items
 // and unknown collections (PRD API-8).
 func statusOK(golden, got int) bool {
 	return golden == got || (golden == 403 && got == 404)
@@ -267,8 +267,8 @@ func trunc(s string) string {
 	return s
 }
 
-// Harbor Commons's Newsroom role grants content permissions without app
-// access; it's the only role the warning should flag (PRD §2).
+// The reference Newsroom role grants content permissions without app access;
+// it's the only role the warning should flag.
 func TestRoleWarnings(t *testing.T) {
 	pool, _ := loadReference(t)
 	w, err := access.Warnings(context.Background(), pool)

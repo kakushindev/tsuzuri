@@ -406,7 +406,7 @@ func (a *App) meRoutes() {
 
 // me reads the current user like GET /users/{id}: the requested fields,
 // within the caller's permissions. Callers who can't read their own user
-// (API-only policies) get just their id, as in Directus.
+// (API-only policies) get just their id, as in the reference CMS.
 func (a *App) me(r *http.Request, c *Caller) (any, error) {
 	e, err := a.Engine(r.Context())
 	if err != nil {

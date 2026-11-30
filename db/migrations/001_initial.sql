@@ -13,7 +13,7 @@
 -- duplicated here; these tables hold only what the catalog can't express.
 
 -- Collection metadata, one row per collection (table-backed or folder).
--- Columns mirror Directus 11 directus_collections so snapshots round-trip.
+-- Columns mirror the reference CMS's collection metadata so snapshots round-trip.
 CREATE TABLE public.tsuzuri_collections (
     collection text PRIMARY KEY
         CHECK (collection ~ '^[A-Za-z_][A-Za-z0-9_]{0,62}$'
@@ -114,8 +114,8 @@ CREATE TABLE public.tsuzuri_files (
 -- access
 
 -- Access control (PRD ACL-1..5): nested roles, composable policies,
--- per-collection permissions. Columns mirror Directus 11 (directus_roles,
--- directus_policies, directus_access, directus_permissions) so a Directus
+-- per-collection permissions. Columns mirror the reference CMS's roles,
+-- policies, access and permissions tables so a reference CMS
 -- project's access configuration imports unchanged.
 
 CREATE TABLE public.tsuzuri_roles (
@@ -304,7 +304,7 @@ INSERT INTO public.tsuzuri_auth_settings DEFAULT VALUES;
 
 -- files
 
--- File and folder metadata (PRD AST-1..6), Directus-compatible columns. The
+-- File and folder metadata (PRD AST-1..6), reference-compatible columns. The
 -- bytes live in a storage location; rows here describe them.
 
 ALTER TABLE public.tsuzuri_folders ALTER COLUMN id SET DEFAULT gen_random_uuid();
@@ -515,7 +515,7 @@ ALTER TABLE public.tsuzuri_settings
 -- flows
 
 -- Flows (PRD FLW-1..4): a trigger plus a graph of operations, each with a
--- resolve and a reject path. Directus-compatible columns, plus run logs and
+-- resolve and a reject path. reference-compatible columns, plus run logs and
 -- a job queue so action hooks, schedules and async webhooks run once even
 -- with several API instances.
 CREATE TABLE public.tsuzuri_flows (

@@ -1,15 +1,13 @@
-// Command record runs the parity corpus against a seeded Directus 11.16
+// Command record runs the parity corpus against a seeded reference CMS
 // instance and writes one normalized golden file per request to
-// test/parity/golden/directus. Run it against a freshly seeded instance:
+// test/parity/golden/reference. Run it against a freshly seeded instance:
 // write cases change state.
 package main
 
 import (
 	"encoding/json"
 	"flag"
-	"fmt"
 	"log"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,9 +16,9 @@ import (
 )
 
 func main() {
-	base := flag.String("url", "http://127.0.0.1:18055", "Directus base URL")
+	base := flag.String("url", "http://127.0.0.1:18055", "reference CMS base URL")
 	corpus := flag.String("corpus", "test/parity/corpus.json", "corpus file")
-	out := flag.String("out", "test/parity/golden/directus", "output directory")
+	out := flag.String("out", "test/parity/golden/reference", "output directory")
 	flag.Parse()
 	log.SetFlags(0)
 
@@ -29,25 +27,7 @@ func main() {
 		log.Fatal(err)
 	}
 	adminID := lookupAdminID(*base)
-	resolve := func(kind string, n int) (string, error) {
-		if kind != "slug" {
-			return "", fmt.Errorf("unknown placeholder %s", kind)
-		}
-		q := url.Values{
-			"filter[news_posts_id][_eq]": {paritykit.ID("article", n)},
-			"filter[languages_code][_eq]":  {"en-US"},
-			"fields":                       {"slug"},
-		}
-		status, body, err := paritykit.Do("GET", *base+"/items/news_posts_translations?"+q.Encode(), nil, "admin")
-		if err != nil || status != 200 {
-			return "", fmt.Errorf("resolve slug %d: %d %v", n, status, err)
-		}
-		var r struct{ Data []struct{ Slug string } }
-		if json.Unmarshal(body, &r) != nil || len(r.Data) != 1 {
-			return "", fmt.Errorf("resolve slug %d: %s", n, body)
-		}
-		return r.Data[0].Slug, nil
-	}
+	resolve := paritykit.SlugResolver(*base)
 
 	if err := os.RemoveAll(*out); err != nil {
 		log.Fatal(err)
