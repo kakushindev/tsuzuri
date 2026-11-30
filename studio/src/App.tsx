@@ -13,6 +13,8 @@ import { Translations } from "./pages/Translations.tsx";
 import { Users } from "./pages/Users.tsx";
 import { ContentPage } from "./pages/Content.tsx";
 import { FileLibrary, FilesNav } from "./pages/Files.tsx";
+import { ForgotPassword, SetPassword, SharedView } from "./pages/Public.tsx";
+import { ActivityLog, SystemLogs } from "./pages/Admin.tsx";
 import { ContentNav } from "./shell/ContentNav.tsx";
 import { label } from "./shell/treeLogic.ts";
 import { Shell } from "./shell/Shell.tsx";
@@ -54,6 +56,8 @@ function Studio() {
                   <Match when={page() === "policies" && !sub()}><Policies /></Match>
                   <Match when={page() === "policies" && sub()} keyed>{id => <PolicyPage id={id as string} />}</Match>
                   <Match when={page() === "translations"}><Translations /></Match>
+                  <Match when={page() === "activity"}><ActivityLog /></Match>
+                  <Match when={page() === "logs"}><SystemLogs /></Match>
                 </Switch>
               </Show>
             </Shell>
@@ -86,13 +90,18 @@ export function App() {
   onSettled(() => { void load(); });
 
   // Anonymous visitors go to the login page, keeping where they wanted to go.
-  const needLogin = () => state().kind === "anonymous" && route().name !== "login";
+  const publicPage = () => ["login", "shared", "forgot-password", "reset-password", "accept-invite"].includes(route().name);
+  const needLogin = () => state().kind === "anonymous" && !publicPage();
   createEffect(() => needLogin(), need => {
     if (need) navigate(`${BASE}/login?redirect=${encodeURIComponent(untrack(location))}`, { replace: true });
   });
 
   return (
     <Switch>
+      <Match when={route().name === "shared" && route()}>{r => <SharedView id={(r() as { id: string }).id} />}</Match>
+      <Match when={route().name === "forgot-password"}><ForgotPassword /></Match>
+      <Match when={route().name === "reset-password" && route()}>{r => <SetPassword kind="reset" token={(r() as { token: string }).token} />}</Match>
+      <Match when={route().name === "accept-invite" && route()}>{r => <SetPassword kind="invite" token={(r() as { token: string }).token} />}</Match>
       <Match when={state().kind === "loading"}>
         <div class="grid place-items-center h-full" aria-busy="true" role="status">{t("Loading…")}</div>
       </Match>

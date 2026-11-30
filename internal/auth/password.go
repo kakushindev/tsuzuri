@@ -144,3 +144,8 @@ func hashParam(s, prefix string, limit uint32) (uint32, bool) {
 func HashPassword(ctx context.Context, password string) (string, error) {
 	return hashPassword(ctx, password)
 }
+
+// VerifyPassword checks a password against an Argon2id hash (shares).
+func VerifyPassword(ctx context.Context, encoded, password string) (bool, error) {
+	return verifyPassword(ctx, encoded, password)
+}

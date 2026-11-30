@@ -17,6 +17,7 @@ import (
 	"tsuzuri/internal/access"
 	"tsuzuri/internal/auth"
 	"tsuzuri/internal/items"
+	"tsuzuri/internal/mail"
 	"tsuzuri/internal/query"
 	"tsuzuri/internal/schema"
 	"tsuzuri/internal/storage"
@@ -36,6 +37,8 @@ type App struct {
 	StagingDir string             // tus uploads in progress
 	CacheDir   string             // rendered asset transforms
 	Files      FilesConfig
+	Mail       mail.Sender // password reset, invitations, mentions
+	Logs       *LogRing    // recent request logs for the live stream
 
 	server *Server
 
@@ -53,8 +56,20 @@ const (
 // Handler builds the API handler, mounted under BasePath.
 func (a *App) Handler() http.Handler {
 	a.server = New("Tsuzuri", a.Version)
+	if a.Items != nil && a.Items.Hooks == nil {
+		a.Items.Hooks = activityHooks{a}
+	}
 	a.routes()
-	return a.server.Handler()
+	inner := a.server.Handler()
+	// Resolve the caller once per request and remember who is acting, for
+	// activity rows. Failures are left to the route (public routes and
+	// clear 401s).
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, err := a.caller(r); err == nil {
+			r = withActor(r.WithContext(context.WithValue(r.Context(), callerKey{}, c)), c)
+		}
+		inner.ServeHTTP(w, r)
+	})
 }
 
 // Engine returns the query engine for the current schema, reloading it
@@ -78,12 +93,20 @@ func (a *App) Engine(ctx context.Context) (*query.Engine, error) {
 	return a.engine, nil
 }
 
-// cachedEngine is for the items service, which runs after Engine() was
-// called for the request.
-func (a *App) cachedEngine() *query.Engine {
+// CurrentEngine is for code running inside a write transaction (the item
+// service, activity hooks): it returns the engine the request already
+// loaded, without taking a second pool connection while the transaction
+// holds one — with enough concurrent writes that pattern exhausts the pool.
+// Only before the first request does it load the model.
+func (a *App) CurrentEngine() *query.Engine {
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.engine
+	e := a.engine
+	a.mu.Unlock()
+	if e != nil {
+		return e
+	}
+	e, _ = a.Engine(context.Background())
+	return e
 }
 
 // ---------------------------------------------------------------- callers

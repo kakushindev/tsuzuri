@@ -10,7 +10,7 @@ Directus is the product reference: Tsuzuri aims to match its capabilities and AP
 
 ## Status
 
-**In development.** The documents below describe v2, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. The build has reached Step 12 of the plan. The studio at `/admin` includes the data model studio, the content browser and the item editor. Administrators can define collections, fields and relations in managed mode, and manage policies, users and custom translations. Editors can browse, filter, import and export items, and edit them with relational drawers, translations and stale-save protection. The File Library stores uploads on disk or S3 and serves `/assets` with libvips transforms. `tsuzuri api` serves v2. The v1 API still runs as `tsuzuri api-v1` for its smoke tests. [Implementation progress](IMPLEMENTATION.md#step-12-progress)
+**In development.** The documents below describe v2, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. Phase B is complete (Steps 1–13 of the plan). The studio at `/admin` includes the data model studio, the content browser and the item editor. Administrators can define collections, fields and relations in managed mode, and manage policies, users and custom translations. Editors can browse, filter, import and export items, and edit them with relational drawers, translations and stale-save protection. The File Library stores uploads on disk or S3 and serves `/assets` with libvips transforms. Items keep activity and revisions, take comments with mentions and share links, and users get notifications, password reset and invitations by email. `tsuzuri api` serves v2. The v1 API still runs as `tsuzuri api-v1` for its smoke tests. [Implementation progress](IMPLEMENTATION.md#step-13-progress)
 
 | Document | Contents |
 |---|---|
@@ -52,6 +52,8 @@ printf '%s\n' "$ADMIN_PASSWORD" | docker compose run --rm -T migrate auth bootst
 Studio strings are English literals in the code; after adding one, run `npm run i18n` in `studio/` and translate the new entries in `src/locales/id.json` (the build fails while catalogs are stale).
 
 Files: uploads go to local disk under `STORAGE_DIR` unless S3-compatible storage is configured with `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY`, `STORAGE_S3_SECRET_KEY` and optionally `STORAGE_S3_PREFIX`; `STORAGE_DEFAULT=s3` sends new uploads there. `FILES_MAX_UPLOAD_MB` (default 100) bounds each upload. Asset transforms, presets and the MIME allow-list are project settings.
+
+Email (password reset, invitations, mentions): `EMAIL_TRANSPORT=smtp` with `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT` (587 STARTTLS or 465 TLS), `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD` and `EMAIL_FROM`. The default `log` transport only records subjects. `file` with `EMAIL_FILE_DIR` writes messages to a folder for development. Links in emails use `PUBLIC_ORIGIN`.
 
 Other settings: `CORS_ORIGINS` (comma-separated exact origins allowed to call the API from a browser; bearer tokens only, since session cookies are refused cross-site), `HTTP_ADDR`, `STORAGE_DIR`, `STUDIO_DIR`. Sorting follows the database collation: create the database with a glibc `en_US.UTF-8` or ICU `en-US-u-ka-shifted` collation to order text like Directus (the Compose PostgreSQL image already does).
 

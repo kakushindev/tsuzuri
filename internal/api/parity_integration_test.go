@@ -18,7 +18,7 @@ import (
 	"tsuzuri/internal/api"
 	"tsuzuri/internal/auth"
 	"tsuzuri/internal/items"
-	"tsuzuri/internal/query"
+	"tsuzuri/internal/mail"
 	"tsuzuri/internal/schema"
 	"tsuzuri/internal/storage"
 	"tsuzuri/internal/testpg"
@@ -33,6 +33,8 @@ const fixture = "../../test/parity/fixture/"
 var (
 	testStorageEnv = map[string]string{}
 	testFiles      api.FilesConfig
+	testMail       = &mail.Memory{}
+	testLogs       = api.NewLogRing(50)
 )
 
 // reference loads Harbor Commons's schema, rows and access rules, as Directus served
@@ -84,11 +86,9 @@ func server(t *testing.T, pool *pgxpool.Pool) (*httptest.Server, *auth.Service) 
 		t.Fatal(err)
 	}
 	app := &api.App{DB: pool, Auth: svc, Version: "test", Key: []byte("cursor-key"), Storage: locations,
-		StagingDir: filepath.Join(dir, "tus"), CacheDir: filepath.Join(dir, "cache"), Files: testFiles}
-	app.Items = &items.Service{Engine: func() *query.Engine {
-		e, _ := app.Engine(context.Background())
-		return e
-	}, Hash: auth.HashPassword}
+		StagingDir: filepath.Join(dir, "tus"), CacheDir: filepath.Join(dir, "cache"), Files: testFiles,
+		Mail: testMail, Logs: testLogs, Origin: "http://studio.test"}
+	app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
 	srv := httptest.NewServer(app.Handler())
 	t.Cleanup(srv.Close)
 	return srv, svc

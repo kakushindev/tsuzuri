@@ -23,6 +23,7 @@ export function Users() {
   const [error, setError] = createSignal<string | undefined>();
   const [editing, setEditing] = createSignal<User | "new" | undefined>();
   const [q, setQ] = createSignal("");
+  const [inviting, setInviting] = createSignal(false);
   const admin = () => { const s = state(); return s.kind === "ready" && s.access.admin; };
 
   async function load() {
@@ -49,7 +50,10 @@ export function Users() {
           <button type="submit" class="btn btn-secondary"><Icon name="search" />{t("Search")}</button>
         </form>
         <span class="flex-1" />
-        <Show when={admin()}><button type="button" class="btn btn-primary" onClick={() => setEditing("new")}><Icon name="person_add" />{t("Create user")}</button></Show>
+        <Show when={admin()}>
+          <button type="button" class="btn btn-outline" onClick={() => setInviting(true)}><Icon name="forward_to_inbox" />{t("Invite user")}</button>
+          <button type="button" class="btn btn-primary" onClick={() => setEditing("new")}><Icon name="person_add" />{t("Create user")}</button>
+        </Show>
       </div>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
       <Show when={users()} fallback={<Show when={!error()}><p aria-busy="true">{t("Loading…")}</p></Show>}>
@@ -82,6 +86,9 @@ export function Users() {
             </div>
           </Show>
         )}
+      </Show>
+      <Show when={inviting()}>
+        <InviteDrawer roles={roles()} onClose={() => setInviting(false)} onSaved={() => { setInviting(false); void load(); }} />
       </Show>
       <Show when={editing()} keyed>
         {u => <UserDrawer user={u === "new" ? undefined : u} roles={roles()} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); void load(); }} />}
@@ -139,6 +146,29 @@ function UserDrawer(props: { user?: User; roles: Role[]; onClose: () => void; on
             body={t("The user loses access immediately. Items they created stay. This can't be undone.")} action={t("Delete user")}
             onConfirm={() => { setConfirm(false); void request(`/users/${u!.id}`, { method: "DELETE" }).then(props.onSaved, e => setError(errorText(e))); }} />
         </Show>
+      </div>
+    </Drawer>
+  );
+}
+
+function InviteDrawer(props: { roles: Role[]; onClose: () => void; onSaved: () => void }) {
+  const [email, setEmail] = createSignal("");
+  const [role, setRole] = createSignal("");
+  const [error, setError] = createSignal<string | undefined>();
+  async function send() {
+    try {
+      await request("/users/invite", { method: "POST", body: { email: email(), role: role() || null } });
+      props.onSaved();
+    } catch (e) { setError(errorText(e)); }
+  }
+  return (
+    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={t("Invite user")} crumb={t("User directory")} onConfirm={() => void send()}
+      confirmLabel={t("Send invitation")} width="min(560px, 100vw)">
+      <div class="grid gap-6">
+        <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
+        <TextField label={t("Email")} type="email" required value={email()} onInput={setEmail} autofocus
+          hint={t("They get a link to choose a password; it works for 7 days.")} />
+        <SelectField label={t("Role")} value={role()} onChange={setRole} options={[{ value: "", text: t("No role") }, ...props.roles.map(r => ({ value: r.id, text: r.name }))]} />
       </div>
     </Drawer>
   );

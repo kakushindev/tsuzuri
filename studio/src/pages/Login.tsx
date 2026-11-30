@@ -3,7 +3,7 @@ import { Icon } from "../components/Icon.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { ApiError, get } from "../lib/api.ts";
 import { loginError, t } from "../lib/i18n.ts";
-import { navigate, safeRedirect } from "../lib/router.ts";
+import { BASE, navigate, safeRedirect } from "../lib/router.ts";
 import { project, signIn, state } from "../lib/session.ts";
 
 type Provider = { name: string; label: string; icon: string | null; driver: string };
@@ -121,6 +121,7 @@ export function Login(props: { error?: string; redirect?: string }) {
                 <button type="submit" class="btn btn-primary btn-block" aria-disabled={busy() ? "true" : undefined}>
                   {busy() ? t("Signing in…") : t("Sign in")}
                 </button>
+                <a href={`${BASE}/forgot-password`}>{t("Forgot your password?")}</a>
               </form>
             </Show>
             <Show when={!local() && providers().length === 0}><Notice kind="warning">{t("Sign-in is turned off for this project. Ask an administrator to enable a sign-in method.")}</Notice></Show>

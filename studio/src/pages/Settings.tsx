@@ -14,6 +14,8 @@ const pages = [
   { id: "data-model", icon: "database", label: () => t("Data model") },
   { id: "policies", icon: "admin_panel_settings", label: () => t("Access policies") },
   { id: "translations", icon: "translate", label: () => t("Translations") },
+  { id: "activity", icon: "history", label: () => t("Activity") },
+  { id: "logs", icon: "terminal", label: () => t("System logs") },
 ];
 
 export function settingsTitle(page: string): string {

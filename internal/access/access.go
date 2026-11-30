@@ -79,6 +79,29 @@ func ForUser(ctx context.Context, db DB, userID string, ip netip.Addr) (*Account
 		ORDER BY x.sort NULLS LAST, p.id`, userID, a.Roles)
 }
 
+// ForRole resolves a role's chain and policies without a user (share
+// links that act as a role).
+func ForRole(ctx context.Context, db DB, roleID string, ip netip.Addr) (*Accountability, error) {
+	a := &Accountability{Role: roleID, IP: ip}
+	rows, err := db.Query(ctx, `WITH RECURSIVE chain(id, parent, depth) AS (
+			SELECT id, parent, 0 FROM public.tsuzuri_roles WHERE id = $1
+			UNION ALL
+			SELECT r.id, r.parent, c.depth + 1 FROM public.tsuzuri_roles r JOIN chain c ON r.id = c.parent WHERE c.depth < 32)
+		SELECT id::text FROM chain ORDER BY depth`, roleID)
+	if err != nil {
+		return nil, err
+	}
+	if a.Roles, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		return nil, err
+	}
+	if len(a.Roles) == 0 {
+		return nil, ErrInactive
+	}
+	return a, a.loadPolicies(ctx, db, `SELECT p.id, p.ip_access, p.admin_access, p.app_access, p.enforce_tfa
+		FROM public.tsuzuri_access x JOIN public.tsuzuri_policies p ON p.id = x.policy
+		WHERE x.role = ANY($1::uuid[]) ORDER BY x.sort NULLS LAST, p.id`, a.Roles)
+}
+
 // ErrInactive: the user doesn't exist or isn't active.
 var ErrInactive = fmt.Errorf("user is not active")
 
@@ -228,6 +251,7 @@ var appMinimum = []struct{ collection, actions, filter, validation string }{
 	{"tsuzuri_translations", "read", "", ""},
 	{"tsuzuri_presets", "read", `{"_or": [{"user": {"_eq": "$CURRENT_USER"}}, {"_and": [{"user": {"_null": true}}, {"role": {"_in": "$CURRENT_ROLES"}}]}, {"_and": [{"user": {"_null": true}}, {"role": {"_null": true}}]}]}`, ""},
 	{"tsuzuri_presets", "create,update,delete", `{"user": {"_eq": "$CURRENT_USER"}}`, `{"user": {"_eq": "$CURRENT_USER"}, "role": {"_null": true}}`},
+	{"tsuzuri_notifications", "read,update,delete", `{"recipient": {"_eq": "$CURRENT_USER"}}`, ""},
 }
 
 func decode(raw []byte, acc *Accountability) (map[string]any, error) {

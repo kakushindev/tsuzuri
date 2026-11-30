@@ -116,6 +116,9 @@ type responseStatus struct {
 
 func (w *responseStatus) WriteHeader(n int) { w.status = n; w.ResponseWriter.WriteHeader(n) }
 
+// Unwrap lets http.ResponseController reach Flush (log streams).
+func (w *responseStatus) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
 func routeFor(p string) string {
 	switch p {
 	case "/", "/healthz", "/readyz":

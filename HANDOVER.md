@@ -1,6 +1,6 @@
-# Handover: Tsuzuri v2, after step 12
+# Handover: Tsuzuri v2, phase B complete
 
-Updated 30 November 2026 for the next agent. The user's instruction is **"finish until phase B"**: finish IMPLEMENTATION.md step 13, and commit at each step boundary.
+Updated 30 November 2026 for the next agent. The user's instruction was **"finish until phase B"**: steps 1–13 are done. Phase C (step 14) only starts if the user asks, and commit at each step boundary.
 
 ## Read first
 
@@ -20,7 +20,7 @@ Updated 30 November 2026 for the next agent. The user's instruction is **"finish
 
 ## State
 
-Steps 1–12 are committed; step 12 (files and assets) is the latest commit.
+Steps 1–13 are committed; step 13 (accountability) is the latest commit.
 
 **Every build links libvips (cgo).** On macOS, run `brew install vips pkg-config`, then:
 
@@ -57,11 +57,16 @@ LC_ALL=C bash scripts/test-bootstrap.sh
 - The e2e suite runs the parity corpus, the runtime-role checks and 19 Playwright journeys. It needs `studio/dist` and Playwright's Chromium.
 - `test-bootstrap.sh` runs the v1 smoke tests.
 
-## Step 13: accountability (next)
+## What's open
 
-- `items.Hooks.Written` already exists, and every write path takes `h Hooks` (currently nil). Implement activity and revisions in the item transaction according to the collection's accountability setting. Collection meta `accountability` is `all`, `activity` or null.
-- Add comments (with mentions), shares (password, window, max uses, public viewer), notifications (in-app plus email), the system log stream, and the mailer for password reset and invites (AUTH-1).
-- Studio: the revisions timeline and compare modal, comments, shares and the notifications drawer (an empty state exists in `shell/Shell.tsx`). Add sidebar sections on the item page (`pages/Content.tsx` `ItemView`).
+Each step's "Open" list in IMPLEMENTATION.md says what's left. The main items:
+- Activity retention pruning and a v2 worker.
+- The 2FA enrollment UI.
+- The image editor.
+- Drag-and-drop with the existing keyboard alternatives.
+- The generated TypeScript client and `check-contract.mjs`.
+- A production Docker image build.
+- Release-gate runs: Authentik, a real S3 bucket, screen-reader recordings and the 100k-row performance check.
 
 ## Gotchas
 
@@ -75,3 +80,5 @@ LC_ALL=C bash scripts/test-bootstrap.sh
 - **Studio e2e** runs the API as the DB owner (managed mode). `TestEndToEnd` uses the locked runtime role.
 - **MinIO:** Docker Hub no longer serves `minio/minio`. The files matrix uses `cgr.dev/chainguard/minio` (override with `MINIO_IMAGE`).
 - **Axe in Playwright** waits for animations; drawers fade in.
+- **Never take a second pool connection inside a write transaction.** Use `App.CurrentEngine()` and resolve lookups before `BeginFunc`; `TestConcurrentWritesSmallPool` guards this.
+- **Studio e2e reads mail** from `E2E_MAIL_DIR` (`EMAIL_TRANSPORT=file`).

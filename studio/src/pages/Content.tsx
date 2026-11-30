@@ -2,6 +2,7 @@ import { createMemo, onSettled, Show } from "solid-js";
 import { Notice } from "../components/Notice.tsx";
 import { BrowseActions, BrowseBody, browseSidebar, useBrowse } from "./Browse.tsx";
 import { ItemActions, ItemForm, itemTitle, useItem } from "./Item.tsx";
+import { Comments, Revisions, Shares } from "./Collab.tsx";
 import { refreshSchema, schema } from "./DataModel.tsx";
 import { contentPath } from "../lib/content.ts";
 import { lang, t } from "../lib/i18n.ts";
@@ -48,7 +49,13 @@ function ItemView(props: { schema: Schema; collection: Collection; id?: string; 
     <Shell navLabel={t("Collections")} nav={<ContentNav />} crumb={`${t("Content")} › ${props.title}`} title={itemTitle(it, props.collection)}
       back={props.collection.meta?.singleton ? undefined : contentPath(props.collection.collection)}
       actions={<ItemActions it={it} collection={props.collection} />}
-      sidebar={[{ id: "info", icon: "info", title: t("Information"), open: true, body: (
+      sidebar={[...(it.isNew() || props.collection.meta?.singleton && !it.original()?.[it.pk()] ? [] : [
+        { id: "revisions", icon: "change_history", title: t("Revisions"), body: (
+          <Revisions schema={props.schema} collection={props.collection.collection} itemKey={String(props.id ?? it.original()?.[it.pk()])}
+            reloadKey={it.revision()} onApply={v => it.setEdited(e => ({ ...e, ...v }))} />) },
+        { id: "comments", icon: "chat", title: t("Comments"), body: <Comments collection={props.collection.collection} itemKey={String(props.id ?? it.original()?.[it.pk()])} /> },
+        { id: "shares", icon: "share", title: t("Shares"), body: <Shares collection={props.collection.collection} itemKey={String(props.id ?? it.original()?.[it.pk()])} /> },
+      ]), { id: "info", icon: "info", title: t("Information"), open: true, body: (
         <dl class="m-0 grid gap-2">
           <dt class="font-semibold">{t("Collection")}</dt><dd class="m-0"><code>{props.collection.collection}</code></dd>
           <Show when={!it.isNew()}><dt class="font-semibold">{t("Key")}</dt><dd class="m-0"><code>{String(it.original()?.[it.pk()] ?? "")}</code></dd></Show>

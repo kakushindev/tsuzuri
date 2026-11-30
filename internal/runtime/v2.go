@@ -22,11 +22,12 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 	v2api "tsuzuri/internal/api"
 	"tsuzuri/internal/auth"
 	"tsuzuri/internal/imaging"
 	"tsuzuri/internal/items"
-	"tsuzuri/internal/query"
+	"tsuzuri/internal/mail"
 	"tsuzuri/internal/storage"
 )
 
@@ -74,15 +75,21 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 		}
 		app.Files.ImportAllowPrivate = os.Getenv("FILES_IMPORT_ALLOW_PRIVATE") == "true"
 		imaging.Start()
-		app.Items = &items.Service{Engine: func() *query.Engine {
-			e, _ := app.Engine(context.Background())
-			return e
-		}, Hash: auth.HashPassword}
+		sender, err := mail.FromEnv(os.Getenv, func(m mail.Message) {
+			l.Info("email", zap.String("subject", m.Subject)) // never the recipient or the link
+		})
+		if err != nil {
+			return err
+		}
+		app.Mail = sender
+		app.Logs = v2api.NewLogRing(500)
+		reqLog := l.WithOptions(zap.WrapCore(func(c zapcore.Core) zapcore.Core { return zapcore.NewTee(c, app.Logs) }))
+		app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
 		cors, err := corsOrigins(os.Getenv("CORS_ORIGINS"))
 		if err != nil {
 			return err
 		}
-		h := &v2Handler{cors: cors, api: app.Handler(), studio: studio, public: d.volumes.public, ready: d.check, tele: d.tele, log: l}
+		h := &v2Handler{cors: cors, api: app.Handler(), studio: studio, public: d.volumes.public, ready: d.check, tele: d.tele, log: reqLog}
 		listener, err := net.Listen("tcp", c.addr)
 		if err != nil {
 			studio.Close()

@@ -49,6 +49,10 @@ export function interceptLinks(root: HTMLElement) {
 
 export type Route =
   | { name: "login"; error?: string; redirect?: string }
+  | { name: "shared"; id: string }
+  | { name: "forgot-password" }
+  | { name: "reset-password"; token: string }
+  | { name: "accept-invite"; token: string }
   | { name: "content"; collection?: string; id?: string; creating?: true }
   | { name: "users" }
   | { name: "files" }
@@ -61,6 +65,14 @@ export function match(path: string): Route {
   const parts = u.pathname.replace(/\/+$/, "").split("/").filter(Boolean).map(decodeURIComponent);
   if (parts[0] !== "admin" || parts.length === 1) return { name: "content" };
   switch (parts[1]) {
+    case "shared":
+      return parts[2] ? { name: "shared", id: parts[2] } : { name: "not-found" };
+    case "forgot-password":
+      return { name: "forgot-password" };
+    case "reset-password":
+      return { name: "reset-password", token: u.searchParams.get("token") ?? "" };
+    case "accept-invite":
+      return { name: "accept-invite", token: u.searchParams.get("token") ?? "" };
     case "login":
       return { name: "login", error: u.searchParams.get("error") ?? undefined, redirect: u.searchParams.get("redirect") ?? undefined };
     case "content":

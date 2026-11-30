@@ -59,6 +59,9 @@ type Collection struct {
 	Fields     map[string]*Field
 	Order      []string // field order for "*": by meta sort, then name
 	Singleton  bool
+	// Accountability: "all" records activity and revisions, "activity"
+	// activity only, "" nothing (PRD SET-9).
+	Accountability string
 }
 
 // Condition is one field condition rule.
@@ -107,6 +110,9 @@ func NewModel(s *schema.Snapshot) *Model {
 	for _, c := range s.Collections {
 		if c.Schema != nil {
 			m.Collections[c.Collection] = &Collection{Name: c.Collection, Fields: map[string]*Field{}, Singleton: c.Meta != nil && c.Meta.Singleton}
+			if c.Meta != nil && c.Meta.Accountability != nil {
+				m.Collections[c.Collection].Accountability = *c.Meta.Accountability
+			}
 		}
 	}
 	for _, f := range s.Fields {

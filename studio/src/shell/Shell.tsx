@@ -4,8 +4,9 @@ import { Tooltip } from "@kobalte/core/tooltip";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
+import { get, request } from "../lib/api.ts";
 import { EmptyState } from "../components/Notice.tsx";
-import { t } from "../lib/i18n.ts";
+import { lang, t } from "../lib/i18n.ts";
 import { BASE, location, navigate } from "../lib/router.ts";
 import { displayName, project, signOut, state } from "../lib/session.ts";
 
@@ -61,8 +62,9 @@ function ModuleRail(props: { onNotifications: () => void }) {
         )}
       </For>
       <div class="rail-spacer" />
-      <RailButton label={t("Notifications")} onClick={props.onNotifications}>
+      <RailButton label={unread() ? t("Notifications, {n} unread", { n: unread() }) : t("Notifications")} onClick={props.onNotifications}>
         <Icon name="notifications" />
+        <Show when={unread()}><span class="badge" aria-hidden="true">{unread()}</span></Show>
       </RailButton>
       <DropdownMenu placement="right-end">
         <DropdownMenu.Trigger class="rail-button" aria-label={t("Your account")}>
@@ -83,7 +85,25 @@ function ModuleRail(props: { onNotifications: () => void }) {
   );
 }
 
+type Note = { id: number; subject: string; message: string | null; collection: string | null; item: string | null; timestamp: string; status: string };
+
+const [notes, setNotes] = createSignal<Note[]>([]);
+const unread = () => notes().filter(n => n.status === "inbox").length;
+async function loadNotes() {
+  try { setNotes(await get<Note[]>("/notifications", { fields: "id,subject,message,collection,item,timestamp,status", sort: "-id", limit: 50 })); } catch { /* no access */ }
+}
+let polling: number | undefined;
+function pollNotes() {
+  if (polling !== undefined) return;
+  void loadNotes();
+  polling = window.setInterval(() => { if (document.visibilityState === "visible") void loadNotes(); }, 60_000);
+}
+
 function NotificationsDrawer(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [archived, setArchived] = createSignal(false);
+  createEffect(() => props.open, open => { if (open) void loadNotes(); });
+  const shown = () => notes().filter(n => (n.status === "archived") === archived());
+  const setStatus = (n: Note, status: string) => void request(`/notifications/${n.id}`, { method: "PATCH", body: { status } }).then(loadNotes, () => undefined);
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <Dialog.Portal>
@@ -93,7 +113,28 @@ function NotificationsDrawer(props: { open: boolean; onOpenChange: (open: boolea
             <div class="header-titles"><Dialog.Title class="header-title">{t("Notifications")}</Dialog.Title></div>
             <Dialog.CloseButton class="btn-icon" aria-label={t("Close")}><Icon name="close" /></Dialog.CloseButton>
           </div>
-          <EmptyState icon="notifications" title={t("No notifications")}>{t("Mentions, assignments and finished exports appear here.")}</EmptyState>
+          <div class="px-4 flex gap-2" role="group" aria-label={t("Show")}>
+            <button type="button" class={"btn " + (archived() ? "btn-outline" : "btn-secondary")} aria-pressed={archived() ? "false" : "true"} onClick={() => setArchived(false)}>{t("Inbox")}</button>
+            <button type="button" class={"btn " + (archived() ? "btn-secondary" : "btn-outline")} aria-pressed={archived() ? "true" : "false"} onClick={() => setArchived(true)}>{t("Archive")}</button>
+          </div>
+          <Show when={shown().length} fallback={<EmptyState icon="notifications" title={t("No notifications")}>{t("Mentions, assignments and finished exports appear here.")}</EmptyState>}>
+            <ul class="list-none m-0 p-4 grid gap-3 overflow-auto" aria-label={t("Notifications")}>
+              <For each={shown()}>{n => (
+                <li class="card p-3 grid gap-1">
+                  <strong class="text-fg-accent">{n.subject}</strong>
+                  <span class="text-xs">{new Date(n.timestamp).toLocaleString(lang())}</span>
+                  <span class="flex gap-2 flex-wrap">
+                    <Show when={n.collection && n.item}>
+                      <a class="btn btn-secondary min-h-9" href={`${BASE}/content/${encodeURIComponent(n.collection!)}/${encodeURIComponent(n.item!)}`}
+                        onClick={() => { setStatus(n, "archived"); props.onOpenChange(false); }}>{t("Open item")}</a>
+                    </Show>
+                    <button type="button" class="btn btn-outline min-h-9" onClick={() => setStatus(n, n.status === "inbox" ? "archived" : "inbox")}>
+                      {n.status === "inbox" ? t("Archive") : t("Move to inbox")}</button>
+                  </span>
+                </li>
+              )}</For>
+            </ul>
+          </Show>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog>
@@ -115,6 +156,7 @@ export function Shell(props: {
   const [navMode, setNavMode] = createSignal<"open" | "collapsed" | "overlay">("open");
   const [sidebarMode, setSidebarMode] = createSignal<"default" | "collapsed" | "open">("default");
   const [notifications, setNotifications] = createSignal(false);
+  onSettled(pollNotes);
   const [scrolled, setScrolled] = createSignal(false);
   let main!: HTMLElement;
 

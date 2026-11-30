@@ -51,6 +51,7 @@ type Service struct {
 	Engine func() *query.Engine
 	Hash   func(ctx context.Context, plain string) (string, error) // for hash fields
 	Now    func() time.Time
+	Hooks  Hooks // default hooks: activity and revisions
 }
 
 func (s *Service) now() time.Time {
@@ -60,7 +61,8 @@ func (s *Service) now() time.Time {
 	return time.Now()
 }
 
-// Hooks lets step 13 record revisions and activity in the same transaction.
+// Hooks records activity and revisions in the same transaction (PRD
+// SET-9). Calls without their own hooks use Service.Hooks.
 type Hooks interface {
 	Written(ctx context.Context, tx pgx.Tx, collection, action, key string, delta map[string]any) error
 }
@@ -127,6 +129,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	}
 	if err := s.writeChildren(ctx, tx, w, user, e, c, key, payload, true); err != nil {
 		return "", err
+	}
+	if h == nil {
+		h = s.Hooks
 	}
 	if h != nil {
 		if err := h.Written(ctx, tx, collection, "create", key, values); err != nil {
@@ -226,6 +231,9 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	if err := s.writeChildren(ctx, tx, w, user, e, c, key, payload, false); err != nil {
 		return err
 	}
+	if h == nil {
+		h = s.Hooks
+	}
 	if h != nil {
 		return h.Written(ctx, tx, collection, "update", key, values)
 	}
@@ -254,6 +262,9 @@ func (s *Service) Delete(ctx context.Context, tx pgx.Tx, w Writer, collection, k
 	}
 	if tag.RowsAffected() == 0 {
 		return forbidden()
+	}
+	if h == nil {
+		h = s.Hooks
 	}
 	if h != nil {
 		return h.Written(ctx, tx, collection, "delete", key, nil)

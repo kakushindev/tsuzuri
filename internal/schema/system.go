@@ -20,6 +20,7 @@ type sysField struct {
 
 type sysCollection struct {
 	name, icon, display string
+	untracked           bool // no activity or revisions for writes here
 	fields              []sysField
 	// one-to-many aliases: alias field → many collection.field
 	aliases map[string][2]string
@@ -100,6 +101,39 @@ var systemCollections = []sysCollection{
 		field("layout_options", "json", "cast-json"), field("refresh_interval", "integer"),
 		field("filter", "json", "cast-json"), field("icon", "string", "required", "default"), field("color", "string"),
 	}},
+	{name: "tsuzuri_activity", icon: "history", display: "{{action}} {{collection}}", untracked: true, fields: []sysField{
+		field("id", "bigInteger", "required", "default", "readonly", "autokey"),
+		field("action", "string", "required"), field("user", "uuid", "->tsuzuri_users"),
+		field("timestamp", "timestamp", "required", "default", "readonly"), field("ip", "string"), field("user_agent", "string"),
+		field("collection", "string", "required"), field("item", "string", "required"), field("origin", "string"),
+	}},
+	{name: "tsuzuri_revisions", icon: "change_history", display: "{{collection}} {{item}}", untracked: true, fields: []sysField{
+		field("id", "bigInteger", "required", "default", "readonly", "autokey"),
+		field("activity", "bigInteger", "required", "->tsuzuri_activity"), field("collection", "string", "required"),
+		field("item", "string", "required"), field("data", "json", "cast-json"), field("delta", "json", "cast-json"),
+	}},
+	{name: "tsuzuri_comments", icon: "chat", display: "{{comment}}", untracked: true, fields: []sysField{
+		field("id", "uuid", "uuid", "required", "default", "readonly"),
+		field("collection", "string", "required"), field("item", "string", "required"), field("comment", "text", "required"),
+		field("date_created", "timestamp", "date-created", "required", "default", "readonly"),
+		field("date_updated", "timestamp", "date-updated", "readonly"),
+		field("user_created", "uuid", "user-created", "readonly", "->tsuzuri_users"),
+		field("user_updated", "uuid", "user-updated", "readonly", "->tsuzuri_users"),
+	}},
+	{name: "tsuzuri_shares", icon: "share", display: "{{name}}", untracked: true, fields: []sysField{
+		field("id", "uuid", "uuid", "required", "default", "readonly"),
+		field("name", "string"), field("collection", "string", "required"), field("item", "string", "required"),
+		field("role", "uuid", "->tsuzuri_roles"), field("user_created", "uuid", "user-created", "readonly", "->tsuzuri_users"),
+		field("date_created", "timestamp", "date-created", "required", "default", "readonly"),
+		field("date_start", "timestamp"), field("date_end", "timestamp"),
+		field("times_used", "integer", "required", "default", "readonly"), field("max_uses", "integer"),
+	}},
+	{name: "tsuzuri_notifications", icon: "notifications", display: "{{subject}}", untracked: true, fields: []sysField{
+		field("id", "bigInteger", "required", "default", "readonly", "autokey"),
+		field("timestamp", "timestamp", "required", "default", "readonly"), field("status", "string", "required", "default"),
+		field("recipient", "uuid", "required", "->tsuzuri_users"), field("sender", "uuid", "->tsuzuri_users"),
+		field("subject", "string", "required"), field("message", "text"), field("collection", "string"), field("item", "string"),
+	}},
 	{name: "tsuzuri_folders", icon: "folder", display: "{{name}}", fields: []sysField{
 		field("id", "uuid", "uuid", "required", "default", "readonly"),
 		field("name", "string", "required"), field("parent", "uuid", "->tsuzuri_folders"),
@@ -128,7 +162,8 @@ var SystemEndpoints = map[string]string{
 	"tsuzuri_users": "users", "tsuzuri_roles": "roles", "tsuzuri_policies": "policies",
 	"tsuzuri_files": "files", "tsuzuri_folders": "folders", "tsuzuri_access": "access",
 	"tsuzuri_permissions": "permissions", "tsuzuri_translations": "translations",
-	"tsuzuri_presets": "presets",
+	"tsuzuri_presets": "presets", "tsuzuri_activity": "activity", "tsuzuri_revisions": "revisions",
+	"tsuzuri_comments": "comments", "tsuzuri_shares": "shares", "tsuzuri_notifications": "notifications",
 }
 
 // IsSystem reports whether a collection name is reserved for the system.
@@ -143,8 +178,12 @@ func WithSystem(s *Snapshot) *Snapshot {
 	out.Relations = append([]Relation{}, s.Relations...)
 	for _, c := range systemCollections {
 		icon, display := c.icon, c.display
+		var accountability *string
+		if !c.untracked && c.name != "tsuzuri_presets" {
+			accountability = ptr("all")
+		}
 		out.Collections = append(out.Collections, Collection{Collection: c.name,
-			Meta:   &CollectionMeta{Collection: c.name, Icon: &icon, DisplayTemplate: &display, Hidden: true, Collapse: "open", Accountability: ptr("all")},
+			Meta:   &CollectionMeta{Collection: c.name, Icon: &icon, DisplayTemplate: &display, Hidden: true, Collapse: "open", Accountability: accountability},
 			Schema: &CollectionSchema{Name: c.name}})
 		for i, sf := range c.fields {
 			sort := i + 1

@@ -28,7 +28,9 @@ func (c client) do(method, path string, body any) (int, json.RawMessage, string)
 		rd = strings.NewReader(string(b))
 	}
 	req, _ := http.NewRequest(method, c.url+"/api/v1"+path, rd)
-	req.Header.Set("Authorization", "Bearer "+c.tok)
+	if c.tok != "" {
+		req.Header.Set("Authorization", "Bearer "+c.tok)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {

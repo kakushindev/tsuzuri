@@ -203,6 +203,46 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 - Not built yet: the image editor (crop and rotate saved as a new file), video and PDF thumbnails, and AVIF quality tuning by visual comparison.
 - A real S3/R2 bucket run remains a release-gate check.
 
+### Step 13 progress
+
+**Built.**
+- **Activity and revisions.** Every item write records an activity row (action, user, IP, user agent, origin), and on `all` collections a revision with the item after the write and the changed fields. Both happen in the write's own transaction, through a default hook on the item service, so nested and batch writes are covered. No-op updates record nothing. Revisions keep model fields only, so password hashes and TOTP secrets never enter them. `/activity` and `/revisions` are read-only system collections.
+- **Item-scoped endpoints.** `GET /items/{c}/{id}/revisions` returns only the fields the caller can read. `GET`/`POST /items/{c}/{id}/comments` support `@<user id>` mentions, which notify only mentioned users who can read the item. Authors edit and delete their own comments. Both require read access to the item.
+- **Shares.**
+  - Creating a share needs the collection's `share` permission.
+  - Options: password (Argon2id), start and end dates, and maximum uses.
+  - The public endpoints are `/shares/{id}/info` and `/shares/{id}/view`. A view counts one use atomically.
+  - Shared items are read as the share's role or as its creator, so a link never widens access.
+  - Owners or admins revoke links.
+- **Notifications.** In-app, with an email when the user enables it. App-access users read, archive and delete their own.
+- **Mail.** SMTP with STARTTLS or implicit TLS, and refusal of header injection. The default `log` transport records subjects only. A `file` transport catches mail in development and tests.
+- **Password reset and invitations.** Both use one-time links stored as hashes. Resets expire in 1 hour, invitations in 7 days. A reset request gives the same answer for unknown addresses. Setting a new password ends sessions and resets lockout.
+- **Live log stream.** `GET /server/logs` (server-sent events, admin) streams a ring of the runtime's request logs: route templates, status and timing only.
+- **Migration.** Migration 016 adds the tables and `activity_retention_days`.
+- **Studio.** The item sidebar has Revisions (a timeline grouped by day, a compare modal, and restore of selected fields into the form), Comments (with a mention picker) and Shares (create, copy, uses, revoke). The rail shows notifications with an unread count. Public pages cover the share viewer, forgot and reset password, and invitation acceptance; the sign-in page links to "Forgot your password?". Settings gains Activity and System logs pages, and the user directory can invite users. All 719 strings have Indonesian translations.
+- **Pool-exhaustion fix.** Code inside a write transaction (the item service, activity hooks, comment mentions) asked the pool for a second connection. Enough concurrent writes could deadlock. It now uses the engine the request already loaded and resolves mentions before the transaction.
+
+**Evidence.**
+- `TestAccountability` covers revisions and deltas, a no-op update, field-filtered revisions, credentials kept out, activity rows, the read-only activity endpoint, mentions (a reader is notified and emailed, an outsider isn't), notification ownership, and comment ownership.
+- `TestShares` covers password, maximum uses, expiry, share permission, read-as-creator and revoke ownership.
+- `TestPasswordResetAndInvite` covers unknown addresses, a weak password, one-time use and sign-in after reset and acceptance.
+- `TestLogStream` covers the backlog and admins-only access.
+- `TestConcurrentWritesSmallPool` runs 12 concurrent writes on a 2-connection pool.
+- Five new Chromium journeys:
+  - Revisions compared and restored.
+  - A mention reaching another user's bell and drawer.
+  - A password-protected share opened, then revoked.
+  - An invitation, then forgot password and reset, with the link refused the second time.
+  - The activity page and live log.
+- The full run: 26 journeys, the files matrix, parity and the v1 smoke suite.
+
+**Open.**
+- Pruning by `activity_retention_days` is stored but not run; the worker is still v1.
+- Activity export.
+- Two-factor enrollment UI on the account page; the API exists.
+- An Authentik run of the OIDC flows (release gate).
+- Content versions (EDT-8) are phase D.
+
 ## 2. Stack deliverables by step
 
 - **Step 1 — contract baseline:** pin Fuego, `kin-openapi` and a separate OpenAPI 3.1 validator in CI. Diff the merged spec for the reference fixture against the last released baseline. An incompatible change to a system route needs a new API version.
