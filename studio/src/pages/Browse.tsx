@@ -13,6 +13,7 @@ import { renderTemplate, show } from "../lib/display.ts";
 import { thumbURL } from "../lib/files.ts";
 import { lang, t } from "../lib/i18n.ts";
 import { subscribe } from "../lib/realtime.ts";
+import { ManualFlows } from "./Flows.tsx";
 import { location, navigate } from "../lib/router.ts";
 import type { Collection, Field, Schema } from "../lib/schema.ts";
 import { state } from "../lib/session.ts";
@@ -53,6 +54,7 @@ export function useBrowse(schema: () => Schema, collection: () => Collection) {
   const [loading, setLoading] = createSignal(false);
   const [refresh, setRefresh] = createSignal(0);
   const [interval, setIntervalSecs] = createSignal<number | null>(null);
+  const [selected, setSelected] = createSignal<string[]>([]);
 
   // The saved view (or a bookmark from ?bookmark=).
   createEffect(() => [name(), bookmarkId()] as const, ([c, b]) => {
@@ -115,7 +117,8 @@ export function useBrowse(schema: () => Schema, collection: () => Collection) {
   onCleanup(() => { window.clearTimeout(timer); window.clearTimeout(liveTimer); current?.abort(); });
 
   const update = (patch: Partial<View>) => setView(v => ({ ...v, page: "page" in patch ? patch.page! : 1, ...patch }));
-  return { view, update, rows, total, error, loading, reload: () => setRefresh(n => n + 1), preset, interval, setInterval: setIntervalSecs, bookmarkId };
+  return { view, update, rows, total, error, loading, reload: () => setRefresh(n => n + 1), preset, interval, setInterval: setIntervalSecs, bookmarkId,
+    selected, setSelected };
 }
 
 type Browse = ReturnType<typeof useBrowse>;
@@ -145,7 +148,7 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
   const pk = () => primaryKey(props.schema, name())?.field ?? "id";
   const fields = createMemo(() => collectionFields(props.schema, name()));
   const fieldOf = (f: string) => fields().find(x => x.field === f);
-  const [selected, setSelected] = createSignal<string[]>([]);
+  const [selected, setSelected] = [b.selected, b.setSelected];
   const [confirm, setConfirm] = createSignal<"delete" | "archive" | "unarchive" | undefined>();
   const [batchEdit, setBatchEdit] = createSignal(false);
   const [actionError, setActionError] = createSignal<string | undefined>();
@@ -488,6 +491,7 @@ export function browseSidebar(b: Browse, schema: Schema, collection: Collection)
           { value: "60", text: t("1 minute") }, { value: "300", text: t("5 minutes") }]} />
     ) },
     { id: "export", icon: "import_export", title: t("Import and export"), body: <ImportExport b={b} schema={schema} collection={collection} /> },
+    { id: "flows", icon: "bolt", title: t("Flows"), body: <ManualFlows collection={name} keys={b.selected} onDone={b.reload} /> },
   ];
 }
 

@@ -6,6 +6,7 @@ import { BASE, location, match, navigate } from "./lib/router.ts";
 import { collections, load, signOut, state } from "./lib/session.ts";
 import { Account } from "./pages/Account.tsx";
 import { Login } from "./pages/Login.tsx";
+import { FlowPage, FlowsList } from "./pages/Flows.tsx";
 import { AppearanceSettings, ProjectSettings, SettingsNav, settingsTitle } from "./pages/Settings.tsx";
 import { CollectionPage, collectionTitle, DataModel } from "./pages/DataModel.tsx";
 import { Policies, PolicyPage } from "./pages/Policies.tsx";
@@ -43,7 +44,7 @@ function Studio() {
         {r => {
           const page = () => (r() as { page: string }).page;
           const sub = () => (r() as { sub?: string }).sub;
-          const title = () => page() === "data-model" && sub() ? collectionTitle(sub()!) : page() === "policies" && sub() ? t("Policy") : settingsTitle(page());
+          const title = () => page() === "data-model" && sub() ? collectionTitle(sub()!) : page() === "policies" && sub() ? t("Policy") : page() === "flows" && sub() ? t("Flow") : settingsTitle(page());
           const crumb = () => sub() ? `${t("Settings")} › ${settingsTitle(page())}` : t("Settings");
           return (
             <Shell navLabel={t("Settings")} nav={<SettingsNav />} crumb={crumb()} title={title()}>
@@ -56,6 +57,8 @@ function Studio() {
                   <Match when={page() === "policies" && !sub()}><Policies /></Match>
                   <Match when={page() === "policies" && sub()} keyed>{id => <PolicyPage id={id as string} />}</Match>
                   <Match when={page() === "translations"}><Translations /></Match>
+                  <Match when={page() === "flows" && !sub()}><FlowsList /></Match>
+                  <Match when={page() === "flows" && sub()} keyed>{id => <FlowPage id={id as string} />}</Match>
                   <Match when={page() === "activity"}><ActivityLog /></Match>
                   <Match when={page() === "logs"}><SystemLogs /></Match>
                 </Switch>

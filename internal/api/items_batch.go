@@ -97,6 +97,13 @@ func (h itemsHandler) updateBatch(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(edits, func(i, j int) bool { return edits[i].key < edits[j].key })
 	ctx := r.Context()
+	for i := range edits {
+		var err error
+		if edits[i].data, err = h.a.runFilters(ctx, c, collection, "update", []string{edits[i].key}, edits[i].data); err != nil {
+			fail(w, r, err)
+			return
+		}
+	}
 	if err := pgx.BeginFunc(ctx, h.a.DB, func(tx pgx.Tx) error {
 		for _, edit := range edits {
 			if err := h.a.Items.Update(ctx, tx, c.Writer, c.User(), collection, edit.key, edit.data, "", nil); err != nil {
@@ -135,6 +142,14 @@ func (h itemsHandler) deleteBatch(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Slice(edits, func(i, j int) bool { return edits[i].key < edits[j].key })
 	ctx := r.Context()
+	batchKeys := make([]string, len(edits))
+	for i := range edits {
+		batchKeys[i] = edits[i].key
+	}
+	if _, err := h.a.runFilters(ctx, c, collection, "delete", batchKeys, nil); err != nil {
+		fail(w, r, err)
+		return
+	}
 	if err := pgx.BeginFunc(ctx, h.a.DB, func(tx pgx.Tx) error {
 		for _, edit := range edits {
 			if err := h.a.Items.Delete(ctx, tx, c.Writer, collection, edit.key, nil); err != nil {

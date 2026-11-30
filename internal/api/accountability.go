@@ -23,6 +23,8 @@ type actorKey struct{}
 // actor is who is writing, for activity rows.
 type actor struct {
 	user, ip, userAgent, origin string
+	flowDepth                   int  // writes made by flows, nested this deep
+	noFlowEvents                bool // a flow operation with "emit events" off
 }
 
 func withActor(r *http.Request, c *Caller) *http.Request {
@@ -46,6 +48,11 @@ func (h activityHooks) Written(ctx context.Context, tx pgx.Tx, collection, actio
 	if collection != "tsuzuri_activity" && collection != "tsuzuri_revisions" {
 		if err := events.Publish(ctx, tx, events.Event{Collection: collection, Action: action, Key: key, User: act.user, Origin: act.origin}); err != nil {
 			return err
+		}
+		if !act.noFlowEvents {
+			if err := h.a.enqueueActions(ctx, tx, collection, action, key, values, act); err != nil {
+				return fmt.Errorf("queue flows: %w", err)
+			}
 		}
 	}
 	if c.Accountability == "" {

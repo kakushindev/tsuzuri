@@ -43,7 +43,10 @@ type App struct {
 	Logs       *LogRing    // recent request logs for the live stream
 	Events     *events.Bus // committed changes (realtime, flows, caches)
 	Realtime   RealtimeConfig
+	Flows      FlowsConfig
 
+	flowOnce      sync.Once
+	flowSt        *flowState
 	presenceOnce  sync.Once
 	presenceRooms *presenceHub
 

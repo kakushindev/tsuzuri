@@ -86,3 +86,6 @@ Each step's "Open" list in IMPLEMENTATION.md says what's left. The main items:
 - **WebSocket tests** read through a background goroutine (`dial` in `realtime_integration_test.go`). Cancelling a `coder/websocket` read context closes the connection.
 - **Live forms:** an unedited item form reloads when someone else saves it, so a conflict test must leave unsaved input in the second editor first.
 - **Read-only widgets render `disabled`,** so they can't take focus.
+- **Flow filters run before the write transaction** (`runFilters` in every write handler) because their operations read and write through the pool. Action flows are queued inside the transaction (`enqueueActions` in `activityHooks.Written`) and never query the pool there.
+- **`fastschema/qjs` panics** on every call after a context timeout closes the module. `flows.script` recovers and reports `script_timeout`. Each run gets a fresh runtime and an empty temporary directory, since the library mounts its working directory at `/`.
+- **`TestLatestMatchesNewestFile`** (`db/migrate_test.go`) must be bumped with each migration.

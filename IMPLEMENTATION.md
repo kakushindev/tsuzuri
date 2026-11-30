@@ -257,7 +257,31 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 - `TestPresence` covers rooms, focus, an outsider refused, leave on disconnect and the project switch.
 - A Chromium journey: two editors see each other, the soft lock and "Edit anyway", a live form refresh, a live list update and the setting.
 
-**Open in step 14.** Flows (FLW-1..4), GraphQL (API-3), the response cache (API-7), the TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6).
+**Built: flows (FLW-1..4).**
+- **Tables.** Migration 018 adds `tsuzuri_flows` and `tsuzuri_operations` (Directus columns, with resolve and reject links), `tsuzuri_flow_runs` (run logs), `tsuzuri_flow_jobs` (a queue) and `flow_run_retention_days`. `/flows`, `/operations` and `/flows/runs` are admin system collections. Studio users can read active manual flows, so the studio can show their buttons.
+- **Engine** (`internal/flows`). It walks the graph: success follows `resolve`, an error follows `reject`, and an error with no reject path fails the run. Each operation's options are rendered against the data chain (`$trigger`, `$last`, `$accountability`, `$env` from `FLOWS_ENV_ALLOW_LIST`, and each operation's key). A placeholder that fills a whole string keeps its type. JSON option strings are parsed before rendering, so quotes in values can't break them. Runs stop after 1,000 steps or 8 levels of flows starting flows.
+- **Triggers.**
+  - Event filters run before the write's transaction, on REST, batch and WebSocket writes. A failure cancels the write with the operation's status and message. With `return: $last`, the last result replaces the payload.
+  - Event actions are queued inside the write's transaction, so they run once and only after a commit.
+  - Webhooks: GET or POST `/flows/trigger/{id}`, sync or async, returning `$last`, `$all` or a key.
+  - Schedules: cron with optional seconds. The next run is claimed with a compare-and-set, so it runs once across instances.
+  - Another flow (`trigger` operation, serial, batch or parallel over a list).
+  - Manual: studio users with read access, on the flow's collections, with optional confirmation.
+  - Queued jobs are claimed with `SKIP LOCKED` and retried once after a crash.
+- **Operations.** All 15: condition, run script, create, read, update and delete data (permissions from the trigger, full, public or a role; "emit events" off by default), send email (Markdown or HTML), send notification, request URL (refuses private networks unless `FLOWS_REQUEST_ALLOW_PRIVATE=true`; 5 MB and 30 s limits), transform, trigger flow, sleep, log, JSON web token (HS256/384/512) and throw error. Flow writes have origin `flow` in activity.
+- **Script sandbox.** QuickJS compiled to WebAssembly (`fastschema/qjs` on wazero). It has no network and no host functions, and sees only an empty temporary directory; the `std` and `os` modules are removed. Limits: `FLOWS_SCRIPT_TIMEOUT` (default 10 s) and `FLOWS_SCRIPT_MAX_MEMORY_MB` (default 32).
+- **Run logs.** Accountability `all` stores the trigger and every step (options, result, duration, error). `activity` stores the run without data. Values under keys like password, token, secret or authorization are replaced, as are request header values. Runs older than the retention setting are pruned hourly.
+- **Studio.** Settings › Flows lists flows. The flow page shows a canvas: the trigger card, operation cards on a 14 px grid with drag to move (position fields in the drawer for keyboards), solid success and dashed failure links, and "+" buttons to add an operation on either path. It also lists run logs, each with a step-by-step drawer. Item sidebars run manual flows on the open item, and browse sidebars on the selected items.
+- **Mail** gained an HTML part (multipart/alternative) for flow emails.
+
+**Evidence.**
+- `TestFlowTriggers`: a blocking filter rejects with its own status and message on create, update and batch update, and its failure is in the run log; a filter rewrites the payload; an action hook writes after commit with origin `flow`; sync and async webhooks, the method check and deactivation; a schedule firing every second; flows triggering flows (serial and parallel); and manual runs (visible to editors, refused anonymously and on other collections).
+- `TestFlowOperations`: every operation in one chain, the run log with all 12 steps and no secrets, `$trigger` permissions falling back to public on an anonymous webhook, an unhandled script error answering 500 and being logged, a `file:` URL refused, and activity-only logging.
+- `TestFlowLoopsStop`: a flow that re-triggers itself stops.
+- `internal/flows` unit tests cover templates, conditions, the graph, depth and cycle limits, JWT, redaction and the sandbox: no `std`, `os` or module imports, a memory limit, a timeout, and a clean run after a timeout.
+- Two Chromium journeys: building a manual flow on the canvas, running it from an item with confirmation and reading its log; and a blocking flow stopping a save in the editor while keeping the input.
+
+**Open in step 14.** GraphQL (API-3), the response cache (API-7), the TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6). For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
 
 ## 2. Stack deliverables by step
 

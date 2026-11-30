@@ -47,6 +47,7 @@ func (a *App) routes() {
 	a.collabRoutes()
 	a.logRoutes()
 	a.realtimeRoutes()
+	a.flowRoutes()
 	fuego.GetStd(a.server.F, BasePath+"/openapi.json", a.withCaller(a.server.SpecHandler(a.collectionDocs)).ServeHTTP, fuego.OptionHide())
 }
 
@@ -111,6 +112,9 @@ func (a *App) systemRoutes() {
 			continue
 		case "tsuzuri_activity", "tsuzuri_revisions":
 			continue // written only by the system
+		case "tsuzuri_flow_runs":
+			fuego.DeleteStd(a.server.F, one, bind(h.Delete), hide) // runs are written by the engine
+			continue
 		case "tsuzuri_comments", "tsuzuri_shares":
 			continue // writes through their own routes (accountability.go)
 		default:
@@ -298,6 +302,13 @@ func (h itemsHandler) Create(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, &Error{Status: 400, Code: "invalid_payload", Message: "body must be an object or an array of objects"})
 		return
 	}
+	for i := range payloads {
+		var err error
+		if payloads[i], err = h.a.runFilters(r.Context(), c, collection, "create", nil, payloads[i]); err != nil {
+			fail(w, r, err)
+			return
+		}
+	}
 	var keys []string
 	err := pgx.BeginFunc(r.Context(), h.a.DB, func(tx pgx.Tx) error {
 		for _, p := range payloads {
@@ -355,6 +366,11 @@ func (h itemsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	payload, err := h.a.runFilters(r.Context(), c, collection, "update", []string{key}, payload)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	binding := itemRevisionBinding(collection, key, c.User())
 	var expected string
 	var q *query.Query
@@ -376,7 +392,7 @@ func (h itemsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		q.WithRevision = true
 	}
 	var saved *query.Result
-	err := pgx.BeginFunc(r.Context(), h.a.DB, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(r.Context(), h.a.DB, func(tx pgx.Tx) error {
 		err := h.a.Items.Update(r.Context(), tx, c.Writer, c.User(), collection, key, payload, expected, nil)
 		if q == nil {
 			return err
@@ -425,6 +441,10 @@ func (h itemsHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 	collection, ok := h.coll(w, r)
 	if !ok {
+		return
+	}
+	if _, err := h.a.runFilters(r.Context(), c, collection, "delete", []string{r.PathValue("id")}, nil); err != nil {
+		fail(w, r, err)
 		return
 	}
 	err := pgx.BeginFunc(r.Context(), h.a.DB, func(tx pgx.Tx) error {

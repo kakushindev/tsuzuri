@@ -134,6 +134,31 @@ var systemCollections = []sysCollection{
 		field("recipient", "uuid", "required", "->tsuzuri_users"), field("sender", "uuid", "->tsuzuri_users"),
 		field("subject", "string", "required"), field("message", "text"), field("collection", "string"), field("item", "string"),
 	}},
+	{name: "tsuzuri_flows", icon: "bolt", display: "{{name}}", fields: []sysField{
+		field("id", "uuid", "uuid", "required", "default", "readonly"),
+		field("name", "string", "required"), field("icon", "string"), field("color", "string"), field("description", "text"),
+		field("status", "string", "required", "default"), field("trigger", "string"), field("accountability", "string", "default"),
+		field("options", "json", "cast-json", "required", "default"), field("operation", "uuid", "->tsuzuri_operations"),
+		field("date_created", "timestamp", "date-created", "required", "default", "readonly"),
+		field("user_created", "uuid", "user-created", "readonly", "->tsuzuri_users"),
+	}, aliases: map[string][2]string{"operations": {"tsuzuri_operations", "flow"}}},
+	{name: "tsuzuri_operations", icon: "account_tree", display: "{{name}}", fields: []sysField{
+		field("id", "uuid", "uuid", "required", "default", "readonly"),
+		field("name", "string"), field("key", "string", "required"), field("type", "string", "required"),
+		field("position_x", "integer", "required", "default"), field("position_y", "integer", "required", "default"),
+		field("options", "json", "cast-json", "required", "default"),
+		field("resolve", "uuid", "->tsuzuri_operations"), field("reject", "uuid", "->tsuzuri_operations"),
+		field("flow", "uuid", "required", "->tsuzuri_flows"),
+		field("date_created", "timestamp", "date-created", "required", "default", "readonly"),
+		field("user_created", "uuid", "user-created", "readonly", "->tsuzuri_users"),
+	}},
+	{name: "tsuzuri_flow_runs", icon: "receipt_long", display: "{{status}}", untracked: true, fields: []sysField{
+		field("id", "bigInteger", "required", "default", "readonly", "autokey"),
+		field("flow", "uuid", "required", "readonly", "->tsuzuri_flows"), field("status", "string", "required", "readonly"),
+		field("trigger", "json", "cast-json", "readonly"), field("steps", "json", "cast-json", "required", "default", "readonly"),
+		field("error", "text", "readonly"), field("user", "uuid", "readonly", "->tsuzuri_users"),
+		field("started_at", "timestamp", "required", "default", "readonly"), field("finished_at", "timestamp", "readonly"),
+	}},
 	{name: "tsuzuri_folders", icon: "folder", display: "{{name}}", fields: []sysField{
 		field("id", "uuid", "uuid", "required", "default", "readonly"),
 		field("name", "string", "required"), field("parent", "uuid", "->tsuzuri_folders"),
@@ -164,6 +189,7 @@ var SystemEndpoints = map[string]string{
 	"tsuzuri_permissions": "permissions", "tsuzuri_translations": "translations",
 	"tsuzuri_presets": "presets", "tsuzuri_activity": "activity", "tsuzuri_revisions": "revisions",
 	"tsuzuri_comments": "comments", "tsuzuri_shares": "shares", "tsuzuri_notifications": "notifications",
+	"tsuzuri_flows": "flows", "tsuzuri_operations": "operations", "tsuzuri_flow_runs": "flows/runs",
 }
 
 // IsSystem reports whether a collection name is reserved for the system.

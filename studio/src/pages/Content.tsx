@@ -1,6 +1,7 @@
 import { createMemo, onSettled, Show } from "solid-js";
 import { Notice } from "../components/Notice.tsx";
 import { BrowseActions, BrowseBody, browseSidebar, useBrowse } from "./Browse.tsx";
+import { ManualFlows } from "./Flows.tsx";
 import { ItemActions, ItemForm, itemTitle, useItem } from "./Item.tsx";
 import { Comments, Revisions, Shares } from "./Collab.tsx";
 import { refreshSchema, schema } from "./DataModel.tsx";
@@ -55,6 +56,7 @@ function ItemView(props: { schema: Schema; collection: Collection; id?: string; 
             reloadKey={it.revision()} onApply={v => it.setEdited(e => ({ ...e, ...v }))} />) },
         { id: "comments", icon: "chat", title: t("Comments"), body: <Comments collection={props.collection.collection} itemKey={String(props.id ?? it.original()?.[it.pk()])} /> },
         { id: "shares", icon: "share", title: t("Shares"), body: <Shares collection={props.collection.collection} itemKey={String(props.id ?? it.original()?.[it.pk()])} /> },
+        { id: "flows", icon: "bolt", title: t("Flows"), body: <ManualFlows collection={props.collection.collection} keys={() => [String(props.id ?? it.original()?.[it.pk()])]} /> },
       ]), { id: "info", icon: "info", title: t("Information"), open: true, body: (
         <dl class="m-0 grid gap-2">
           <dt class="font-semibold">{t("Collection")}</dt><dd class="m-0"><code>{props.collection.collection}</code></dd>

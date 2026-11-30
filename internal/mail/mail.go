@@ -22,6 +22,8 @@ import (
 // Message is a plain-text email.
 type Message struct {
 	To, Subject, Text string
+	// HTML, when set, is sent as the alternative part next to Text.
+	HTML string `json:",omitempty"`
 }
 
 // Sender delivers messages.
@@ -142,8 +144,19 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	body := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nDate: %s\r\n\r\n%s",
-		s.From, m.To, mime.QEncoding.Encode("utf-8", m.Subject), time.Now().Format(time.RFC1123Z), strings.ReplaceAll(m.Text, "\n", "\r\n"))
+	head := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nDate: %s\r\n",
+		s.From, m.To, mime.QEncoding.Encode("utf-8", m.Subject), time.Now().Format(time.RFC1123Z))
+	crlf := func(s string) string { return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\n", "\r\n") }
+	var body string
+	if m.HTML == "" {
+		body = head + "Content-Type: text/plain; charset=utf-8\r\n\r\n" + crlf(m.Text)
+	} else {
+		boundary := fmt.Sprintf("tsuzuri-%d", time.Now().UnixNano())
+		body = head + "Content-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n" +
+			"--" + boundary + "\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + crlf(m.Text) + "\r\n" +
+			"--" + boundary + "\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + crlf(m.HTML) + "\r\n" +
+			"--" + boundary + "--\r\n"
+	}
 	if _, err := w.Write([]byte(body)); err != nil {
 		return err
 	}

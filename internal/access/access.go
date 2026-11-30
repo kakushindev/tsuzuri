@@ -243,7 +243,8 @@ func Load(ctx context.Context, db DB, acc *Accountability) (*Set, error) {
 // appMinimum is what every studio user can do, whatever their policies
 // grant (Directus' app access minimum permissions): read their own user,
 // roles and policies and the translation strings; read their own views,
-// their roles' and global bookmarks; manage their own views and bookmarks.
+// their roles' and global bookmarks; manage their own views and bookmarks;
+// read active manual flows.
 var appMinimum = []struct{ collection, actions, filter, validation string }{
 	{"tsuzuri_users", "read", `{"id": {"_eq": "$CURRENT_USER"}}`, ""},
 	{"tsuzuri_roles", "read", `{"id": {"_in": "$CURRENT_ROLES"}}`, ""},
@@ -252,6 +253,8 @@ var appMinimum = []struct{ collection, actions, filter, validation string }{
 	{"tsuzuri_presets", "read", `{"_or": [{"user": {"_eq": "$CURRENT_USER"}}, {"_and": [{"user": {"_null": true}}, {"role": {"_in": "$CURRENT_ROLES"}}]}, {"_and": [{"user": {"_null": true}}, {"role": {"_null": true}}]}]}`, ""},
 	{"tsuzuri_presets", "create,update,delete", `{"user": {"_eq": "$CURRENT_USER"}}`, `{"user": {"_eq": "$CURRENT_USER"}, "role": {"_null": true}}`},
 	{"tsuzuri_notifications", "read,update,delete", `{"recipient": {"_eq": "$CURRENT_USER"}}`, ""},
+	// Active manual flows, so the studio can show their buttons.
+	{"tsuzuri_flows", "read", `{"_and": [{"trigger": {"_eq": "manual"}}, {"status": {"_eq": "active"}}]}`, ""},
 }
 
 func decode(raw []byte, acc *Accountability) (map[string]any, error) {

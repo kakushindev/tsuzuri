@@ -12,10 +12,11 @@ export type FieldType =
 export type OptionDef = {
   field: string;
   name: () => string;
-  type: "string" | "text" | "number" | "boolean" | "json" | "select" | "choices" | "icon" | "color";
+  type: "string" | "text" | "number" | "boolean" | "json" | "select" | "choices" | "icon" | "color" | "code" | "multi";
   choices?: Array<{ value: string; text: () => string }>;
   default?: unknown;
   width?: "half" | "full";
+  hint?: () => string;
 };
 
 export type Group = "text" | "selection" | "relational" | "presentation" | "groups" | "other";

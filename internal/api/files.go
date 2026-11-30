@@ -450,7 +450,12 @@ var errBlockedAddress = errors.New("blocked address")
 // every connection (including after redirects) is checked against the
 // resolved IP, so DNS tricks can't bypass it.
 func (a *App) importClient() *http.Client {
-	allowPrivate := a.filesConfig().ImportAllowPrivate
+	return a.outboundClient(a.filesConfig().ImportAllowPrivate)
+}
+
+// outboundClient makes requests to other servers (URL imports, flow
+// requests) without reaching private networks unless allowPrivate.
+func (a *App) outboundClient(allowPrivate bool) *http.Client {
 	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
 		host, _, err := net.SplitHostPort(address)
 		if err != nil {

@@ -428,8 +428,13 @@ func (c *conn) items(m wsMessage) {
 			c.fail(m.UID, "items", BadRequest("invalid_payload", "data must be an object.", nil))
 			return
 		}
+		payload, err := c.a.runFilters(ctx, caller, m.Collection, "create", nil, payload)
+		if err != nil {
+			c.fail(m.UID, "items", err)
+			return
+		}
 		var key string
-		err := pgx.BeginFunc(ctx, c.a.DB, func(tx pgx.Tx) error {
+		err = pgx.BeginFunc(ctx, c.a.DB, func(tx pgx.Tx) error {
 			var err error
 			key, err = c.a.Items.Create(ctx, tx, caller.Writer, caller.User(), m.Collection, payload, nil)
 			return err
@@ -445,7 +450,12 @@ func (c *conn) items(m wsMessage) {
 			c.fail(m.UID, "items", BadRequest("invalid_payload", "update needs an id and a data object.", nil))
 			return
 		}
-		err := pgx.BeginFunc(ctx, c.a.DB, func(tx pgx.Tx) error {
+		payload, err := c.a.runFilters(ctx, caller, m.Collection, "update", []string{id}, payload)
+		if err != nil {
+			c.fail(m.UID, "items", err)
+			return
+		}
+		err = pgx.BeginFunc(ctx, c.a.DB, func(tx pgx.Tx) error {
 			return c.a.Items.Update(ctx, tx, caller.Writer, caller.User(), m.Collection, id, payload, "", nil)
 		})
 		if err != nil {
@@ -456,6 +466,10 @@ func (c *conn) items(m wsMessage) {
 	case "delete":
 		if id == "" {
 			c.fail(m.UID, "items", BadRequest("invalid_payload", "delete needs an id.", nil))
+			return
+		}
+		if _, err := c.a.runFilters(ctx, caller, m.Collection, "delete", []string{id}, nil); err != nil {
+			c.fail(m.UID, "items", err)
 			return
 		}
 		err := pgx.BeginFunc(ctx, c.a.DB, func(tx pgx.Tx) error {

@@ -115,22 +115,39 @@ export function OptionsForm(props: { defs: OptionDef[]; values: Record<string, u
             const v = () => props.values[d.field];
             switch (d.type) {
               case "boolean":
-                return <div class={cls}><Checkbox label={d.name()} checked={v() === true} onChange={x => set(d.field, x)} /></div>;
+                return <div class={cls}><Checkbox label={d.name()} hint={d.hint?.()} checked={v() === true} onChange={x => set(d.field, x)} /></div>;
               case "number":
                 return <TextField class={cls} type="number" label={d.name()} value={v() === undefined || v() === null ? "" : String(v())}
                   onInput={x => set(d.field, x === "" ? null : Number(x))} />;
               case "select":
-                return <SelectField class={cls} label={d.name()} value={(v() as string) ?? ""} onChange={x => set(d.field, x)}
+                return <SelectField class={cls} label={d.name()} hint={d.hint?.()} value={(v() as string) ?? ""} onChange={x => set(d.field, x)}
                   options={(d.choices ?? []).map(c => ({ value: c.value, text: c.text() }))} />;
               case "json":
-                return <JSONField class={cls} label={d.name()} value={v()} onChange={(x, ok) => { if (ok) set(d.field, x); }} />;
+                return <JSONField class={cls} label={d.name()} hint={d.hint?.()} value={v()} onChange={(x, ok) => { if (ok) set(d.field, x); }} />;
               case "choices":
                 return <ChoicesField label={d.name()} value={v() as Choice[]} onChange={x => set(d.field, x)} />;
               case "text":
-                return <TextField class={cls} multiline label={d.name()} value={(v() as string) ?? ""} onInput={x => set(d.field, x || null)} />;
+                return <TextField class={cls} multiline label={d.name()} value={(v() as string) ?? ""} hint={d.hint?.()} onInput={x => set(d.field, x || null)} />;
+              case "code":
+                return <TextField class={cls} multiline mono label={d.name()} value={(v() as string) ?? ""} hint={d.hint?.()} onInput={x => set(d.field, x || null)} />;
+              case "multi": {
+                const list = () => (Array.isArray(v()) ? (v() as string[]) : []);
+                return (
+                  <fieldset class={"field border-0 p-0 m-0 " + cls}>
+                    <legend class="field-label mb-1">{d.name()}</legend>
+                    <div class="flex flex-wrap gap-x-6">
+                      <For each={d.choices ?? []}>{c => (
+                        <Checkbox label={c.text()} checked={list().includes(c.value)}
+                          onChange={on => set(d.field, on ? [...list(), c.value] : list().filter(x => x !== c.value))} />
+                      )}</For>
+                    </div>
+                    <Show when={d.hint}><span class="field-hint">{d.hint!()}</span></Show>
+                  </fieldset>
+                );
+              }
               default:
                 return <TextField class={cls} mono={d.type === "icon" || d.type === "color"} label={d.name()} value={(v() as string) ?? ""}
-                  hint={d.type === "icon" ? t("A Material Symbols name, for example storefront.") : d.type === "color" ? t("Hex color, for example #2F5BEA.") : undefined}
+                  hint={d.hint?.() ?? (d.type === "icon" ? t("A Material Symbols name, for example storefront.") : d.type === "color" ? t("Hex color, for example #2F5BEA.") : undefined)}
                   onInput={x => set(d.field, x || null)} />;
             }
           }}

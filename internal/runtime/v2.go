@@ -92,13 +92,22 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 		if os.Getenv("WEBSOCKETS_AUTH") == "public" {
 			app.Realtime.Auth = "public"
 		}
+		flowsCfg, err := flowsConfig(os.Getenv)
+		if err != nil {
+			return err
+		}
+		flowLog := l.Named("flows")
+		flowsCfg.Logf = func(format string, args ...any) { flowLog.Info(fmt.Sprintf(format, args...)) }
+		app.Flows = flowsCfg
 		reqLog := l.WithOptions(zap.WrapCore(func(c zapcore.Core) zapcore.Core { return zapcore.NewTee(c, app.Logs) }))
 		app.Items = &items.Service{Engine: app.CurrentEngine, Hash: auth.HashPassword}
 		cors, err := corsOrigins(os.Getenv("CORS_ORIGINS"))
 		if err != nil {
 			return err
 		}
-		h := &v2Handler{cors: cors, api: app.Handler(), studio: studio, public: d.volumes.public, ready: d.check, tele: d.tele, log: reqLog}
+		apiHandler := app.Handler()
+		app.StartFlows(listenCtx) // queued and scheduled flows; safe on every instance
+		h := &v2Handler{cors: cors, api: apiHandler, studio: studio, public: d.volumes.public, ready: d.check, tele: d.tele, log: reqLog}
 		listener, err := net.Listen("tcp", c.addr)
 		if err != nil {
 			studio.Close()
@@ -252,4 +261,33 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 	// Route templates and status only: never paths, query strings, tokens or bodies.
 	h.log.Info("http request", zap.String("request_id", w.Header().Get("X-Request-ID")), zap.String("trace_id", span.SpanContext().TraceID().String()),
 		zap.String("method", method), zap.String("route", route), zap.Int("status", w.status), zap.Duration("duration", time.Since(start)))
+}
+
+// flowsConfig reads the flow engine settings: FLOWS_SCRIPT_TIMEOUT (a Go
+// duration, default 10s), FLOWS_SCRIPT_MAX_MEMORY_MB (default 32),
+// FLOWS_ENV_ALLOW_LIST (variables flows may read as $env) and
+// FLOWS_REQUEST_ALLOW_PRIVATE (let Request URL reach private networks).
+func flowsConfig(env func(string) string) (v2api.FlowsConfig, error) {
+	cfg := v2api.FlowsConfig{ScriptTimeout: 10 * time.Second, ScriptMemoryMB: 32}
+	if v := env("FLOWS_SCRIPT_TIMEOUT"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d <= 0 || d > 5*time.Minute {
+			return cfg, fmt.Errorf("FLOWS_SCRIPT_TIMEOUT must be a duration up to 5m")
+		}
+		cfg.ScriptTimeout = d
+	}
+	if v := env("FLOWS_SCRIPT_MAX_MEMORY_MB"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 1024 {
+			return cfg, fmt.Errorf("FLOWS_SCRIPT_MAX_MEMORY_MB must be between 1 and 1024")
+		}
+		cfg.ScriptMemoryMB = n
+	}
+	for _, k := range strings.Split(env("FLOWS_ENV_ALLOW_LIST"), ",") {
+		if k = strings.TrimSpace(k); k != "" {
+			cfg.EnvAllow = append(cfg.EnvAllow, k)
+		}
+	}
+	cfg.RequestAllowPrivate = env("FLOWS_REQUEST_ALLOW_PRIVATE") == "true"
+	return cfg, nil
 }
