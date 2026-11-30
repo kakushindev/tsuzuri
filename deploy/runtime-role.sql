@@ -20,5 +20,8 @@ GRANT SELECT, INSERT, UPDATE ON TABLE cms.editorial_items TO tsuzuri_runtime;
 GRANT SELECT, INSERT ON TABLE cms.editorial_revisions TO tsuzuri_runtime;
 GRANT INSERT ON TABLE cms.editorial_audit TO tsuzuri_runtime;
 GRANT SELECT, INSERT, UPDATE ON TABLE cms.outbox TO tsuzuri_runtime;
+-- v2 metadata (locked mode): read-only. Schema changes go through
+-- `tsuzuri schema apply` with the owner credential.
+GRANT SELECT ON TABLE public.tsuzuri_collections, public.tsuzuri_fields, public.tsuzuri_relations TO tsuzuri_runtime;
 -- Business tables: column-level SELECT only, granted per enrollment by `tsuzuri schema apply|sync-grants`.
 COMMIT;

@@ -56,7 +56,7 @@ Migrations run once via the `migrate` service (`tsuzuri migrate up`). Check them
 |---|---|
 | Tables are enrolled with `tsuzuri schema apply FILE` from the operator CLI; nothing is created from the studio | Admins create collections and fields in the studio; existing tables can be adopted |
 | Fixed roles `anonymous`, `editor`, `publisher`, `admin`, with per-collection policy JSON (`tsuzuri policy apply`) | Admin-defined nested roles and access policies with item, field, validation and preset rules |
-| System tables in a separate `cms` schema | System tables in `public` as `tsuzuri_*` (migration `008`) |
+| System tables in a separate `cms` schema | System tables in `public` as `tsuzuri_*`; migration `008` adds the v2 metadata tables, and `cms` tables move over as their replacements land |
 | `POST /api/v1/session`, read tokens (`tsz_…`, read-only) | Directus-style `/auth/*`, OIDC, TOTP, personal access tokens with scopes and expiry |
 | `filter[field][op]=`, `expand=`, `count=true`, keyset `cursor` | Directus JSON `filter`, `fields`/`deep`, `meta=filter_count`; `cursor` stays as an extension |
 | Draft/publish workflow under `/api/v1/studio/{collection}/drafts` | Revisions and stale-save `409` for every item; content versions in a later phase |
@@ -71,7 +71,10 @@ Use Go (version in `go.mod`), Node 24/npm, PostgreSQL server and client binaries
 ```sh
 (cd studio && npm ci && npm run build && npx --no-install playwright install --with-deps chromium)
 go test ./...
+go test -tags integration ./...   # v2 packages against a disposable PostgreSQL (needs initdb/pg_ctl)
 bash scripts/test-bootstrap.sh
 ```
+
+On macOS, run the PostgreSQL-based commands with `LC_ALL=C` set (Homebrew PostgreSQL refuses to start without a valid locale); `internal/testpg` sets it for integration tests.
 
 `test-bootstrap.sh` starts a disposable PostgreSQL, migrates as owner, serves the API and worker as the restricted runtime role, and runs the enrollment, identity, content and editorial smoke suites plus the studio's Playwright tests. Run it as a non-root user; `TSUZURI_TEST_PORT` overrides the default port 18082. No shared database or cloud storage needed. Python and these scripts are removed once the Go `test/e2e` suite lands (IMPLEMENTATION.md step 8 onward).

@@ -87,3 +87,20 @@ func inTx(fn func(context.Context, pgx.Tx) error) func(context.Context, *sql.DB)
 		})
 	}
 }
+
+// Latest returns the highest migration version embedded in this binary.
+// Readiness requires it, so a binary never serves a database that is behind.
+func Latest() int64 {
+	entries, err := fs.ReadDir(files, "migrations")
+	if err != nil {
+		panic(err) // embedded at build time
+	}
+	var latest int64 = 4 // the Go migration
+	for _, e := range entries {
+		var v int64
+		if _, err := fmt.Sscanf(e.Name(), "%d_", &v); err == nil && v > latest {
+			latest = v
+		}
+	}
+	return latest
+}

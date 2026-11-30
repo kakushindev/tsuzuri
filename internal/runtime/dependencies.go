@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/codes"
 	"go.uber.org/fx"
+	"tsuzuri/db"
 	"tsuzuri/internal/database"
 )
 
@@ -118,7 +119,7 @@ func (d *dependencies) check(ctx context.Context) error {
 	var migrated bool
 	// Readiness requires the newest schema and the runtime's least-privilege grants.
 	ledger := database.Dialect.From(database.Public(database.MigrationLedger)).Select(goqu.L("1")).
-		Where(goqu.C("version_id").Eq(7), goqu.C("is_applied").IsTrue())
+		Where(goqu.C("version_id").Eq(db.Latest()), goqu.C("is_applied").IsTrue())
 	checks := []exp.Expression{goqu.L("EXISTS ?", ledger)}
 	for _, grant := range []struct{ table, privilege string }{
 		{database.Enrollments, "SELECT"}, {database.Policies, "SELECT"}, {database.Sessions, "INSERT"},
