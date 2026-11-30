@@ -125,6 +125,18 @@ Use sentence case for UI text, tabular numerals in tables and counts, and never 
 
 ## 6. Layout
 
+### 6.0 Studio look (November 2026 refresh)
+
+The studio keeps Directus' layout and behaviour: rail, navigation, header, context sidebar and drawers. Its look moved away from a 1:1 copy toward a calmer, current style. The references are shadcn/ui (and its Solid ports on the same Kobalte primitives: solid-ui, shadcn-solid), Linear and Vercel's dashboard.
+
+- **Chrome and panels.** The rail and navigation sit on a neutral chrome (`background-normal`: `#F4F4F5` light, `#09090B` dark). The page and the context sidebar are floating panels: white (`#111114` dark), 1 px `border-color`, 14 px radius, a small shadow, and 8 px from the window edges.
+- **Neutrals** are zinc-based: `foreground` `#3F3F46`, `foreground-accent` `#18181B` and `foreground-subdued` `#62626B` on white, with dark counterparts. Every text pair passes 4.5:1. Input borders `#8A8A93` pass 3:1.
+- **Rail** is light, not Ink Night. Module buttons are 38 px with a 10 px radius; the active one is a raised white tile with the icon in the project color. The logo tile is 34 px with a 10 px radius.
+- **Navigation:** 32 px rows with an 8 px radius. The active row is a raised white pill with the icon in the project color.
+- **Header:** 56 px, translucent with a backdrop blur, and a hairline under it on scroll; 17 px semibold title.
+- **Controls:** buttons 36 px high (500 weight, 8 px radius, a slight press scale); inputs 40 px (36 compact) with a 1 px border and a soft 3 px focus halo in the project color, plus the focus outline for keyboards. Cards have a 12 px radius; tables have muted 12 px headers and row hover.
+- **Drawers** float 8 px from the right edge with a 16 px radius, over a blurred scrim. Confirmations are centered dialogs.
+
 ### 6.1 Studio shell
 
 ```
@@ -193,7 +205,15 @@ Use sentence case for UI text, tabular numerals in tables and counts, and never 
 
 ## 10. Motion
 
-Use 150 ms for hover/press, 200 ms for popovers and accordions, and 250 ms for drawers (slide from the right with `cubic-bezier(.2,0,0,1)`), fading the scrim. Under `prefers-reduced-motion`, drawers and popovers fade only and skeletons stop shimmering. Nothing moves on its own except progress indicators.
+Motion is short, eased and only follows something the user did:
+
+- **Hover and press:** 100–150 ms color changes and a slight press scale on buttons and rail icons.
+- **Drawers:** in over 380 ms, sliding from the right with `cubic-bezier(.32,.72,0,1)`; out over 220 ms. The scrim fades in and out.
+- **Dialogs, menus, popovers and tooltips:** fade and scale from their anchor, 140–200 ms in and 100–140 ms out. Exit animations run because Kobalte keeps closing content mounted until they finish.
+- **Navigating:** new page content rises 6 px and fades in over 300 ms, with the first blocks slightly staggered. Collapsing the navigation or sidebar animates the grid columns. Sidebar accordions animate their height where the browser supports it (`::details-content`). Notices rise in, badges pop, and skeletons shimmer.
+- **Reduced motion:** under `prefers-reduced-motion`, every animation and transition finishes at once. The browser tests run that way.
+
+Nothing moves on its own except progress indicators and loading skeletons.
 
 ## 11. Accessibility checklist (release-blocking)
 

@@ -247,12 +247,12 @@ export function AppearanceSettings() {
           <section class="grid gap-4" aria-labelledby="a-preview">
             <h2 id="a-preview" class="text-base font-semibold">{t("Preview")}</h2>
             <div class="grid gap-6 md:grid-cols-2">
-              <For each={[{ g: light(), bg: "#FFFFFF", name: t("Light") }, { g: dark(), bg: "#0F1726", name: t("Dark") }]}>
+              <For each={[{ g: light(), bg: "#FFFFFF", name: t("Light") }, { g: dark(), bg: "#111114", name: t("Dark") }]}>
                 {p => (
                   <div class="card p-4 grid gap-4" style={{ background: p.bg }}>
                     <div class="flex gap-3 items-center">
                       <span class="px-4 h-11 inline-flex items-center rounded-[var(--theme--border-radius)] font-semibold"
-                        style={{ background: guarding() ? p.g.fill : p.g.brand, color: p.bg === "#FFFFFF" ? "#FFFFFF" : "#0F1726" }}>{t("Button")}</span>
+                        style={{ background: guarding() ? p.g.fill : p.g.brand, color: p.bg === "#FFFFFF" ? "#FFFFFF" : "#111114" }}>{t("Button")}</span>
                       <span class="font-semibold underline" style={{ color: guarding() ? p.g.text : p.g.brand }}>{t("Link text")}</span>
                     </div>
                     <span class="text-xs" style={{ color: p.bg === "#FFFFFF" ? "#5F6E84" : "#8593A8" }}>{p.name}</span>

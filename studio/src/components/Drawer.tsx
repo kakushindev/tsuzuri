@@ -52,7 +52,7 @@ export function Confirm(props: { open: boolean; onOpenChange: (o: boolean) => vo
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay class="scrim" />
-        <Dialog.Content class="card fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(480px,calc(100vw-32px))] p-6 grid gap-4"
+        <Dialog.Content class="card dialog fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(480px,calc(100vw-32px))] p-6 grid gap-4"
           style={{ "box-shadow": "var(--theme--popover--menu--box-shadow)" }}>
           <Dialog.Title class="text-base font-semibold">{props.title}</Dialog.Title>
           <Dialog.Description class="m-0">{props.body}</Dialog.Description>

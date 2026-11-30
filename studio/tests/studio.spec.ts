@@ -87,10 +87,10 @@ test("the shell passes axe in light and dark, and keyboard reaches every zone", 
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.evaluate(() => window.dispatchEvent(new Event("resize")));
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(15, 23, 38)");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(9, 9, 11)");
   await axe(page);
-  // Text on primary fills switches to Ink Night in dark mode.
-  expect(await page.locator(".rail-logo").evaluate(el => getComputedStyle(el).color)).toBe("rgb(15, 23, 38)");
+  // Text on primary fills switches to the dark panel color in dark mode.
+  expect(await page.locator(".rail-logo").evaluate(el => getComputedStyle(el).color)).toBe("rgb(17, 17, 20)");
   if (shots) await page.screenshot({ path: `${shots}/shell-dark.png` });
 });
 

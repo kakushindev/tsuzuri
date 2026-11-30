@@ -52,10 +52,10 @@ const pairs: Array<[string, string]> = [
 ];
 
 const defaults = {
-  light: { "--theme--foreground": "#3D4A5C", "--theme--foreground-accent": "#121B2B", "--theme--foreground-subdued": "#5F6E84",
-    "--theme--background": "#FFFFFF", "--theme--background-normal": "#F1F4F9", "--theme--background-accent": "#E6EBF2" },
-  dark: { "--theme--foreground": "#C5CEDB", "--theme--foreground-accent": "#F1F4F9", "--theme--foreground-subdued": "#8593A8",
-    "--theme--background": "#0F1726", "--theme--background-normal": "#172033", "--theme--background-accent": "#1F2A40" },
+  light: { "--theme--foreground": "#3F3F46", "--theme--foreground-accent": "#18181B", "--theme--foreground-subdued": "#62626B",
+    "--theme--background": "#FFFFFF", "--theme--background-normal": "#F4F4F5", "--theme--background-accent": "#E9E9EC" },
+  dark: { "--theme--foreground": "#D4D4D8", "--theme--foreground-accent": "#FAFAFA", "--theme--foreground-subdued": "#A1A1AA",
+    "--theme--background": "#111114", "--theme--background-normal": "#09090B", "--theme--background-accent": "#27272A" },
 } as Record<"light" | "dark", Record<string, string>>;
 
 /** Keeps only well-formed token overrides and, with the guard on, drops

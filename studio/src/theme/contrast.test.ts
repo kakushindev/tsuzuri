@@ -37,15 +37,15 @@ test("the guard turns Harbor Commons red into passing fill and text shades", () 
 
 test("a pale color falls back to the accent focus ring", () => {
   const g = guard("#F2A93B", lightSurfaces);
-  assert.equal(g.focus, "#121B2B");
+  assert.equal(g.focus, "#18181B");
   assert.ok(g.adjusted.some(a => a.role === "focus"));
   assert.ok(contrast(g.text, "#FFFFFF") >= 4.5);
 });
 
 test("dark themes lighten instead", () => {
   const g = guard("#2448C2", darkSurfaces, true);
-  assert.ok(contrast(g.text, "#0F1726") >= 4.5);
-  assert.ok(contrast("#0F1726", g.fill) >= 4.5);
+  assert.ok(contrast(g.text, darkSurfaces.background) >= 4.5);
+  assert.ok(contrast(darkSurfaces.onFill, g.fill) >= 4.5);
   const [lBefore] = toOKLCH(parseHex("#2448C2")!);
   const [lAfter] = toOKLCH(parseHex(g.text)!);
   assert.ok(lAfter > lBefore);

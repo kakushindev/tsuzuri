@@ -7,5 +7,8 @@ export default defineConfig({
     baseURL: process.env.BASE_URL ?? "http://127.0.0.1:8080",
     browserName: "chromium",
     trace: "retain-on-failure",
+    // Motion is decorative and every animation honors reduced motion; tests
+    // run without it so clicks never wait for transitions to settle.
+    reducedMotion: "reduce",
   },
 });
