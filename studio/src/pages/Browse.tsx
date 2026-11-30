@@ -13,10 +13,11 @@ import { renderTemplate, show } from "../lib/display.ts";
 import { thumbURL } from "../lib/files.ts";
 import { lang, t } from "../lib/i18n.ts";
 import { subscribe } from "../lib/realtime.ts";
+import { aiStatus } from "../lib/ai.ts";
 import { ManualFlows } from "./Flows.tsx";
 import { location, navigate } from "../lib/router.ts";
 import type { Collection, Field, Schema } from "../lib/schema.ts";
-import { state } from "../lib/session.ts";
+import { project, state } from "../lib/session.ts";
 
 type Row = Record<string, unknown>;
 type Preset = { id: number; bookmark: string | null; layout: Layout; layout_query: Record<string, unknown> | null; layout_options: Record<string, unknown> | null;
@@ -149,6 +150,14 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
   const fields = createMemo(() => collectionFields(props.schema, name()));
   const fieldOf = (f: string) => fields().find(x => x.field === f);
   const [selected, setSelected] = [b.selected, b.setSelected];
+  // AI-3: a background job writes drafts; editors apply them on each item.
+  const [aiMessage, setAIMessage] = createSignal("");
+  async function translateSelected() {
+    try {
+      await request("/ai/translate/batch", { method: "POST", body: { collection: name(), keys: selected(), from: project()?.default_language ?? "en-US" } });
+      setAIMessage(t("Translating {n} items. You'll get a notification when the drafts are ready to review.", { n: selected().length }));
+    } catch (e) { setAIMessage(errorText(e)); }
+  }
   const [confirm, setConfirm] = createSignal<"delete" | "archive" | "unarchive" | undefined>();
   const [batchEdit, setBatchEdit] = createSignal(false);
   const [actionError, setActionError] = createSignal<string | undefined>();
@@ -232,7 +241,11 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
           <Show when={canWrite(name(), "delete")}>
             <button type="button" class="btn btn-danger" onClick={() => setConfirm("delete")}><Icon name="delete" />{t("Delete")}</button>
           </Show>
+          <Show when={aiStatus()?.translation.enabled && fields().some(f => (f.meta?.special ?? []).includes("translations"))}>
+            <button type="button" class="btn btn-outline" onClick={() => void translateSelected()}><Icon name="translate" />{t("Translate missing languages")}</button>
+          </Show>
         </Show>
+        <div role="status" aria-live="polite" class="basis-full empty:hidden">{aiMessage()}</div>
       </div>
       <Show when={b.error() ?? actionError()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
       <Show when={b.rows()} fallback={<div class="skeleton h-64" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div>}>

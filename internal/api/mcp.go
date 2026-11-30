@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/go-fuego/fuego"
+	"github.com/google/jsonschema-go/jsonschema"
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -81,8 +82,16 @@ func (a *App) internalCall(ctx context.Context, c *Caller, method, path string, 
 		return 400, nil, &Error{Status: 400, Code: "invalid_payload", Message: err.Error()}
 	}
 	req.Header.Set("Content-Type", "application/json")
+	// Made by the server itself: the outer request (an MCP call with a
+	// bearer token, or the assistant's own CSRF-checked studio request)
+	// already proved where it came from.
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
 	req.RemoteAddr = "127.0.0.1:0"
-	act := actor{user: c.User(), origin: "mcp", userAgent: "mcp"}
+	origin, _ := ctx.Value(toolOriginKey{}).(string)
+	if origin == "" {
+		origin = "mcp"
+	}
+	act := actor{user: c.User(), origin: origin, userAgent: origin}
 	if c.IP.IsValid() {
 		act.ip = c.IP.String()
 	}
@@ -135,6 +144,10 @@ func itemPath(collection, id string) (string, error) {
 // ---------------------------------------------------------------- server
 
 type mcpCallerKey struct{}
+
+// toolOriginKey marks who runs a tool, for activity rows: "mcp" or
+// "ai-assistant".
+type toolOriginKey struct{}
 
 func callerFromTool(req *mcp.CallToolRequest) *Caller {
 	if req.Extra != nil && req.Extra.TokenInfo != nil {
@@ -194,64 +207,119 @@ func (l *mcpLimiter) allow(key string, perMinute int) bool {
 	return true
 }
 
-// tool wraps a handler with rate limiting and the audit log (MCP-5).
-func mcpTool[In any](a *App, s *mcp.Server, name, description string, target func(In) (string, string),
+// toolDef is one tool, shared by the MCP server and the assistant.
+type toolDef struct {
+	Name, Description string
+	Schema            *jsonschema.Schema
+	Write             bool // changes data: the assistant asks before running it
+	target            func(raw json.RawMessage) (string, string)
+	run               func(ctx context.Context, c *Caller, raw json.RawMessage) *mcp.CallToolResult
+}
+
+type toolSet struct{ defs []toolDef }
+
+func (t *toolSet) find(name string) (toolDef, bool) {
+	for _, d := range t.defs {
+		if d.Name == name {
+			return d, true
+		}
+	}
+	return toolDef{}, false
+}
+
+var writeTools = map[string]bool{"create_items": true, "update_items": true, "delete_items": true, "upload_file": true, "trigger_flow": true, "manage_schema": true}
+
+func mcpTool[In any](a *App, s *toolSet, name, description string, target func(In) (string, string),
 	h func(ctx context.Context, c *Caller, in In) (*mcp.CallToolResult, error)) {
-	mcp.AddTool(s, &mcp.Tool{Name: name, Description: description}, func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
-		c := callerFromTool(req)
-		if c == nil {
-			return toolError("Not signed in."), nil, nil
+	schema, _ := jsonschema.For[In](nil)
+	decode := func(raw json.RawMessage) (In, error) {
+		var in In
+		if len(raw) > 0 && string(raw) != "null" {
+			if err := json.Unmarshal(raw, &in); err != nil {
+				return in, err
+			}
 		}
-		start := time.Now()
-		collection, item := "", ""
-		if target != nil {
-			collection, item = target(in)
-		}
-		key := c.User()
-		if c.Principal != nil && c.Principal.TokenID != "" {
-			key = c.Principal.TokenID
-		}
-		rate := a.MCP.RatePerMinute
-		if rate <= 0 {
-			rate = 120
-		}
-		a.mcpOnce.Do(func() { a.mcpLimit = &mcpLimiter{buckets: map[string]*rateBucket{}} })
-		var res *mcp.CallToolResult
-		var err error
-		status := "ok"
-		if !a.mcpLimit.allow(key, rate) {
-			status = "limited"
-			res = toolError(fmt.Sprintf("Rate limit reached: at most %d tool calls a minute for this token.", rate))
-		} else {
-			res, err = h(ctx, c, in)
+		return in, nil
+	}
+	s.defs = append(s.defs, toolDef{Name: name, Description: description, Schema: schema, Write: writeTools[name],
+		target: func(raw json.RawMessage) (string, string) {
+			in, err := decode(raw)
+			if err != nil || target == nil {
+				return "", ""
+			}
+			return target(in)
+		},
+		run: func(ctx context.Context, c *Caller, raw json.RawMessage) *mcp.CallToolResult {
+			in, err := decode(raw)
 			if err != nil {
-				res, err = toolError(err.Error()), nil
+				return toolError("Invalid arguments: " + err.Error())
 			}
-			if res != nil && res.IsError {
-				status = "error"
-				if t, ok := res.Content[0].(*mcp.TextContent); ok && strings.HasPrefix(t.Text, "Forbidden") {
-					status = "denied"
-				}
+			res, err := h(ctx, c, in)
+			if err != nil {
+				return toolError(err.Error())
+			}
+			return res
+		}})
+}
+
+// runTool runs one tool call for MCP or the assistant (via "mcp" or
+// "assistant"): rate limit per token, the AI sharing switch per
+// collection (AI-6), then the audit log (MCP-5).
+func (a *App) runTool(ctx context.Context, c *Caller, def toolDef, raw json.RawMessage, via string) *mcp.CallToolResult {
+	start := time.Now()
+	collection, item := def.target(raw)
+	key := c.User()
+	if c.Principal != nil && c.Principal.TokenID != "" {
+		key = c.Principal.TokenID
+	}
+	rate := a.MCP.RatePerMinute
+	if rate <= 0 {
+		rate = 120
+	}
+	a.mcpOnce.Do(func() { a.mcpLimit = &mcpLimiter{buckets: map[string]*rateBucket{}} })
+	var res *mcp.CallToolResult
+	status := "ok"
+	switch {
+	case !a.mcpLimit.allow(key, rate):
+		status = "limited"
+		res = toolError(fmt.Sprintf("Rate limit reached: at most %d tool calls a minute for this token.", rate))
+	case a.aiBlocked(ctx, collection):
+		status = "denied"
+		res = toolError("Forbidden: this project doesn't share " + collection + " with AI assistants.")
+	default:
+		origin := "mcp"
+		if via == "assistant" {
+			origin = "ai-assistant"
+		}
+		res = def.run(context.WithValue(ctx, toolOriginKey{}, origin), c, raw)
+		if res != nil && res.IsError {
+			status = "error"
+			if t, ok := res.Content[0].(*mcp.TextContent); ok && strings.HasPrefix(t.Text, "Forbidden") {
+				status = "denied"
 			}
 		}
-		errText := ""
-		if status != "ok" && res != nil && len(res.Content) > 0 {
-			if t, ok := res.Content[0].(*mcp.TextContent); ok {
-				errText = t.Text
-				if len(errText) > 500 {
-					errText = errText[:500]
-				}
+	}
+	errText := ""
+	if status != "ok" && res != nil && len(res.Content) > 0 {
+		if t, ok := res.Content[0].(*mcp.TextContent); ok {
+			errText = t.Text
+			if len(errText) > 500 {
+				errText = errText[:500]
 			}
 		}
-		token := ""
-		if c.Principal != nil {
-			token = c.Principal.TokenID
-		}
-		_, _ = a.DB.Exec(context.WithoutCancel(ctx), `INSERT INTO public.tsuzuri_mcp_log ("user", token, tool, collection, item, status, error, duration_ms)
-			VALUES (nullif($1, '')::uuid, nullif($2, '')::uuid, $3, nullif($4, ''), nullif($5, ''), $6, nullif($7, ''), $8)`,
-			c.User(), token, name, collection, item, status, errText, time.Since(start).Milliseconds())
-		return res, nil, nil
-	})
+	}
+	token := ""
+	if c.Principal != nil {
+		token = c.Principal.TokenID
+	}
+	tool := def.Name
+	if via == "assistant" {
+		tool = "assistant:" + def.Name
+	}
+	_, _ = a.DB.Exec(context.WithoutCancel(ctx), `INSERT INTO public.tsuzuri_mcp_log ("user", token, tool, collection, item, status, error, duration_ms)
+		VALUES (nullif($1, '')::uuid, nullif($2, '')::uuid, $3, nullif($4, ''), nullif($5, ''), $6, nullif($7, ''), $8)`,
+		c.User(), token, tool, collection, item, status, errText, time.Since(start).Milliseconds())
+	return res
 }
 
 func restError(e *Error) *mcp.CallToolResult {
@@ -289,6 +357,37 @@ func (a *App) mcpServer(ctx context.Context, c *Caller) *mcp.Server {
 		instructions = *st.SystemPrompt
 	}
 	s := mcp.NewServer(&mcp.Implementation{Name: "tsuzuri", Version: a.Version}, &mcp.ServerOptions{Instructions: instructions})
+	tools := a.buildTools(c, st)
+	for _, def := range tools.defs {
+		def := def
+		s.AddTool(&mcp.Tool{Name: def.Name, Description: def.Description, InputSchema: def.Schema}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			c := callerFromTool(req)
+			if c == nil {
+				return toolError("Not signed in."), nil
+			}
+			return a.runTool(ctx, c, def, req.Params.Arguments, "mcp"), nil
+		})
+	}
+
+	// MCP-3: the permitted schema as a resource.
+	s.AddResource(&mcp.Resource{URI: "tsuzuri://schema", Name: "schema", Title: "Schema you may read", MIMEType: "application/json",
+		Description: "Collections, fields and relations visible to you."}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+		out, err := a.describeSchema(ctx, c, nil)
+		if err != nil {
+			return nil, errors.New(err.Message)
+		}
+		b, _ := json.MarshalIndent(out, "", "  ")
+		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{URI: "tsuzuri://schema", MIMEType: "application/json", Text: string(b)}}}, nil
+	})
+	a.mcpPrompts(ctx, s, c, st)
+	return s
+}
+
+// buildTools lists the tools a caller gets: writes only for read-write
+// tokens, deletes and schema changes only behind their switches. MCP and
+// the in-app assistant share them.
+func (a *App) buildTools(c *Caller, st mcpSettings) *toolSet {
+	s := &toolSet{}
 	readOnly := c.Principal != nil && c.Principal.ReadOnly
 	byID := func(in readItemsIn) (string, string) { return in.Collection, in.ID }
 	byWrite := func(in writeItemsIn) (string, string) {
@@ -491,17 +590,6 @@ func (a *App) mcpServer(ctx context.Context, c *Caller) *mcp.Server {
 			})
 	}
 
-	// MCP-3: the permitted schema as a resource.
-	s.AddResource(&mcp.Resource{URI: "tsuzuri://schema", Name: "schema", Title: "Schema you may read", MIMEType: "application/json",
-		Description: "Collections, fields and relations visible to you."}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
-		out, err := a.describeSchema(ctx, c, nil)
-		if err != nil {
-			return nil, errors.New(err.Message)
-		}
-		b, _ := json.MarshalIndent(out, "", "  ")
-		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{URI: "tsuzuri://schema", MIMEType: "application/json", Text: string(b)}}}, nil
-	})
-	a.mcpPrompts(ctx, s, c, st)
 	return s
 }
 

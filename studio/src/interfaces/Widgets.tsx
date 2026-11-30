@@ -5,7 +5,8 @@ import { interfaceById, withDefaults } from "../catalogue/catalogue.ts";
 import { Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Notice } from "../components/Notice.tsx";
-import { ApiError, get } from "../lib/api.ts";
+import { ApiError, get, request } from "../lib/api.ts";
+import { aiStatus, markAIAssisted } from "../lib/ai.ts";
 import { primaryKey } from "../lib/browse.ts";
 import { collectionFields, contentPath, fieldLabel, itemsPath } from "../lib/content.ts";
 import { renderTemplate, templateFields } from "../lib/display.ts";
@@ -14,7 +15,7 @@ import { lang, t } from "../lib/i18n.ts";
 import type { Field, Schema } from "../lib/schema.ts";
 import { assetURL, fileIcon, isImage, thumbURL, uploadFile } from "../lib/files.ts";
 import { sanitizeHTML, safeURL } from "../lib/sanitize.ts";
-import { tx } from "../lib/session.ts";
+import { project, tx } from "../lib/session.ts";
 
 export type WidgetProps = {
   id: string;
@@ -443,8 +444,44 @@ function Translations(p: WidgetProps) {
     const fs = fields();
     return fs.length ? fs.filter(f => row[f.field] !== null && row[f.field] !== undefined && row[f.field] !== "").length / fs.length : 1;
   };
+  // AI-3: fill empty languages from a written one; the editor reviews and saves.
+  const [aiState, setAIState] = createSignal<{ busy?: boolean; message?: string; error?: boolean }>({});
+  const itemKey = () => { const k = p.item[primaryKey(p.schema, p.collection)?.field ?? "id"]; return k === undefined || k === null ? undefined : String(k); };
+  const sourceLang = () => {
+    const preferred = project()?.default_language;
+    if (preferred && complete(preferred) > 0) return preferred;
+    return languages().map(codeOf).find(c => complete(c) > 0);
+  };
+  async function translate() {
+    const key = itemKey(), from = sourceLang();
+    if (!key || !from) return;
+    setAIState({ busy: true });
+    try {
+      const r = await request<{ drafts: Record<string, Item> }>("/ai/translate", { method: "POST", body: { collection: p.collection, item: key, field: p.field.field, from } });
+      const drafts = r.data.drafts;
+      const langs = Object.keys(drafts);
+      if (!langs.length) { setAIState({ message: t("Every language already has text.") }); return; }
+      let next = rows().slice();
+      for (const code of langs) {
+        const existing = next.find(row => String(row[langField()]) === code);
+        next = existing ? next.map(row => (row === existing ? { ...row, ...drafts[code] } : row)) : [...next, { [langField()]: code, ...drafts[code] }];
+      }
+      p.onChange(next);
+      markAIAssisted(p.collection, key);
+      setAIState({ message: t("Machine translations added for {languages}. Review them, then save.", { languages: langs.join(", ") }) });
+    } catch (e) { setAIState({ message: e instanceof ApiError ? e.message : String(e), error: true }); }
+  }
   return (
     <Show when={rel()?.kind === "translations"} fallback={<Notice kind="warning">{t("This field has no relation set up.")}</Notice>}>
+      <Show when={aiStatus()?.translation.enabled && !p.disabled && itemKey() && sourceLang()}>
+        <div class="flex flex-wrap items-center gap-3 mb-2">
+          <button type="button" class="btn btn-outline" aria-disabled={aiState().busy ? "true" : undefined} onClick={() => !aiState().busy && void translate()}>
+            <Icon name={aiState().busy ? "hourglass_empty" : "translate"} />{t("Translate empty languages from {language}", { language: sourceLang()! })}</button>
+          <span class="text-sm text-fg-subdued">{t("Uses {provider}.", { provider: aiStatus()?.translation.provider ?? "--" })}</span>
+        </div>
+      </Show>
+      <div role="status" aria-live="polite"><Show when={aiState().message}>
+        <p class={"m-0 mb-2 text-sm " + (aiState().error ? "text-danger" : "text-success")}>{aiState().message}</p></Show></div>
       <ul class="list-none m-0 p-0 grid gap-2" role="group" {...aria(p)}>
         <For each={languages()}>{l => (
           <li class="relation-row">

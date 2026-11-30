@@ -1,10 +1,10 @@
-# Handover: Tsuzuri v2, phase B complete
+# Handover: Tsuzuri v2, phase C complete
 
-Updated 30 November 2026 for the next agent. The user's instruction was **"finish until phase B"**: steps 1–13 are done. Phase C (step 14) only starts if the user asks, and commit at each step boundary.
+Updated 30 November 2026 for the next agent. Steps 1–14 are done: phases A, B and C. Phase C (step 14) was committed in pieces: realtime, flows, GraphQL, the response cache, TOK-6, MCP and AI. Commit at each boundary.
 
 ## Read first
 
-- `IMPLEMENTATION.md`: the step table with exit gates, and "Step N progress" for steps 1–11 (each lists what's open).
+- `IMPLEMENTATION.md`: the step table with exit gates, and "Step N progress" for steps 1–14 (each lists what's open).
 - `PRD.md`: §3.5 for assets (AST), §3.9 and §3.10 for activity, revisions, comments and shares (SET/EDT).
 - `BRAND.md` for UI, and `spikes/imaging/RESULTS.md` for libvips.
 
@@ -20,7 +20,7 @@ Updated 30 November 2026 for the next agent. The user's instruction was **"finis
 
 ## State
 
-Steps 1–13 are committed; step 13 (accountability) is the latest commit.
+Steps 1–14 are committed. The latest commit is AI (step 14's last piece). Step 15 (hardening and release) is next, when the user asks.
 
 **Every build links libvips (cgo).** On macOS, run `brew install vips pkg-config`, then:
 
@@ -54,12 +54,12 @@ LC_ALL=C go test -tags e2e ./test/e2e/ -count=1
 LC_ALL=C bash scripts/test-bootstrap.sh
 ```
 
-- The e2e suite runs the parity corpus, the runtime-role checks and 19 Playwright journeys. It needs `studio/dist` and Playwright's Chromium.
+- The e2e suite runs the parity corpus (254 requests, 43 GraphQL), the `@directus/sdk` GraphQL and realtime check, the runtime-role checks and 32 Playwright journeys. It needs `studio/dist` and Playwright's Chromium.
 - `test-bootstrap.sh` runs the v1 smoke tests.
 
 ## What's open
 
-Each step's "Open" list in IMPLEMENTATION.md says what's left. The main items:
+Each step's "Open" list in IMPLEMENTATION.md says what's left; step 14 ends with phase C's list. The main items:
 - Activity retention pruning and a v2 worker.
 - The 2FA enrollment UI.
 - The image editor.
@@ -93,4 +93,6 @@ Each step's "Open" list in IMPLEMENTATION.md says what's left. The main items:
 - **Cache keys** include the caller's effective policies and `App.version` (the schema version). Hits replace a marker in the stored body with a new request ID.
 - **MCP tools call REST in-process** (`App.internalCall` on `App.inner`, the API without the cache). New REST behaviour reaches MCP automatically, and parity holds by construction.
 - **OAuth metadata lives at the root** (`/.well-known/oauth-*`); `internal/runtime/v2.go` routes it to the API.
+- **AI providers:** the `stub` kind works only with `App.AIStub` (tests). Studio e2e uses a scripted OpenAI-compatible server instead.
+- **In-process calls set `Sec-Fetch-Site: same-origin`** (`internalCall`). Without it, assistant writes made with a session cookie fail the CSRF check.
 - **`TestLatestMatchesNewestFile`** (`db/migrate_test.go`) must be bumped with each migration.

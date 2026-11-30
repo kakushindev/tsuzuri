@@ -326,7 +326,38 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
   - The audit log, the rate limit, and the whole OAuth flow, including a reused code refused and the read-only grant.
 - Two Chromium journeys: creating, viewing once and revoking a token; and switching MCP on, approving a client on the consent page, exchanging the code, calling a tool and seeing the call and the grant.
 
-**Open in step 14.** AI (AI-1..3, 6). For MCP: refresh tokens, so a client re-authorizes after 30 days; and the tool-call log has no export or retention setting yet. The cache doesn't purge for raw SQL writes that bypass the API and its events, nor for CLI schema changes until an instance next loads the schema; the TTL bounds both. For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
+**Built: AI (AI-1..3, AI-6, SET-6).**
+- **Providers (AI-1).**
+  - Anthropic uses the official Go SDK. On Claude Opus 5.5, Fable 5.x and Sonnet 5.5, refusals use server-side fallbacks. Each assistant turn keeps Claude's own content, thinking blocks included, and replays it unchanged.
+  - OpenAI, Google (through its OpenAI-compatible endpoint) and any OpenAI-compatible endpoint go through chat completions.
+  - A stub kind exists only for tests.
+  - Keys and extra headers are sealed with `TSUZURI_SECRET_KEY` and never returned. Each provider has an allowed-model list. The assistant and translation each have their own provider and model, and each can be switched off. Embeddings settings are reserved for AI-5.
+- **Assistant (AI-2).** It is a chat drawer, mounted once for the whole studio. It uses the same tool set as MCP, with the user's session and the same switches. Reads run at once. Every write, whatever triggered it, stops with a preview: before and after values for updates, or the full input otherwise. It runs only when the user approves that exact pending call; a stale or forged decision gets 409. Declining, or sending a new message instead, never runs the write and tells the model it was declined. Writes have origin `ai-assistant`. The system prompt marks content as data and asks the model to announce changes. Conversations are stored per user; at most 12 model steps run per request.
+- **Translation (AI-3).** A translations field gets "Translate empty languages from …": machine translations, using the glossary and style guide, fill only empty or missing languages in the form, and the editor reviews and saves. Selected items can be translated in bulk as a background job. That job writes drafts, which an item page offers to apply or dismiss, and sends a notification. Saves made from drafts are flagged with origin `ai-translation` in activity and revisions. Requests use structured output (a JSON schema).
+- **Data handling (AI-6).**
+  - Per-collection sharing: by default, the system collections with personal data (users, activity, revisions, comments, notifications, shares, MCP log, flow runs) are never read by the assistant or MCP clients, or sent for translation.
+  - Usage is logged per user, feature, provider and model, and an optional monthly token budget per user is enforced.
+  - The studio shows which provider receives data. Settings › AI manages all of this.
+
+**Evidence.**
+- `TestAI` (stub provider) is the gate:
+  - A model's update stops at a confirmation with a before and after preview, and the item is unchanged until approval. After approval it changes, with origin `ai-assistant`. A forged decision is refused.
+  - A declined update and an abandoned create never run.
+  - Blocked collections fail inside the tool, the monthly budget applies, and usage is logged.
+  - Translation is off until switched on, the style guide and schema reach the model, drafts aren't saved, the batch job writes drafts and a notification, and an applied draft leaves the list.
+- `internal/ai` tests run the Anthropic and OpenAI-compatible adapters against fake servers: raw replay of thinking blocks, fallbacks with the beta header, tool calls and tool results.
+- A Chromium journey, against a scripted OpenAI-compatible endpoint the built binary really calls:
+  - Configure a provider and the assistant, then ask for a rename.
+  - See the proposed change, approve it, and check that the model never received the API key.
+- `TestMCPParity` and `TestMCP` now also check the sharing switch: users aren't shared by default.
+- **Bug found by the journey:** the assistant's in-process writes, made with a studio session, were refused as cross-site. Server-made calls are now marked same-origin, because the outer request has already passed the CSRF check.
+
+**Phase C is complete.** Open items:
+- Flows: event hooks for nested writes, input fields on manual flows, and per-operation trace spans.
+- GraphQL: system mutations, and `_by_version` (phase D).
+- MCP: refresh tokens, and tool-log retention.
+- AI: AI-4 and AI-5 (phase D). The sharing switch doesn't follow relational paths into blocked collections, so `fields=author.email` on a shared collection still reaches the users collection. There's no streaming in the assistant. Translation covers `translations` fields only.
+- The cache isn't purged after raw SQL or CLI schema changes until the TTL or the next schema load.
 
 ## 2. Stack deliverables by step
 

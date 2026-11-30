@@ -136,6 +136,11 @@ func TestMCP(t *testing.T) {
 		if isErr || out != string(c.ok("GET", "/items/notes?fields=id,title&sort=id", nil)) {
 			t.Errorf("read_items: %s", out)
 		}
+		// Users hold personal data: not shared with AI unless the project allows it (AI-6).
+		if out, isErr := callTool(t, s, "read_items", map[string]any{"collection": "users", "id": "me"}); !isErr || !strings.Contains(out, "doesn't share") {
+			t.Errorf("users shared by default: %s", out)
+		}
+		c.ok("PATCH", "/settings", map[string]any{"ai_blocked_collections": []string{}})
 		out, _ = callTool(t, s, "read_items", map[string]any{"collection": "users", "id": "me", "query": map[string]any{"fields": "email"}})
 		if !strings.Contains(out, "admin@example.com") {
 			t.Errorf("users/me: %s", out)
@@ -347,7 +352,8 @@ func TestMCPParity(t *testing.T) {
 		tokens[name] = secret
 	}
 	admin := client{t, srv.URL, tokens["admin"]}
-	admin.ok("PATCH", "/settings", map[string]any{"mcp_enabled": true})
+	// Parity covers every collection, including those kept from AI by default.
+	admin.ok("PATCH", "/settings", map[string]any{"mcp_enabled": true, "ai_blocked_collections": []string{}})
 	reqs, err := paritykit.LoadCorpus("../../test/parity/corpus.json")
 	if err != nil {
 		t.Fatal(err)

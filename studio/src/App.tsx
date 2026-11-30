@@ -8,6 +8,9 @@ import { Account } from "./pages/Account.tsx";
 import { Login } from "./pages/Login.tsx";
 import { FlowPage, FlowsList } from "./pages/Flows.tsx";
 import { MCPSettings } from "./pages/MCP.tsx";
+import { AISettings } from "./pages/AI.tsx";
+import { aiStatus, assistantOpen, setAssistantOpen } from "./lib/ai.ts";
+import { AssistantDrawer } from "./shell/Assistant.tsx";
 import { OAuthConsent } from "./pages/OAuth.tsx";
 import { AppearanceSettings, ProjectSettings, SettingsNav, settingsTitle } from "./pages/Settings.tsx";
 import { CollectionPage, collectionTitle, DataModel } from "./pages/DataModel.tsx";
@@ -61,6 +64,7 @@ function Studio() {
                   <Match when={page() === "translations"}><Translations /></Match>
                   <Match when={page() === "flows" && !sub()}><FlowsList /></Match>
                   <Match when={page() === "mcp"}><MCPSettings /></Match>
+                  <Match when={page() === "ai"}><AISettings /></Match>
                   <Match when={page() === "flows" && sub()} keyed>{id => <FlowPage id={id as string} />}</Match>
                   <Match when={page() === "activity"}><ActivityLog /></Match>
                   <Match when={page() === "logs"}><SystemLogs /></Match>
@@ -138,6 +142,7 @@ export function App() {
       </Match>
       <Match when={state().kind === "ready"}>
         <Studio />
+        <Show when={aiStatus()?.assistant.enabled}><AssistantDrawer open={assistantOpen()} onOpenChange={setAssistantOpen} /></Show>
       </Match>
     </Switch>
   );

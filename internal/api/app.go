@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+	"tsuzuri/internal/ai"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"tsuzuri/internal/access"
@@ -46,6 +47,7 @@ type App struct {
 	Flows      FlowsConfig
 	Cache      CacheConfig // response cache (API-7)
 	MCP        MCPConfig
+	AIStub     ai.Provider // tests: the provider behind the "stub" kind
 
 	flowOnce      sync.Once
 	inner         http.Handler // the API without the cache, for in-process calls (MCP)

@@ -15,6 +15,7 @@ const pages = [
   { id: "policies", icon: "admin_panel_settings", label: () => t("Access policies") },
   { id: "translations", icon: "translate", label: () => t("Translations") },
   { id: "flows", icon: "bolt", label: () => t("Flows") },
+  { id: "ai", icon: "auto_awesome", label: () => t("AI") },
   { id: "mcp", icon: "smart_toy", label: () => t("MCP") },
   { id: "activity", icon: "history", label: () => t("Activity") },
   { id: "logs", icon: "terminal", label: () => t("System logs") },

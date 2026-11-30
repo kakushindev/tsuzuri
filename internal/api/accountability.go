@@ -29,6 +29,13 @@ type actor struct {
 
 func withActor(r *http.Request, c *Caller) *http.Request {
 	origin := r.Header.Get("Origin")
+	// Saves the studio makes from AI drafts are flagged (AI-3).
+	switch r.Header.Get("X-AI-Assisted") {
+	case "translation":
+		origin = "ai-translation"
+	case "assistant":
+		origin = "ai-assistant"
+	}
 	return r.WithContext(context.WithValue(r.Context(), actorKey{}, actor{user: c.User(), ip: c.IP.String(), userAgent: r.UserAgent(), origin: origin}))
 }
 

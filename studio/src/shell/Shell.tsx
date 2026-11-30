@@ -4,6 +4,7 @@ import { Tooltip } from "@kobalte/core/tooltip";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
+import { aiStatus, loadAIStatus, setAssistantOpen } from "../lib/ai.ts";
 import { get, request } from "../lib/api.ts";
 import { EmptyState } from "../components/Notice.tsx";
 import { lang, t } from "../lib/i18n.ts";
@@ -47,7 +48,7 @@ function initials(): string {
   return n.split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
-function ModuleRail(props: { onNotifications: () => void }) {
+function ModuleRail(props: { onNotifications: () => void; onAssistant: () => void }) {
   const isAdmin = () => { const s = state(); return s.kind === "ready" && s.access.admin; };
   return (
     <nav class="rail" aria-label={t("Content") + " / " + t("Settings")}>
@@ -62,6 +63,9 @@ function ModuleRail(props: { onNotifications: () => void }) {
         )}
       </For>
       <div class="rail-spacer" />
+      <Show when={aiStatus()?.assistant.enabled}>
+        <RailButton label={t("Assistant")} onClick={props.onAssistant}><Icon name="smart_toy" /></RailButton>
+      </Show>
       <RailButton label={unread() ? t("Notifications, {n} unread", { n: unread() }) : t("Notifications")} onClick={props.onNotifications}>
         <Icon name="notifications" />
         <Show when={unread()}><span class="badge" aria-hidden="true">{unread()}</span></Show>
@@ -157,6 +161,7 @@ export function Shell(props: {
   const [sidebarMode, setSidebarMode] = createSignal<"default" | "collapsed" | "open">("default");
   const [notifications, setNotifications] = createSignal(false);
   onSettled(pollNotes);
+  onSettled(() => { if (!aiStatus()) void loadAIStatus(); });
   const [scrolled, setScrolled] = createSignal(false);
   let main!: HTMLElement;
 
@@ -183,7 +188,7 @@ export function Shell(props: {
     <div class="shell" data-nav={navMode()} data-sidebar={sidebarMode()}>
       <a class="skip-link" href="#main">{t("Skip to content")}</a>
       <a class="skip-link" href="#navigation">{t("Skip to navigation")}</a>
-      <ModuleRail onNotifications={() => setNotifications(true)} />
+      <ModuleRail onNotifications={() => setNotifications(true)} onAssistant={() => setAssistantOpen(true)} />
       <nav class="nav" id="navigation" aria-label={props.navLabel} tabindex="-1">
         <div class="nav-project">
           <div style={{ flex: "1", "min-width": "0" }}>

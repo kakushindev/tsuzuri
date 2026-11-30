@@ -18,7 +18,9 @@ var publicSettings = []string{"project_name", "project_descriptor", "project_url
 
 var allSettings = append(append([]string{}, publicSettings...), "storage_asset_transform", "storage_asset_presets",
 	"files_mime_type_allow_list", "storage_default_folder", "mcp_enabled", "mcp_allow_deletes", "mcp_allow_schema",
-	"mcp_prompts_collection", "mcp_system_prompt", "modified_on", "modified_by")
+	"mcp_prompts_collection", "mcp_system_prompt", "ai_assistant_enabled", "ai_assistant_provider", "ai_assistant_model",
+	"ai_translation_enabled", "ai_translation_provider", "ai_translation_model", "ai_translation_style", "ai_embeddings_provider",
+	"ai_embeddings_model", "ai_monthly_token_budget", "ai_blocked_collections", "modified_on", "modified_by")
 
 // settingsWritable: column → SQL cast.
 var settingsWritable = map[string]string{
@@ -29,6 +31,9 @@ var settingsWritable = map[string]string{
 	"contrast_guard": "boolean", "custom_css": "text", "default_language": "text",
 	"storage_asset_transform": "text", "storage_asset_presets": "jsonb", "files_mime_type_allow_list": "text[]",
 	"storage_default_folder": "uuid", "collaborative_editing": "boolean",
+	"ai_assistant_enabled": "boolean", "ai_assistant_provider": "uuid", "ai_assistant_model": "text", "ai_translation_enabled": "boolean",
+	"ai_translation_provider": "uuid", "ai_translation_model": "text", "ai_translation_style": "text", "ai_embeddings_provider": "uuid",
+	"ai_embeddings_model": "text", "ai_monthly_token_budget": "integer", "ai_blocked_collections": "text[]",
 	"mcp_enabled": "boolean", "mcp_allow_deletes": "boolean", "mcp_allow_schema": "boolean", "mcp_prompts_collection": "text", "mcp_system_prompt": "text",
 }
 
@@ -169,7 +174,8 @@ func checkSetting(k string, v any) string {
 		if _, ok := v.([]any); !ok && v != nil {
 			return "files_mime_type_allow_list must be a list of MIME patterns"
 		}
-	case "powered_by", "contrast_guard", "collaborative_editing", "mcp_enabled", "mcp_allow_deletes", "mcp_allow_schema":
+	case "powered_by", "contrast_guard", "collaborative_editing", "mcp_enabled", "mcp_allow_deletes", "mcp_allow_schema",
+		"ai_assistant_enabled", "ai_translation_enabled":
 		if _, ok := v.(bool); !ok {
 			return k + " must be true or false"
 		}

@@ -4,14 +4,15 @@ import { Confirm } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { FieldControl } from "../interfaces/Widgets.tsx";
-import { ApiError, request } from "../lib/api.ts";
+import { ApiError, get, request } from "../lib/api.ts";
 import { primaryKey } from "../lib/browse.ts";
 import { canWrite, collectionFields, contentPath, fieldLabel, itemsPath, rowTitle } from "../lib/content.ts";
 import { applyConditions, type Condition } from "../lib/filter.ts";
-import { defaults, readPaths, toPayload, type Item } from "../lib/item.ts";
+import { defaults, readPaths, relation, toPayload, type Item } from "../lib/item.ts";
 import { t } from "../lib/i18n.ts";
 import { guardNavigation, navigate } from "../lib/router.ts";
 import type { Collection, Field, Schema } from "../lib/schema.ts";
+import { aiSaveHeaders, aiStatus, markAIAssisted } from "../lib/ai.ts";
 import { focusField, joinPresence, othersHere, subscribe, type Viewer } from "../lib/realtime.ts";
 import { project, state, tx } from "../lib/session.ts";
 
@@ -72,7 +73,7 @@ export function useItem(schema: () => Schema, collection: () => Collection, key:
       const target = singleton() ? String(original()?.[pk()] ?? "") : key()!;
       if (!dirty()) return target;
       const res = await request<Item>(itemsPath(name(), target), { method: "PATCH", body: payload(), query: { ...query, revision: "true" },
-        revision: force ? undefined : revision() });
+        revision: force ? undefined : revision(), headers: aiSaveHeaders(name(), target) });
       setOriginal(res.data ?? {});
       setEdited(structuredClone(res.data ?? {}));
       setRevision(res.meta.revision);
@@ -317,6 +318,9 @@ export function ItemForm(props: { it: ItemState; schema: Schema; collection: Col
           </div>
         </div>
       </Show>
+      <Show when={aiStatus()?.translation.enabled && it.itemKey()}>
+        <AIDrafts it={it} schema={props.schema} collection={name} />
+      </Show>
       <Show when={it.error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
       <div role="status" aria-live="polite" class="min-h-0"><Show when={it.saved() && !it.dirty()}><span class="text-success flex items-center gap-1"><Icon name="check_circle" />{t("Saved.")}</span></Show></div>
       <Show when={it.original()} fallback={<Show when={!it.error()}><div class="skeleton h-96" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div></Show>}>
@@ -327,6 +331,48 @@ export function ItemForm(props: { it: ItemState; schema: Schema; collection: Col
         </form>
       </Show>
     </div>
+  );
+}
+
+/** Machine translations from a batch job, waiting for an editor (AI-3). */
+function AIDrafts(props: { it: ItemState; schema: Schema; collection: string }) {
+  type Draft = { id: number; language: string; data: Item };
+  const [drafts, setDrafts] = createSignal<Draft[]>([]);
+  createEffect(() => props.it.itemKey(), key => {
+    if (!key) return;
+    get<Draft[]>("/ai/drafts", { collection: props.collection, item: key }).then(setDrafts, () => setDrafts([]));
+  });
+  const field = () => props.it.fields().find(f => (f.meta?.special ?? []).includes("translations"));
+  async function apply(d: Draft) {
+    const f = field();
+    const rel = f && relation(props.schema, props.collection, f);
+    if (!f || !rel || rel.kind !== "translations") return;
+    const lf = rel.languageField;
+    props.it.setEdited(e => {
+      const rows = Array.isArray(e[f.field]) ? (e[f.field] as Item[]) : [];
+      const existing = rows.find(r => String(r[lf]) === d.language);
+      const next = existing ? rows.map(r => (r === existing ? { ...r, ...d.data } : r)) : [...rows, { [lf]: d.language, ...d.data }];
+      return { ...e, [f.field]: next };
+    });
+    markAIAssisted(props.collection, props.it.itemKey()!);
+    await request(`/ai/drafts/${d.id}`, { method: "PATCH", body: { status: "applied" } }).catch(() => undefined);
+    setDrafts(list => list.filter(x => x.id !== d.id));
+  }
+  async function dismiss(d: Draft) {
+    await request(`/ai/drafts/${d.id}`, { method: "PATCH", body: { status: "dismissed" } }).catch(() => undefined);
+    setDrafts(list => list.filter(x => x.id !== d.id));
+  }
+  return (
+    <For each={drafts()}>{d => (
+      <div class="notice" data-kind="info" role="status">
+        <Icon name="translate" />
+        <div class="flex flex-wrap items-center gap-3">
+          <span>{t("A machine translation for {language} is ready. Applying it puts it in the form; review it, then save.", { language: d.language })}</span>
+          <button type="button" class="btn btn-secondary" onClick={() => void apply(d)}>{t("Apply")}</button>
+          <button type="button" class="btn btn-outline" onClick={() => void dismiss(d)}>{t("Dismiss")}</button>
+        </div>
+      </div>
+    )}</For>
   );
 }
 
