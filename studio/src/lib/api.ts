@@ -5,7 +5,7 @@
 export const API = "/api/v1";
 
 export type Pagination = { limit: number; offset: number; nextCursor: string | null; hasMore: boolean; total?: number; collectionTotal?: number };
-export type Envelope<T> = { meta: { requestId: string; pagination?: Pagination }; data: T; error: null | ApiErrorBody };
+export type Envelope<T> = { meta: { requestId: string; revision?: string; pagination?: Pagination }; data: T; error: null | ApiErrorBody };
 export type ApiErrorBody = { code: string; message: string; details?: Record<string, unknown> };
 
 export class ApiError extends Error {
@@ -26,7 +26,7 @@ export class ApiError extends Error {
 let onUnauthorized: (() => void) | undefined;
 export function setUnauthorizedHandler(f: () => void) { onUnauthorized = f; }
 
-export type RequestOptions = { method?: string; body?: unknown; query?: Record<string, string | number | undefined>; signal?: AbortSignal; quiet401?: boolean };
+export type RequestOptions = { method?: string; body?: unknown; query?: Record<string, string | number | undefined>; signal?: AbortSignal; quiet401?: boolean; revision?: string };
 
 export function url(path: string, query?: RequestOptions["query"]): string {
   const q = new URLSearchParams();
@@ -37,6 +37,7 @@ export function url(path: string, query?: RequestOptions["query"]): string {
 
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<Envelope<T>> {
   const init: RequestInit = { method: opts.method ?? "GET", credentials: "same-origin", signal: opts.signal, headers: {} };
+  if (opts.revision) (init.headers as Record<string, string>)["X-Item-Revision"] = opts.revision;
   if (opts.body !== undefined) {
     init.body = JSON.stringify(opts.body);
     (init.headers as Record<string, string>)["Content-Type"] = "application/json";

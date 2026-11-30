@@ -105,6 +105,7 @@ export type SidebarSection = { id: string; icon: string; title: string; body: JS
 export function Shell(props: {
   crumb?: string;
   title: string;
+  back?: string;
   nav: JSX.Element;
   navLabel: string;
   actions?: JSX.Element;
@@ -159,6 +160,7 @@ export function Shell(props: {
             aria-expanded={(navMode() !== "collapsed") ? "true" : "false"} aria-controls="navigation" onClick={toggleNav}>
             <Icon name={navMode() === "collapsed" ? "left_panel_open" : "left_panel_close"} />
           </button>
+          <Show when={props.back}>{href => <a class="btn btn-secondary btn-round" href={href()} aria-label={t("Go back")}><Icon name="arrow_back" /></a>}</Show>
           <div class="header-titles">
             <Show when={props.crumb}>{c => <div class="header-crumb">{c()}</div>}</Show>
             <h1 class="header-title" title={props.title}>{props.title}</h1>

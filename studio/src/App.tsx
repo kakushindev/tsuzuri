@@ -11,6 +11,7 @@ import { CollectionPage, collectionTitle, DataModel } from "./pages/DataModel.ts
 import { Policies, PolicyPage } from "./pages/Policies.tsx";
 import { Translations } from "./pages/Translations.tsx";
 import { Users } from "./pages/Users.tsx";
+import { ContentPage } from "./pages/Content.tsx";
 import { ContentNav } from "./shell/ContentNav.tsx";
 import { label } from "./shell/treeLogic.ts";
 import { Shell } from "./shell/Shell.tsx";
@@ -27,33 +28,21 @@ function Studio() {
   const route = createMemo(() => match(location()));
   const isAdmin = () => { const s = state(); return s.kind === "ready" && s.access.admin; };
 
-  const contentPage = () => {
-    const r = route();
-    if (r.name !== "content") return null;
-    const known = r.collection ? collections().find(c => c.collection === r.collection) : undefined;
-    return { r, known };
-  };
 
   return (
     <Switch>
-      <Match when={route().name === "content" && contentPage()}>
-        {p => (
-          <Shell navLabel={t("Collections")} nav={<ContentNav />}
-            crumb={p().r.collection ? t("Content") : undefined}
-            title={p().r.collection ? label(p().r.collection!, p().known?.meta?.translations, lang()) : t("Content")}
-            sidebar={[{ id: "info", icon: "info", title: t("Information"), open: true,
-              body: <p class="m-0">{t("Pick a collection in the navigation to browse its items.")}</p> }]}>
-            <Show when={p().r.collection} fallback={
-              <EmptyState icon="box" title={t("Pick a collection")}>
-                {collections().length ? t("Choose a collection in the navigation to browse its items.") : t("No collections yet")}
-              </EmptyState>
-            }>
-              <Show when={p().known} fallback={<Notice kind="warning">{t("This collection doesn't exist or you can't read it.")}</Notice>}>
-                <Later name={t("The content browser")} step="11" />
-              </Show>
-            </Show>
-          </Shell>
-        )}
+      <Match when={route().name === "content" && !(route() as { collection?: string }).collection}>
+        <Shell navLabel={t("Collections")} nav={<ContentNav />} title={t("Content")}>
+          <EmptyState icon="box" title={t("Pick a collection")}>
+            {collections().length ? t("Choose a collection in the navigation to browse its items.") : t("No collections yet")}
+          </EmptyState>
+        </Shell>
+      </Match>
+      <Match when={route().name === "content" && route()} keyed>
+        {r => {
+          const c = r as { collection: string; id?: string; creating?: true };
+          return <ContentPage collection={c.collection} id={c.id} creating={c.creating} />;
+        }}
       </Match>
       <Match when={route().name === "settings" && route()}>
         {r => {

@@ -6,16 +6,29 @@ export const BASE = "/admin";
 const [location, setLocation] = createSignal(currentPath());
 export { location };
 
+let allowLeave: (() => boolean) | undefined;
+
+export function guardNavigation(guard: () => boolean): () => void {
+  allowLeave = guard;
+  return () => { if (allowLeave === guard) allowLeave = undefined; };
+}
+
 function currentPath(): string {
   return typeof window === "undefined" ? BASE : window.location.pathname + window.location.search;
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => setLocation(currentPath()));
+  window.addEventListener("popstate", () => {
+    if (allowLeave && !allowLeave()) {
+      history.pushState(null, "", location());
+      return;
+    }
+    setLocation(currentPath());
+  });
 }
 
 export function navigate(to: string, opts: { replace?: boolean } = {}) {
-  if (to === currentPath()) return;
+  if (to === currentPath() || (allowLeave && !allowLeave())) return;
   if (opts.replace) history.replaceState(null, "", to);
   else history.pushState(null, "", to);
   setLocation(currentPath());
@@ -36,7 +49,7 @@ export function interceptLinks(root: HTMLElement) {
 
 export type Route =
   | { name: "login"; error?: string; redirect?: string }
-  | { name: "content"; collection?: string; id?: string }
+  | { name: "content"; collection?: string; id?: string; creating?: true }
   | { name: "users" }
   | { name: "files" }
   | { name: "settings"; page: string; sub?: string }
@@ -51,7 +64,9 @@ export function match(path: string): Route {
     case "login":
       return { name: "login", error: u.searchParams.get("error") ?? undefined, redirect: u.searchParams.get("redirect") ?? undefined };
     case "content":
-      return { name: "content", collection: parts[2], id: parts[3] };
+      return parts[2] && !parts[3] && u.searchParams.get("create") === "1"
+        ? { name: "content", collection: parts[2], creating: true }
+        : { name: "content", collection: parts[2], id: parts[3] };
     case "users":
       return { name: "users" };
     case "files":

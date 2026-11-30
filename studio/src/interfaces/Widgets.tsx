@@ -1,0 +1,624 @@
+// Form widgets for the catalogue's interfaces (PRD §3.3). Each widget gets
+// the field, its value and onChange; relational widgets open drawers.
+import { createMemo, createSignal, For, Match, onSettled, Show, Switch } from "solid-js";
+import { interfaceById, withDefaults } from "../catalogue/catalogue.ts";
+import { Drawer } from "../components/Drawer.tsx";
+import { Icon } from "../components/Icon.tsx";
+import { Notice } from "../components/Notice.tsx";
+import { ApiError, get } from "../lib/api.ts";
+import { primaryKey } from "../lib/browse.ts";
+import { collectionFields, contentPath, fieldLabel, itemsPath } from "../lib/content.ts";
+import { renderTemplate, templateFields } from "../lib/display.ts";
+import { relation, type Item } from "../lib/item.ts";
+import { lang, t } from "../lib/i18n.ts";
+import type { Field, Schema } from "../lib/schema.ts";
+import { sanitizeHTML, safeURL } from "../lib/sanitize.ts";
+import { tx } from "../lib/session.ts";
+
+export type WidgetProps = {
+  id: string;
+  field: Field;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  options: Record<string, unknown>;
+  disabled: boolean;
+  invalid: boolean;
+  describedBy?: string;
+  schema: Schema;
+  collection: string;
+  item: Item;
+};
+
+type Choice = { text: string; value: string | number; color?: string; icon?: string };
+const choices = (o: Record<string, unknown>) => ((o.choices as Choice[] | undefined) ?? []).map(c => ({ ...c, text: tx(c.text) }));
+const numeric = ["integer", "bigInteger", "float", "decimal"];
+
+function inputType(f: Field) {
+  if (numeric.includes(f.type)) return "number";
+  return "text";
+}
+
+function asNumber(f: Field, v: string): unknown {
+  if (v === "") return null;
+  // Big integers and decimals stay strings (exact, as the API returns them).
+  if (f.type === "bigInteger" || f.type === "decimal") return v;
+  const n = Number(v);
+  return Number.isNaN(n) ? v : n;
+}
+
+// The label element names native inputs; groups, radiogroups and the rich
+// text region need aria-labelledby to get the same name.
+const aria = (p: WidgetProps) => ({ id: p.id, "aria-labelledby": p.id + "-label", "aria-invalid": p.invalid ? ("true" as const) : undefined, "aria-describedby": p.describedBy });
+
+function Input(p: WidgetProps) {
+  return (
+    <div class="relative flex items-center">
+      <Show when={p.options.iconLeft}><span class="absolute start-4 text-fg-subdued"><Icon name={p.options.iconLeft as string} /></span></Show>
+      <input {...aria(p)} class={"input" + (p.options.font === "monospace" ? " mono" : "")} style={p.options.iconLeft ? { "padding-inline-start": "48px" } : undefined}
+        type={p.options.masked ? "password" : inputType(p.field)} value={p.value === null || p.value === undefined ? "" : String(p.value)}
+        placeholder={tx(p.options.placeholder as string)} disabled={p.disabled}
+        min={p.options.min as number} max={p.options.max as number} step={(p.options.step as number) ?? (p.field.type === "float" || p.field.type === "decimal" ? "any" : undefined)}
+        maxlength={p.field.schema?.max_length ?? undefined}
+        onInput={e => {
+          let v: unknown = e.currentTarget.value;
+          if (p.options.trim) v = (v as string).trim();
+          if (numeric.includes(p.field.type)) v = asNumber(p.field, v as string);
+          else if (v === "" && p.options.clear) v = null;
+          p.onChange(v);
+        }} />
+      <Show when={p.options.iconRight}><span class="absolute end-4 text-fg-subdued"><Icon name={p.options.iconRight as string} /></span></Show>
+    </div>
+  );
+}
+
+function Textarea(p: WidgetProps & { mono?: boolean }) {
+  return <textarea {...aria(p)} class={"input py-3 min-h-36" + (p.mono || p.options.editorFont === "monospace" ? " mono" : "")}
+    placeholder={tx(p.options.placeholder as string)} disabled={p.disabled} spellcheck={!p.mono}
+    onInput={e => p.onChange(p.field.type === "json" ? parseJSON(e.currentTarget.value, p.value) : e.currentTarget.value)}>
+    {p.field.type === "json" && p.value !== null && p.value !== undefined ? JSON.stringify(p.value, null, 2) : (p.value as string) ?? ""}</textarea>;
+}
+
+function parseJSON(text: string, previous: unknown): unknown {
+  if (text.trim() === "") return null;
+  try { return JSON.parse(text); } catch { return previous; }
+}
+
+/** WYSIWYG: a contenteditable region with a small toolbar; stores HTML. */
+function RichText(p: WidgetProps) {
+  let el!: HTMLDivElement;
+  const emit = () => p.onChange(sanitizeHTML(el.innerHTML));
+  const cmd = (c: string, arg?: string) => { el.focus(); document.execCommand(c, false, arg); emit(); };
+  const tools: Array<[string, string, () => void]> = [
+    ["format_bold", t("Bold"), () => cmd("bold")], ["format_italic", t("Italic"), () => cmd("italic")],
+    ["format_underlined", t("Underline"), () => cmd("underline")], ["title", t("Heading"), () => cmd("formatBlock", "h2")],
+    ["format_list_bulleted", t("Bulleted list"), () => cmd("insertUnorderedList")], ["format_list_numbered", t("Numbered list"), () => cmd("insertOrderedList")],
+    ["link", t("Link"), () => { const url = prompt(t("Link address")); if (url && safeURL(url)) cmd("createLink", url); }],
+  ];
+  return (
+    <div class="input p-0 min-h-0" aria-disabled={p.disabled ? "true" : undefined}>
+      <div role="toolbar" aria-label={t("Formatting")} class="flex flex-wrap gap-1 p-1 border-b border-line">
+        <For each={tools}>{([icon, name, run]) => <button type="button" class="btn-icon size-9" aria-label={name} disabled={p.disabled} onClick={run}><Icon name={icon} /></button>}</For>
+      </div>
+      <div ref={el} {...aria(p)} class="rich-text" role="textbox" aria-multiline="true" contenteditable={p.disabled ? "false" : "true"}
+        innerHTML={sanitizeHTML((p.value as string) ?? "")} onInput={emit} />
+    </div>
+  );
+}
+
+function Tags(p: WidgetProps) {
+  const list = () => (Array.isArray(p.value) ? (p.value as string[]) : typeof p.value === "string" && p.value ? p.value.split(",") : []);
+  const add = (raw: string) => {
+    let v = raw.trim();
+    if (!v) return;
+    if (p.options.whitespace) v = v.replace(/\s+/g, p.options.whitespace as string);
+    if (p.options.capitalization === "lowercase") v = v.toLowerCase();
+    if (p.options.capitalization === "uppercase") v = v.toUpperCase();
+    if (list().includes(v)) return;
+    const next = [...list(), v];
+    p.onChange(p.options.alphabetize ? next.sort() : next);
+  };
+  return (
+    <div class="grid gap-2">
+      <div class="flex flex-wrap gap-1">
+        <For each={list()}>{v => (
+          <span class="chip">{v}<Show when={!p.disabled}><button type="button" class="bg-transparent border-0 p-0 cursor-pointer leading-none" aria-label={t("Remove {tag}", { tag: v })}
+            onClick={() => p.onChange(list().filter(x => x !== v))}><Icon name="close" size={16} /></button></Show></span>
+        )}</For>
+      </div>
+      <input {...aria(p)} class="input input-compact" placeholder={tx(p.options.placeholder as string) || t("Add a tag and press Enter")} disabled={p.disabled}
+        onKeyDown={e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(e.currentTarget.value); e.currentTarget.value = ""; } }} />
+      <Show when={Array.isArray(p.options.presets) && (p.options.presets as string[]).length}>
+        <div class="flex flex-wrap gap-1">
+          <For each={p.options.presets as string[]}>{v => <button type="button" class="chip cursor-pointer" disabled={p.disabled} onClick={() => add(v)}>+ {v}</button>}</For>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
+function Toggle(p: WidgetProps) {
+  return (
+    <div class="flex items-center gap-3 min-h-11">
+      <button type="button" role="switch" {...aria(p)} class="switch" aria-checked={p.value === true ? "true" : "false"} disabled={p.disabled}
+        onClick={() => p.onChange(!(p.value === true))} />
+      <span>{tx(p.options.label as string) || (p.value === true ? t("Enabled") : t("Disabled"))}</span>
+    </div>
+  );
+}
+
+function Datetime(p: WidgetProps) {
+  const type = p.field.type === "date" ? "date" : p.field.type === "time" ? "time" : "datetime-local";
+  const toInput = (v: unknown) => {
+    if (typeof v !== "string" || !v) return "";
+    if (type === "datetime-local") {
+      if (p.field.type === "timestamp") {
+        const d = new Date(v);
+        if (Number.isNaN(d.getTime())) return "";
+        const pad = (n: number) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}${p.options.includeSeconds ? ":" + pad(d.getSeconds()) : ""}`;
+      }
+      return v.slice(0, p.options.includeSeconds ? 19 : 16);
+    }
+    return type === "time" ? v.slice(0, p.options.includeSeconds ? 8 : 5) : v.slice(0, 10);
+  };
+  return <input {...aria(p)} class="input" type={type} step={p.options.includeSeconds ? 1 : undefined} value={toInput(p.value)} disabled={p.disabled}
+    onInput={e => {
+      const v = e.currentTarget.value;
+      if (!v) return p.onChange(null);
+      // timestamp is an instant: send it with the browser's offset.
+      p.onChange(p.field.type === "timestamp" ? new Date(v).toISOString() : type === "datetime-local" && v.length === 16 ? v + ":00" : v);
+    }} />;
+}
+
+function Dropdown(p: WidgetProps) {
+  const list = () => choices(p.options);
+  const listId = p.id + "-list";
+  return (
+    <Show when={!p.options.allowOther} fallback={
+      <>
+        <input {...aria(p)} class="input" list={listId} value={(p.value as string) ?? ""} disabled={p.disabled} placeholder={tx(p.options.placeholder as string)}
+          onInput={e => p.onChange(e.currentTarget.value || null)} />
+        <datalist id={listId}><For each={list()}>{c => <option value={String(c.value)}>{c.text}</option>}</For></datalist>
+      </>
+    }>
+      <select {...aria(p)} class="input" disabled={p.disabled} onChange={e => {
+        const c = list().find(x => String(x.value) === e.currentTarget.value);
+        p.onChange(c ? c.value : null);
+      }}>
+        <option value="" selected={p.value === null || p.value === undefined}>{p.options.allowNone === false ? t("Choose an option") : t("None")}</option>
+        <For each={list()}>{c => <option value={String(c.value)} selected={String(p.value) === String(c.value)}>{c.text}</option>}</For>
+      </select>
+    </Show>
+  );
+}
+
+function Radios(p: WidgetProps) {
+  return (
+    <div role="radiogroup" {...aria(p)} class="grid gap-1 sm:grid-cols-2">
+      <For each={choices(p.options)}>{c => (
+        <label class="flex items-center gap-3 min-h-11"><input type="radio" class="size-5" name={p.id} checked={String(p.value) === String(c.value)} disabled={p.disabled}
+          onChange={() => p.onChange(c.value)} />{c.text}</label>
+      )}</For>
+    </div>
+  );
+}
+
+function Checkboxes(p: WidgetProps) {
+  const list = () => (Array.isArray(p.value) ? p.value.map(String) : typeof p.value === "string" && p.value ? p.value.split(",") : []);
+  return (
+    <div role="group" {...aria(p)} class="grid gap-1 sm:grid-cols-2">
+      <For each={choices(p.options)}>{c => (
+        <label class="flex items-center gap-3 min-h-11"><input type="checkbox" class="size-5" checked={list().includes(String(c.value))} disabled={p.disabled}
+          onChange={e => p.onChange(e.currentTarget.checked ? [...list(), String(c.value)] : list().filter(x => x !== String(c.value)))} />{c.text}</label>
+      )}</For>
+    </div>
+  );
+}
+
+function Color(p: WidgetProps) {
+  return (
+    <div class="flex gap-3">
+      <input type="color" class="h-[60px] w-[60px] rounded-[var(--theme--border-radius)] border-2 border-line-accent p-1 bg-bg" aria-label={t("Pick a color")}
+        value={typeof p.value === "string" && /^#[0-9a-f]{6}$/i.test(p.value) ? p.value : "#000000"} disabled={p.disabled} onInput={e => p.onChange(e.currentTarget.value.toUpperCase())} />
+      <input {...aria(p)} class="input mono" value={(p.value as string) ?? ""} disabled={p.disabled} onInput={e => p.onChange(e.currentTarget.value || null)} />
+    </div>
+  );
+}
+
+function IconPicker(p: WidgetProps) {
+  return (
+    <div class="flex items-center gap-3">
+      <span class="size-11 grid place-items-center bg-bg-normal rounded-[var(--theme--border-radius)]"><Icon name={(p.value as string) || "help"} /></span>
+      <input {...aria(p)} class="input mono" value={(p.value as string) ?? ""} disabled={p.disabled} placeholder="storefront" onInput={e => p.onChange(e.currentTarget.value || null)} />
+    </div>
+  );
+}
+
+function Slider(p: WidgetProps) {
+  return (
+    <div class="flex items-center gap-4 min-h-11">
+      <input {...aria(p)} type="range" class="flex-1" min={(p.options.minValue as number) ?? 0} max={(p.options.maxValue as number) ?? 100}
+        step={(p.options.stepInterval as number) ?? 1} value={Number(p.value ?? p.options.minValue ?? 0)} disabled={p.disabled}
+        onInput={e => p.onChange(asNumber(p.field, e.currentTarget.value))} />
+      <output for={p.id} class="min-w-12 text-end font-semibold">{p.value === null || p.value === undefined ? "--" : String(p.value)}</output>
+    </div>
+  );
+}
+
+/** Repeater: a JSON list of objects with simple sub-fields. */
+function Repeater(p: WidgetProps) {
+  const subs = () => ((p.options.fields as Array<{ field: string; name?: string; type?: string }>) ?? [{ field: "value", name: t("Value") }]);
+  const rows = () => (Array.isArray(p.value) ? (p.value as Item[]) : []);
+  const set = (i: number, k: string, v: unknown) => p.onChange(rows().map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  return (
+    <div class="grid gap-2" role="group" {...aria(p)}>
+      <For each={rows()}>{(r, i) => (
+        <div class="relation-row flex-wrap py-2">
+          <For each={subs()}>{s => (
+            <label class="grid gap-1 flex-1 min-w-32"><span class="text-xs font-semibold">{tx(s.name) || s.field}</span>
+              <input class="input input-compact" value={(r[s.field] as string) ?? ""} disabled={p.disabled}
+                onInput={e => set(i(), s.field, s.type && numeric.includes(s.type) ? asNumber({ type: s.type } as Field, e.currentTarget.value) : e.currentTarget.value)} /></label>
+          )}</For>
+          <button type="button" class="btn-icon" aria-label={t("Remove row {n}", { n: i() + 1 })} disabled={p.disabled}
+            onClick={() => p.onChange(rows().filter((_, j) => j !== i()))}><Icon name="delete" /></button>
+        </div>
+      )}</For>
+      <div><button type="button" class="btn btn-outline" disabled={p.disabled || (!!p.options.limit && rows().length >= (p.options.limit as number))}
+        onClick={() => p.onChange([...rows(), {}])}><Icon name="add" />{tx(p.options.addLabel as string) || t("Add a row")}</button></div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- relations
+
+/** The "Select Item" drawer (PRD EDT-3): search, a table with radios or checkboxes, confirm. */
+export function SelectItems(props: { schema: Schema; collection: string; multiple: boolean; template: string; exclude?: unknown[];
+  filter?: Record<string, unknown> | null; onSelect: (rows: Item[]) => void; onClose: () => void }) {
+  const pk = primaryKey(props.schema, props.collection)?.field ?? "id";
+  const [q, setQ] = createSignal("");
+  const [rows, setRows] = createSignal<Item[] | undefined>();
+  const [picked, setPicked] = createSignal<Item[]>([]);
+  const [error, setError] = createSignal<string | undefined>();
+  const fields = () => [...new Set([pk, ...templateFields(props.template)])].join(",");
+  let timer: number | undefined;
+  const load = () => get<Item[]>(itemsPath(props.collection), { fields: fields(), limit: 100, search: q() || undefined,
+    filter: props.filter ? JSON.stringify(props.filter) : undefined }).then(setRows, e => setError(e instanceof ApiError ? e.message : String(e)));
+  onSettled(() => { void load(); });
+  const label = (r: Item) => renderTemplate(props.template, r) || String(r[pk]);
+  const isPicked = (r: Item) => picked().some(x => x[pk] === r[pk]);
+  const shown = createMemo(() => (rows() ?? []).filter(r => !(props.exclude ?? []).includes(r[pk])));
+  return (
+    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={t("Select item")} crumb={tx(props.collection)}
+      onConfirm={() => props.onSelect(picked())} confirmLabel={t("Select")}>
+      <div class="grid gap-4">
+        <label class="sr-only" for="select-search">{t("Search items")}</label>
+        <input id="select-search" type="search" class="input input-compact" placeholder={t("Search…")} autofocus
+          onInput={e => { setQ(e.currentTarget.value); window.clearTimeout(timer); timer = window.setTimeout(load, 300); }} />
+        <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
+        <Show when={rows()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>
+          <Show when={shown().length} fallback={<p class="text-fg-subdued">{t("No items")}</p>}>
+            <fieldset class="border-0 p-0 m-0 grid gap-1">
+              <legend class="sr-only">{props.multiple ? t("Choose items") : t("Choose an item")}</legend>
+              <For each={shown()}>{r => (
+                <label class="relation-row cursor-pointer">
+                  <input type={props.multiple ? "checkbox" : "radio"} name="select-item" class="size-5" checked={isPicked(r)}
+                    onChange={e => setPicked(p => props.multiple ? (e.currentTarget.checked ? [...p, r] : p.filter(x => x[pk] !== r[pk])) : [r])} />
+                  <span class="flex-1 truncate">{label(r)}</span>
+                </label>
+              )}</For>
+            </fieldset>
+          </Show>
+        </Show>
+      </div>
+    </Drawer>
+  );
+}
+
+function ManyToOne(p: WidgetProps) {
+  const rel = () => relation(p.schema, p.collection, p.field);
+  const [open, setOpen] = createSignal(false);
+  const [creating, setCreating] = createSignal(false);
+  const template = () => (p.options.template as string) || (rel() as { template: string })?.template || "{{id}}";
+  const relPk = () => (rel() as { pk: string })?.pk ?? "id";
+  const text = () => {
+    const v = p.value;
+    if (v === null || v === undefined) return undefined;
+    if (typeof v === "object") return renderTemplate(template(), v) || String((v as Item)[relPk()] ?? t("New item"));
+    return String(v);
+  };
+  return (
+    <Show when={rel()?.kind === "m2o"} fallback={<Notice kind="warning">{t("This field has no relation set up.")}</Notice>}>
+      <div class="grid gap-2" role="group" {...aria(p)}>
+        <Show when={text()} fallback={<p class="m-0 text-fg-subdued">{t("No item selected")}</p>}>
+          <div class="relation-row">
+            <span class="flex-1 truncate">{text()}</span>
+            <Show when={p.options.enableLink && typeof p.value === "object" && (p.value as Item)?.[relPk()] !== undefined}>
+              <a class="btn-icon" href={contentPath((rel() as { related: string }).related, String((p.value as Item)[relPk()]))} aria-label={t("Open the related item")}><Icon name="open_in_new" /></a>
+            </Show>
+            <Show when={!p.disabled}><button type="button" class="btn-icon" aria-label={t("Deselect")} onClick={() => p.onChange(null)}><Icon name="close" /></button></Show>
+          </div>
+        </Show>
+        <Show when={!p.disabled}>
+          <div class="flex gap-2">
+            <Show when={p.options.enableSelect !== false}><button type="button" class="btn btn-outline" onClick={() => setOpen(true)}><Icon name="list" />{t("Select item")}</button></Show>
+            <Show when={p.options.enableCreate !== false}><button type="button" class="btn btn-outline" onClick={() => setCreating(true)}><Icon name="add" />{t("Create new")}</button></Show>
+          </div>
+        </Show>
+      </div>
+      <Show when={open()}>
+        <SelectItems schema={p.schema} collection={(rel() as { related: string }).related} multiple={false} template={template()} filter={p.options.filter as Record<string, unknown>}
+          onClose={() => setOpen(false)} onSelect={rows => { setOpen(false); if (rows[0]) p.onChange(rows[0]); }} />
+      </Show>
+      <Show when={creating()}>
+        <NestedForm schema={p.schema} collection={(rel() as { related: string }).related} value={{}} title={t("Create new")}
+          onClose={() => setCreating(false)} onDone={v => { setCreating(false); p.onChange(v); }} />
+      </Show>
+    </Show>
+  );
+}
+
+/** O2M and M2M lists (EDT-3): rows from the template, Create new and Add existing. */
+function RelatedList(p: WidgetProps) {
+  const rel = () => relation(p.schema, p.collection, p.field);
+  const rows = () => (Array.isArray(p.value) ? (p.value as Item[]) : []);
+  const [open, setOpen] = createSignal(false);
+  const [editing, setEditing] = createSignal<{ index: number; value: Item } | undefined>();
+  const target = () => {
+    const r = rel();
+    if (r?.kind === "o2m") return { collection: r.related, pk: r.pk, template: (p.options.template as string) || r.template };
+    if (r?.kind === "m2m") return { collection: r.related, pk: r.pk, template: (p.options.template as string) || r.template };
+    return undefined;
+  };
+  const view = (row: Item): Item => {
+    const r = rel();
+    return r?.kind === "m2m" ? ((row[r.junctionField] as Item) ?? {}) : row;
+  };
+  const wrap = (item: Item): Item => {
+    const r = rel();
+    return r?.kind === "m2m" ? { [r.junctionField]: item } : item;
+  };
+  const linked = () => rows().map(r => view(r)[target()?.pk ?? "id"]).filter(v => v !== undefined);
+  return (
+    <Show when={target()} fallback={<Notice kind="warning">{t("This field has no relation set up.")}</Notice>}>
+      {tg => (
+        <div class="grid gap-2" role="group" {...aria(p)}>
+          <Show when={rows().length} fallback={<div class="relation-row text-fg-subdued">{t("No items")}</div>}>
+            <ul class="list-none m-0 p-0 grid gap-2">
+              <For each={rows()}>{(row, i) => (
+                <li class="relation-row">
+                  <span class="flex-1 truncate">{renderTemplate(tg().template, view(row)) || String(view(row)[tg().pk] ?? t("New item"))}</span>
+                  <Show when={!p.disabled}>
+                    <button type="button" class="btn-icon" aria-label={t("Edit item {n}", { n: i() + 1 })} onClick={() => setEditing({ index: i(), value: view(row) })}><Icon name="edit" /></button>
+                    <button type="button" class="btn-icon" aria-label={t("Remove item {n}", { n: i() + 1 })} onClick={() => p.onChange(rows().filter((_, j) => j !== i()))}><Icon name="close" /></button>
+                  </Show>
+                </li>
+              )}</For>
+            </ul>
+          </Show>
+          <Show when={!p.disabled}>
+            <div class="flex gap-2">
+              <Show when={p.options.enableCreate !== false}><button type="button" class="btn btn-primary" onClick={() => setEditing({ index: -1, value: {} })}><Icon name="add" />{t("Create new")}</button></Show>
+              <Show when={p.options.enableSelect !== false}><button type="button" class="btn btn-outline" onClick={() => setOpen(true)}><Icon name="playlist_add" />{t("Add existing")}</button></Show>
+            </div>
+          </Show>
+          <Show when={open()}>
+            <SelectItems schema={p.schema} collection={tg().collection} multiple template={tg().template} exclude={linked()} filter={p.options.filter as Record<string, unknown>}
+              onClose={() => setOpen(false)} onSelect={picked => { setOpen(false); p.onChange([...rows(), ...picked.map(wrap)]); }} />
+          </Show>
+          <Show when={editing()} keyed>{e => (
+            <NestedForm schema={p.schema} collection={tg().collection} value={e.value} title={e.index < 0 ? t("Create new") : t("Edit item")}
+              hide={rel()?.kind === "o2m" ? [(rel() as { on: string }).on] : []}
+              onClose={() => setEditing(undefined)}
+              onDone={v => {
+                setEditing(undefined);
+                if (e.index < 0) p.onChange([...rows(), wrap(v)]);
+                else p.onChange(rows().map((r, j) => (j === e.index ? (rel()?.kind === "m2m" ? { ...r, [(rel() as { junctionField: string }).junctionField]: v } : v) : r)));
+              }} />
+          )}</Show>
+        </div>
+      )}
+    </Show>
+  );
+}
+
+/** Translations (EDT-4): one row per language with its state; edit in a drawer, side by side with another language. */
+function Translations(p: WidgetProps) {
+  const rel = () => relation(p.schema, p.collection, p.field);
+  const rows = () => (Array.isArray(p.value) ? (p.value as Item[]) : []);
+  const [languages, setLanguages] = createSignal<Item[]>([]);
+  const [editing, setEditing] = createSignal<string | undefined>();
+  const [compare, setCompare] = createSignal<string | undefined>(p.options.defaultOpenSplitView ? (p.options.defaultLanguage as string) : undefined);
+  const langField = () => (rel() as { languageField: string } | undefined)?.languageField ?? "languages_code";
+  onSettled(() => { get<Item[]>(itemsPath("languages"), { limit: 200 }).then(setLanguages, () => undefined); });
+  const codeOf = (l: Item) => String(l.code ?? l.id);
+  const rowFor = (code: string) => rows().find(r => String(r[langField()]) === code);
+  const fields = () => {
+    const r = rel();
+    return r?.kind === "translations" ? collectionFields(p.schema, r.junction).filter(f => !f.schema?.is_primary_key && f.field !== r.on && f.field !== r.languageField && !f.meta?.hidden) : [];
+  };
+  const complete = (code: string) => {
+    const row = rowFor(code);
+    if (!row) return 0;
+    const fs = fields();
+    return fs.length ? fs.filter(f => row[f.field] !== null && row[f.field] !== undefined && row[f.field] !== "").length / fs.length : 1;
+  };
+  return (
+    <Show when={rel()?.kind === "translations"} fallback={<Notice kind="warning">{t("This field has no relation set up.")}</Notice>}>
+      <ul class="list-none m-0 p-0 grid gap-2" role="group" {...aria(p)}>
+        <For each={languages()}>{l => (
+          <li class="relation-row">
+            <span class="chip mono">{codeOf(l)}</span>
+            <span class="flex-1">{String(l.name ?? codeOf(l))}</span>
+            <span class="text-xs">{rowFor(codeOf(l)) ? t("{n}% complete", { n: Math.round(complete(codeOf(l)) * 100) }) : t("Not translated")}</span>
+            <button type="button" class="btn-icon" aria-label={t("Edit the {language} translation", { language: String(l.name ?? codeOf(l)) })} disabled={p.disabled}
+              onClick={() => setEditing(codeOf(l))}><Icon name="edit" /></button>
+            <Show when={rowFor(codeOf(l)) && !p.disabled}>
+              <button type="button" class="btn-icon" aria-label={t("Delete the {language} translation", { language: String(l.name ?? codeOf(l)) })}
+                onClick={() => p.onChange(rows().filter(r => String(r[langField()]) !== codeOf(l)))}><Icon name="delete" /></button>
+            </Show>
+          </li>
+        )}</For>
+      </ul>
+      <Show when={editing()} keyed>{code => {
+        const [draft, setDraft] = createSignal<Item>({ ...(rowFor(code) ?? { [langField()]: code }) });
+        const other = () => (compare() && compare() !== code ? rowFor(compare()!) : undefined);
+        return (
+          <Drawer open onOpenChange={o => { if (!o) setEditing(undefined); }} title={t("Translation")} crumb={code}
+            onConfirm={() => { const d = draft(); setEditing(undefined); p.onChange(rowFor(code) ? rows().map(r => (String(r[langField()]) === code ? d : r)) : [...rows(), d]); }}>
+            <div class="grid gap-6">
+              <label class="flex items-center gap-2">{t("Compare with")}
+                <select class="input input-compact w-auto" onChange={e => setCompare(e.currentTarget.value || undefined)}>
+                  <option value="">{t("Nothing")}</option>
+                  <For each={languages().filter(l => codeOf(l) !== code)}>{l => <option value={codeOf(l)} selected={compare() === codeOf(l)}>{codeOf(l)}</option>}</For>
+                </select>
+              </label>
+              <div class={other() ? "grid md:grid-cols-2 gap-8" : "grid gap-8"}>
+                <div class="grid gap-6">
+                  <For each={fields()}>{f => (
+                    <FieldControl field={f} value={draft()[f.field]} onChange={v => setDraft(d => ({ ...d, [f.field]: v }))} schema={p.schema}
+                      collection={(rel() as { junction: string }).junction} item={draft()} chip={code} />
+                  )}</For>
+                </div>
+                <Show when={other()}>{o => (
+                  <div class="grid gap-6 border-s-2 border-dashed border-line ps-8 content-start" aria-label={t("Reference translation")}>
+                    <For each={fields()}>{f => (
+                      <div class="grid gap-2">
+                        <span class="field-label">{fieldLabel(f)} <span class="chip mono">{compare()}</span></span>
+                        <div class="text-fg whitespace-pre-wrap">{String(o()[f.field] ?? "--")}</div>
+                      </div>
+                    )}</For>
+                  </div>
+                )}</Show>
+              </div>
+            </div>
+          </Drawer>
+        );
+      }}</Show>
+    </Show>
+  );
+}
+
+/** A drawer with the related collection's form, for create and edit in relations. */
+export function NestedForm(props: { schema: Schema; collection: string; value: Item; title: string; hide?: string[]; onClose: () => void; onDone: (v: Item) => void }) {
+  const [draft, setDraft] = createSignal<Item>({ ...props.value });
+  const fields = () => collectionFields(props.schema, props.collection).filter(f => !f.meta?.hidden && !f.schema?.is_primary_key && !(props.hide ?? []).includes(f.field)
+    && !f.meta?.special?.some(s => ["user-created", "user-updated", "date-created", "date-updated"].includes(s)));
+  return (
+    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={props.title} crumb={tx(props.collection)} onConfirm={() => props.onDone(draft())}>
+      <div class="form-grid">
+        <For each={fields()}>{f => (
+          <div data-width={f.meta?.width === "half" ? "half" : "full"}>
+            <FieldControl field={f} value={draft()[f.field]} onChange={v => setDraft(d => ({ ...d, [f.field]: v }))} schema={props.schema} collection={props.collection} item={draft()} />
+          </div>
+        )}</For>
+      </div>
+    </Drawer>
+  );
+}
+
+/** File fields until the file library lands (step 12): the related file, or none. */
+function FileField(p: WidgetProps) {
+  return <ManyToOne {...p} options={{ ...p.options, template: "{{title}}", enableCreate: false }} />;
+}
+
+/** Collection item dropdown: a collection and a key, stored as {collection, key}. */
+function CollectionItem(p: WidgetProps) {
+  const value = () => (p.value as { key?: unknown; collection?: string } | null) ?? {};
+  const [open, setOpen] = createSignal(false);
+  const collection = () => (p.options.selectedCollection as string) || value().collection || "";
+  return (
+    <div class="grid gap-2" role="group" {...aria(p)}>
+      <Show when={value().key !== undefined && value().key !== null} fallback={<p class="m-0 text-fg-subdued">{t("No item selected")}</p>}>
+        <div class="relation-row"><span class="flex-1">{collection()} #{String(value().key)}</span>
+          <button type="button" class="btn-icon" aria-label={t("Deselect")} disabled={p.disabled} onClick={() => p.onChange(null)}><Icon name="close" /></button></div>
+      </Show>
+      <Show when={collection() && !p.disabled}><div><button type="button" class="btn btn-outline" onClick={() => setOpen(true)}><Icon name="list" />{t("Select item")}</button></div></Show>
+      <Show when={open()}>
+        <SelectItems schema={p.schema} collection={collection()} multiple={false} template={(p.options.template as string) || `{{${primaryKey(p.schema, collection())?.field ?? "id"}}}`}
+          onClose={() => setOpen(false)} onSelect={rows => { setOpen(false); const pk = primaryKey(p.schema, collection())?.field ?? "id"; if (rows[0]) p.onChange({ collection: collection(), key: rows[0][pk] }); }} />
+      </Show>
+    </div>
+  );
+}
+
+export function Widget(p: WidgetProps) {
+  const id = () => p.field.meta?.interface ?? "";
+  return (
+    <Switch fallback={<Input {...p} />}>
+      <Match when={id() === "input-multiline"}><Textarea {...p} /></Match>
+      <Match when={id() === "input-rich-text-md"}><Textarea {...p} /></Match>
+      <Match when={id() === "input-code" || (p.field.type === "json" && !["tags", "list", "select-multiple-dropdown", "select-multiple-checkbox", "collection-item-dropdown"].includes(id()))}><Textarea {...p} mono /></Match>
+      <Match when={id() === "input-rich-text-html"}><RichText {...p} /></Match>
+      <Match when={id() === "tags"}><Tags {...p} /></Match>
+      <Match when={id() === "boolean" || (p.field.type === "boolean" && !id())}><Toggle {...p} /></Match>
+      <Match when={id() === "datetime" || (["date", "time", "dateTime", "timestamp"].includes(p.field.type) && !id())}><Datetime {...p} /></Match>
+      <Match when={id() === "select-dropdown"}><Dropdown {...p} /></Match>
+      <Match when={id() === "select-radio"}><Radios {...p} /></Match>
+      <Match when={id() === "select-multiple-dropdown" || id() === "select-multiple-checkbox"}><Checkboxes {...p} /></Match>
+      <Match when={id() === "select-color"}><Color {...p} /></Match>
+      <Match when={id() === "select-icon"}><IconPicker {...p} /></Match>
+      <Match when={id() === "slider"}><Slider {...p} /></Match>
+      <Match when={id() === "list"}><Repeater {...p} /></Match>
+      <Match when={id() === "input-hash" || p.field.type === "hash"}><Input {...p} options={{ ...p.options, masked: true }} /></Match>
+      <Match when={id() === "select-dropdown-m2o" || id() === "select-dropdown-user" || (relation(p.schema, p.collection, p.field)?.kind === "m2o" && !["file", "file-image"].includes(id()))}><ManyToOne {...p} /></Match>
+      <Match when={id() === "file" || id() === "file-image"}><FileField {...p} /></Match>
+      <Match when={id() === "translations" || p.field.meta?.special?.includes("translations")}><Translations {...p} /></Match>
+      <Match when={["list-o2m", "list-m2m", "list-o2m-tree-view", "files"].includes(id()) || ["o2m", "m2m"].includes(relation(p.schema, p.collection, p.field)?.kind ?? "")}><RelatedList {...p} /></Match>
+      <Match when={id() === "collection-item-dropdown"}><CollectionItem {...p} /></Match>
+    </Switch>
+  );
+}
+
+let seq = 0;
+
+/** A labelled field: label, widget, note and error, linked for assistive tech. */
+export function FieldControl(props: { field: Field; value: unknown; onChange: (v: unknown) => void; schema: Schema; collection: string; item: Item;
+  readonly?: boolean; required?: boolean; options?: Record<string, unknown>; error?: string; chip?: string }) {
+  const id = `field-${props.field.field}-${++seq}`;
+  const iface = () => interfaceById(props.field.meta?.interface);
+  const options = () => withDefaults(iface()?.options ?? [], { ...(props.field.meta?.options ?? {}), ...(props.options ?? {}) });
+  const note = () => tx(props.field.meta?.note);
+  const describedBy = () => [props.error ? id + "-error" : "", note() ? id + "-note" : ""].filter(Boolean).join(" ") || undefined;
+  const label = () => fieldLabel(props.field);
+  const presentation = () => props.field.meta?.special?.includes("no-data");
+  return (
+    <Show when={!presentation()} fallback={<Presentation field={props.field} options={options()} />}>
+      <div class="field">
+        <label class="field-label" for={id} id={id + "-label"}>
+          {label()}<Show when={props.required ?? props.field.meta?.required}><span class="required" aria-hidden="true">*</span><span class="sr-only">{t("required")}</span></Show>
+          <Show when={props.chip}><span class="chip mono ms-2">{props.chip}</span></Show>
+          <Show when={props.readonly ?? props.field.meta?.readonly}><Icon name="lock" size={16} label={t("Read-only")} class="ms-1 text-fg-subdued" /></Show>
+        </label>
+        <Widget id={id} field={props.field} value={props.value} onChange={props.onChange} options={options()} disabled={!!(props.readonly ?? props.field.meta?.readonly)}
+          invalid={!!props.error} describedBy={describedBy()} schema={props.schema} collection={props.collection} item={props.item} />
+        <Show when={props.error}><span id={id + "-error"} class="field-error"><Icon name="error" size={18} />{props.error}</span></Show>
+        <Show when={note()}><span id={id + "-note"} class="field-hint">{note()}</span></Show>
+      </div>
+    </Show>
+  );
+}
+
+/** Header, divider and notice: layout only, no data. */
+function Presentation(props: { field: Field; options: Record<string, unknown> }) {
+  const o = props.options;
+  const id = () => props.field.meta?.interface;
+  return (
+    <Switch fallback={null}>
+      <Match when={id() === "presentation-divider"}>
+        <div class="grid gap-2 pt-4" role="separator" aria-label={tx(o.title as string) || undefined}>
+          <Show when={o.title}><h3 class="text-base font-semibold flex items-center gap-2 m-0" style={o.color ? { color: o.color as string } : undefined}>
+            <Show when={o.icon}><Icon name={o.icon as string} /></Show>{tx(o.title as string)}</h3></Show>
+          <hr class="m-0 border-0 h-0.5" style={{ background: `color-mix(in srgb, transparent, ${(o.color as string) || "var(--theme--border-color-accent)"} 40%)` }} />
+        </div>
+      </Match>
+      <Match when={id() === "presentation-header"}>
+        <div class="grid gap-1"><h3 class="text-lg font-semibold m-0">{tx(o.title as string)}</h3><Show when={o.subtitle}><p class="m-0 text-fg-subdued">{tx(o.subtitle as string)}</p></Show></div>
+      </Match>
+      <Match when={id() === "presentation-notice"}>
+        <Notice kind={(o.type as "info" | "success" | "warning" | "danger") ?? "info"}>{tx(o.text as string)}</Notice>
+      </Match>
+    </Switch>
+  );
+}
+
+export { lang };

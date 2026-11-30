@@ -1,0 +1,285 @@
+import { DropdownMenu } from "@kobalte/core/dropdown-menu";
+import { createMemo, createSignal, flush, For, onCleanup, onSettled, Show } from "solid-js";
+import { Confirm } from "../components/Drawer.tsx";
+import { Icon } from "../components/Icon.tsx";
+import { Notice } from "../components/Notice.tsx";
+import { FieldControl } from "../interfaces/Widgets.tsx";
+import { ApiError, request } from "../lib/api.ts";
+import { primaryKey } from "../lib/browse.ts";
+import { canWrite, collectionFields, contentPath, fieldLabel, itemsPath, rowTitle } from "../lib/content.ts";
+import { applyConditions, type Condition } from "../lib/filter.ts";
+import { defaults, readPaths, toPayload, type Item } from "../lib/item.ts";
+import { t } from "../lib/i18n.ts";
+import { guardNavigation, navigate } from "../lib/router.ts";
+import type { Collection, Field, Schema } from "../lib/schema.ts";
+import { tx } from "../lib/session.ts";
+
+type Conflict = { current: Item; revision: string };
+
+export function useItem(schema: () => Schema, collection: () => Collection, key: () => string | undefined) {
+  const name = () => collection().collection;
+  const fields = createMemo(() => collectionFields(schema(), name()));
+  const pk = () => primaryKey(schema(), name())?.field ?? "id";
+  const [original, setOriginal] = createSignal<Item | undefined>();
+  const [edited, setEdited] = createSignal<Item>({});
+  const [revision, setRevision] = createSignal<string | undefined>();
+  const [error, setError] = createSignal<string | undefined>();
+  const [fieldError, setFieldError] = createSignal<{ field: string; message: string } | undefined>();
+  const [conflict, setConflict] = createSignal<Conflict | undefined>();
+  const [saving, setSaving] = createSignal(false);
+  const [saved, setSaved] = createSignal(false);
+  const singleton = () => !!collection().meta?.singleton;
+  const isNew = () => !key() && !singleton();
+
+  async function load() {
+    setError(undefined);
+    if (isNew()) {
+      const d = defaults(fields());
+      setOriginal({});
+      setEdited(d);
+      return;
+    }
+    try {
+      const path = singleton() ? itemsPath(name()) : itemsPath(name(), key());
+      const res = await request<Item>(path, { query: { fields: readPaths(schema(), name(), fields()).join(","), revision: singleton() ? undefined : "true" } });
+      setOriginal(res.data ?? {});
+      setEdited(structuredClone(res.data ?? {}));
+      setRevision(res.meta.revision);
+    } catch (e) {
+      setError(e instanceof ApiError && (e.status === 404 || e.status === 403) ? t("This item doesn't exist or you can't read it.") : errorText(e));
+    }
+  }
+
+  const payload = () => (original() ? toPayload(schema(), name(), fields(), original()!, edited()) : {});
+  const dirty = () => Object.keys(payload()).length > 0 && !!original();
+
+  /** Saves; returns the item's key, or undefined when the save didn't happen. */
+  async function save(mode: "stay" | "copy" = "stay", force = false): Promise<string | undefined> {
+    if (saving()) return;
+    setSaving(true);
+    setError(undefined); setFieldError(undefined); setSaved(false);
+    try {
+      const query = { fields: readPaths(schema(), name(), fields()).join(",") };
+      if (isNew() || mode === "copy") {
+        const body = mode === "copy" ? copyOf(toPayload(schema(), name(), fields(), {}, edited())) : payload();
+        const res = await request<Item>(itemsPath(name()), { method: "POST", body, query });
+        // The new item is saved: nothing here is unsaved any more.
+        setOriginal(structuredClone(edited()));
+        setSaved(true);
+        return String(res.data?.[pk()] ?? "");
+      }
+      const target = singleton() ? String(original()?.[pk()] ?? "") : key()!;
+      if (!dirty()) return target;
+      const res = await request<Item>(itemsPath(name(), target), { method: "PATCH", body: payload(), query: { ...query, revision: "true" },
+        revision: force ? undefined : revision() });
+      setOriginal(res.data ?? {});
+      setEdited(structuredClone(res.data ?? {}));
+      setRevision(res.meta.revision);
+      setConflict(undefined);
+      setSaved(true);
+      return target;
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "revision_conflict" && e.details) {
+        setConflict({ current: e.details.current as Item, revision: e.details.revision as string });
+      } else if (e instanceof ApiError && typeof e.details?.field === "string") {
+        setFieldError({ field: e.details.field, message: e.message });
+        setError(t("Couldn't save. Check {field}.", { field: e.details.field }));
+        queueMicrotask(() => document.querySelector<HTMLElement>(`[id^="field-${e.details!.field}-"]`)?.focus());
+      } else {
+        setError(errorText(e));
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function copyOf(p: Item): Item {
+    const out = { ...p };
+    delete out[pk()];
+    for (const f of fields()) if (f.schema?.is_unique) delete out[f.field];
+    return out;
+  }
+
+  /** Resolve a conflict: keep mine (save over theirs) or take theirs. */
+  async function resolve(keep: "mine" | "theirs") {
+    const c = conflict();
+    if (!c) return;
+    if (keep === "theirs") {
+      setOriginal(c.current); setEdited(structuredClone(c.current)); setRevision(c.revision); setConflict(undefined);
+      return;
+    }
+    setOriginal(c.current); setRevision(c.revision); setConflict(undefined);
+    flush(); // Solid applies the writes on flush; save must see the new revision
+    await save("stay");
+  }
+
+  return { fields, pk, original, edited, setEdited, revision, error, fieldError, conflict, saving, saved, isNew, singleton, dirty, payload, load, save, resolve, setError };
+}
+
+const errorText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : String(e));
+type ItemState = ReturnType<typeof useItem>;
+
+export function ItemActions(props: { it: ItemState; collection: Collection }) {
+  const it = props.it;
+  const name = props.collection.collection;
+  const [confirm, setConfirm] = createSignal<"delete" | "discard" | undefined>();
+  const archive = props.collection.meta?.archive_field;
+  const writable = () => canWrite(name, it.isNew() ? "create" : "update");
+
+  async function saveAnd(next: "stay" | "new" | "copy" | "back") {
+    const key = await it.save(next === "copy" ? "copy" : "stay");
+    if (key === undefined) return;
+    if (next === "new") navigate(contentPath(name) + "?create=1");
+    else if (next === "copy" || (next === "stay" && it.isNew())) navigate(contentPath(name, key));
+    else if (next === "back") navigate(contentPath(name));
+  }
+
+  onSettled(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (writable()) void saveAnd("stay"); }
+    };
+    window.addEventListener("keydown", onKey);
+    onCleanup(() => window.removeEventListener("keydown", onKey));
+  });
+
+  async function remove() {
+    setConfirm(undefined);
+    try {
+      if (archive && props.collection.meta?.archive_value) {
+        await request(itemsPath(name, String(it.original()?.[it.pk()])), { method: "PATCH", body: { [archive]: props.collection.meta.archive_value } });
+      } else {
+        await request(itemsPath(name, String(it.original()?.[it.pk()])), { method: "DELETE" });
+      }
+      it.setEdited(structuredClone(it.original() ?? {}));
+      navigate(contentPath(name));
+    } catch (e) { it.setError(errorText(e)); }
+  }
+
+  return (
+    <>
+      <Show when={!it.isNew() && !it.singleton() && canWrite(name, archive ? "update" : "delete")}>
+        <button type="button" class="btn-icon" aria-label={archive ? t("Archive item") : t("Delete item")} onClick={() => setConfirm("delete")}>
+          <Icon name={archive ? "archive" : "delete"} /></button>
+      </Show>
+      <Show when={writable()}>
+        <button type="button" class="btn btn-primary btn-round" aria-label={t("Save")} aria-disabled={it.saving() ? "true" : undefined}
+          onClick={() => void saveAnd("stay")}><Icon name={it.saving() ? "hourglass_empty" : "check"} /></button>
+        <DropdownMenu placement="bottom-end">
+          <DropdownMenu.Trigger class="btn-icon" aria-label={t("More save options")}><Icon name="more_vert" /></DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content class="popover">
+              <DropdownMenu.Item class="menu-item" onSelect={() => void saveAnd("stay")}><Icon name="check" />{t("Save and stay")}</DropdownMenu.Item>
+              <Show when={!it.singleton()}>
+                <DropdownMenu.Item class="menu-item" onSelect={() => void saveAnd("new")}><Icon name="add" />{t("Save and create new")}</DropdownMenu.Item>
+                <Show when={!it.isNew() && canWrite(name, "create")}>
+                  <DropdownMenu.Item class="menu-item" onSelect={() => void saveAnd("copy")}><Icon name="content_copy" />{t("Save as copy")}</DropdownMenu.Item>
+                </Show>
+              </Show>
+              <DropdownMenu.Item class="menu-item" disabled={!it.dirty()} onSelect={() => setConfirm("discard")}><Icon name="undo" />{t("Discard all changes")}</DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu>
+      </Show>
+      <Confirm open={confirm() === "delete"} onOpenChange={o => { if (!o) setConfirm(undefined); }}
+        title={archive ? t("Archive this item?") : t("Delete this item?")} body={archive ? t("It moves to the archive; you can unarchive it later.") : t("This can't be undone.")}
+        action={archive ? t("Archive") : t("Delete")} onConfirm={() => void remove()} />
+      <Confirm open={confirm() === "discard"} onOpenChange={o => { if (!o) setConfirm(undefined); }} title={t("Discard all changes?")}
+        body={t("Your unsaved changes to this item will be lost.")} action={t("Discard")}
+        onConfirm={() => { setConfirm(undefined); it.setEdited(structuredClone(it.original() ?? {})); }} />
+    </>
+  );
+}
+
+export function ItemForm(props: { it: ItemState; schema: Schema; collection: Collection }) {
+  const it = props.it;
+  const name = props.collection.collection;
+  onSettled(() => {
+    void it.load();
+    const off = guardNavigation(() => !it.dirty() || confirm(t("You have unsaved changes. Leave this item anyway?")));
+    const onUnload = (e: BeforeUnloadEvent) => { if (it.dirty()) e.preventDefault(); };
+    window.addEventListener("beforeunload", onUnload);
+    onCleanup(() => { off(); window.removeEventListener("beforeunload", onUnload); });
+  });
+
+  const writable = () => canWrite(name, it.isNew() ? "create" : "update");
+  const state = (f: Field) => applyConditions(
+    { readonly: !!f.meta?.readonly || !writable() || (!!f.schema?.is_primary_key && !it.isNew()) || (f.meta?.special ?? []).some(s => /^(user|date)-/.test(s)) || (f.schema?.has_auto_increment ?? false),
+      hidden: !!f.meta?.hidden, required: !!f.meta?.required, options: {} },
+    (f.meta?.conditions ?? null) as Condition[] | null, it.edited());
+  const top = createMemo(() => it.fields().filter(f => !f.meta?.group));
+  const childrenOf = (g: string) => it.fields().filter(f => f.meta?.group === g);
+  const isGroup = (f: Field) => (f.meta?.special ?? []).includes("group");
+
+  const changedByThem = () => {
+    const c = it.conflict();
+    if (!c) return [];
+    return it.fields().filter(f => f.field in c.current && JSON.stringify(c.current[f.field]) !== JSON.stringify(it.original()?.[f.field]));
+  };
+
+  function Fields(p: { list: Field[] }) {
+    return (
+      <div class="form-grid">
+        <For each={p.list}>{f => (
+          <Show when={!state(f).hidden}>
+            <div data-width={f.meta?.width?.startsWith("half") ? "half" : f.meta?.width ?? "full"}>
+              <Show when={isGroup(f)} fallback={
+                <FieldControl field={f} value={it.edited()[f.field]} onChange={v => it.setEdited(e => ({ ...e, [f.field]: v }))}
+                  schema={props.schema} collection={name} item={it.edited()} readonly={state(f).readonly} required={state(f).required}
+                  options={state(f).options} error={it.fieldError()?.field === f.field ? it.fieldError()!.message : undefined} />
+              }>
+                <details class="card p-4" open={f.meta?.options?.start !== "closed"}>
+                  <summary class="font-semibold text-fg-accent cursor-pointer min-h-8 flex items-center gap-2">
+                    <Show when={f.meta?.options?.headerIcon}><Icon name={f.meta!.options!.headerIcon as string} /></Show>{fieldLabel(f)}</summary>
+                  <div class="pt-4"><Fields list={childrenOf(f.field)} /></div>
+                </details>
+              </Show>
+            </div>
+          </Show>
+        )}</For>
+      </div>
+    );
+  }
+
+  return (
+    <div class="grid gap-6 max-w-[792px]">
+      <Show when={it.conflict()}>
+        <div class="notice" data-kind="warning" role="alert">
+          <Icon name="sync_problem" />
+          <div class="grid gap-3">
+            <strong>{t("Someone else changed this item since you opened it.")}</strong>
+            <Show when={changedByThem().length}>
+              <ul class="m-0 ps-5">
+                <For each={changedByThem()}>{f => <li>{t("{field} is now: {value}", { field: fieldLabel(f), value: summary(it.conflict()!.current[f.field]) })}</li>}</For>
+              </ul>
+            </Show>
+            <p class="m-0">{t("Your changes are kept in the form. Choose which version to keep.")}</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary" onClick={() => void it.resolve("mine")}>{t("Save my version")}</button>
+              <button type="button" class="btn btn-secondary" onClick={() => void it.resolve("theirs")}>{t("Use their version")}</button>
+            </div>
+          </div>
+        </div>
+      </Show>
+      <Show when={it.error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
+      <div role="status" aria-live="polite" class="min-h-0"><Show when={it.saved() && !it.dirty()}><span class="text-success flex items-center gap-1"><Icon name="check_circle" />{t("Saved.")}</span></Show></div>
+      <Show when={it.original()} fallback={<Show when={!it.error()}><div class="skeleton h-96" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div></Show>}>
+        <form onSubmit={e => e.preventDefault()} aria-label={t("Item")}>
+          <Fields list={top()} />
+        </form>
+      </Show>
+    </div>
+  );
+}
+
+function summary(v: unknown): string {
+  if (v === null || v === undefined || v === "") return t("empty");
+  if (typeof v === "object") return Array.isArray(v) ? t("{n} items", { n: v.length }) : t("a related item");
+  const s = String(v);
+  return s.length > 60 ? s.slice(0, 60) + "…" : s;
+}
+
+export function itemTitle(it: ItemState, collection: Collection): string {
+  if (it.isNew()) return t("Creating item");
+  const o = it.original();
+  return o ? tx(rowTitle(o, collection, it.fields().find(f => f.field === it.pk()))) : t("Item");
+}

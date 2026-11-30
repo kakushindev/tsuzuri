@@ -10,7 +10,7 @@ Directus is the product reference: Tsuzuri aims to match its capabilities and AP
 
 ## Status
 
-**In development.** The documents below describe v2, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. The build has reached Step 10, the data model studio at `/admin`. Administrators can define collections, fields and relations in managed mode, configure policies and permissions, and manage users and custom translations. `tsuzuri api` serves v2. The v1 API still runs as `tsuzuri api-v1` for its smoke tests. [Implementation progress](IMPLEMENTATION.md#step-10-progress)
+**In development.** The documents below describe v2, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. The build has reached Step 11 of the plan. The studio at `/admin` includes the data model studio, the content browser and the item editor. Administrators can define collections, fields and relations in managed mode, and manage policies, users and custom translations. Editors can browse, filter, import and export items, and edit them with relational drawers, translations and stale-save protection. `tsuzuri api` serves v2. The v1 API still runs as `tsuzuri api-v1` for its smoke tests. [Implementation progress](IMPLEMENTATION.md#step-11-progress)
 
 | Document | Contents |
 |---|---|

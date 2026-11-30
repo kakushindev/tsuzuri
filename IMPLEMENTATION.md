@@ -137,6 +137,34 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 
 **Open.** Reordering uses up and down controls. Drag-and-drop remains open. Step 11 covers form widgets. Per-interface snapshots in both themes and a full browser rebuild of the 33-table Harbor Commons schema remain open. The generated TypeScript client and `check-contract.mjs` are still pending. Invitations and password reset depend on the Step 13 mailer. The many-to-any builder remains P1.
 
+### Step 11 progress
+
+**Built.**
+- **API.** Item reads can return a signed row revision (`?revision=true`). A `PATCH` with `X-Item-Revision` answers `409 revision_conflict` with the current item when someone saved in between. Batch `PATCH` (by keys or as a list) and batch `DELETE` on `/items/{collection}` are all or nothing. Writes accept nested relations: an object for a many-to-one creates or updates the related item, and one-to-many, many-to-many and translations take either a list (which replaces the children) or `{create, update, delete}`. Junction rows are deleted when deselected; plain children are unlinked unless `one_deselect_action` is `delete`. Each nested write is checked against its own collection's permissions. `tsuzuri_presets` (migration 014) stores per-user saved views and bookmarks scoped to a user, a role or everyone, with app-access minimum rules. `?export=csv|csv_excel|json|xml|yaml` downloads the matching items. `POST /utils/import/{collection}` imports CSV or JSON with column mapping and a dry run, all or nothing, and reports the failing row.
+- **Studio content browser.** Table, Cards, Calendar and Kanban layouts. Search, a nested filter builder (incomplete rules aren't applied), sortable headers with `aria-sort`, and pagination with page sizes. Selection with batch edit, delete and archive. Manual sort with up and down controls when the collection has a sort field. An archive toggle. The view saves automatically per user; named bookmarks; auto refresh; export and import with mapping in the sidebar.
+- **Item editor.** The form is generated from field metadata on the two-column grid, with groups, presentation fields, notes and live conditions. Widgets cover the P0 interfaces: input, textarea, Markdown, code, WYSIWYG (sanitized HTML), tags, toggle, datetime, dropdowns, radios, checkboxes, color, icon, slider, repeater and hash. Relational widgets: many-to-one with the Select Item drawer and inline create; one-to-many and many-to-many lists with Create new and Add existing; translations per language with a side-by-side comparison. A save menu (save and stay, save and create new, save as copy, discard) and `Ctrl`/`Cmd`+`S`. An unsaved-changes guard on navigation and unload. A stale save keeps the local input and offers "Save my version" or "Use their version". API validation errors focus and annotate their field. All 623 studio strings are translated into Indonesian.
+
+**Evidence.**
+- Go integration tests cover revisions and conflicts, batch rollbacks, nested writes (M2O objects, O2M replace and detailed forms, M2M through the junction, rollback on a bad child), import (failing row, mapping, dry run), export in all five formats, and preset visibility and ownership.
+- 45 studio unit tests cover list queries, displays and templates, and the item read paths and write payloads.
+- Five new Chromium journeys:
+  - Browse: sort, page, filter, layouts and a saved view across reloads.
+  - Create and edit with validation, M2O and M2M drawers and rich text.
+  - Two editors in separate sessions: one success and one recoverable conflict with local input kept.
+  - The unsaved guard and the save menu.
+  - Archive, kanban, calendar, export, import and batch delete with a counted confirmation.
+- Axe runs with drawers open.
+- The full run: 19 Playwright journeys, the parity corpus (206 match, 5 documented differences, 0 mismatches) and the runtime-role suite.
+
+**Open.**
+- Revisions, comments and shares need step 13's accountability backend.
+- File and image fields pick existing files until the file library and uploads land (step 12).
+- Card thumbnails and asynchronous exports to the File Library also wait for step 12.
+- Map and builder (M2A) interfaces are P1.
+- Drag-and-drop for columns, kanban and manual sort has keyboard and select alternatives only.
+- Admin management of role and global bookmarks is API-only.
+- Gate 4's keyboard-only and screen-reader recordings are release-gate work.
+
 ## 2. Stack deliverables by step
 
 - **Step 1 — contract baseline:** pin Fuego, `kin-openapi` and a separate OpenAPI 3.1 validator in CI. Diff the merged spec for the reference fixture against the last released baseline. An incompatible change to a system route needs a new API version.
