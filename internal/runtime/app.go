@@ -11,10 +11,6 @@ import (
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"
 	"go.uber.org/zap"
-	"tsuzuri/internal/content"
-	"tsuzuri/internal/editorial"
-	"tsuzuri/internal/identity"
-	"tsuzuri/internal/views"
 )
 
 type mode string
@@ -70,19 +66,12 @@ func newPool(c config, lc fx.Lifecycle) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// Options composes exactly one process mode; constructors do not start listeners or loops.
+// Options composes the API process; constructors do not start listeners.
 func Options(name string) fx.Option {
-	var start fx.Option
-	switch name {
-	case "api":
-		start = fx.Invoke(startV2API)
-	case "api-v1":
-		// The v1 API, kept only while its packages are retired.
-		start = fx.Options(fx.Provide(identity.New, content.New, editorial.New, views.New), fx.Invoke(startAPI))
-	case "worker":
-		start = fx.Invoke(startWorker)
-	default:
+	if name != "api" {
 		return fx.Error(errors.New("unknown service mode"))
 	}
-	return fx.Options(fx.Supply(mode(name)), fx.Provide(loadConfig, newLogger, newPool, newTelemetry, newDependencies), fx.WithLogger(func(l *zap.Logger) fxevent.Logger { return &fxevent.ZapLogger{Logger: l} }), fx.StartTimeout(15*time.Second), fx.StopTimeout(15*time.Second), start)
+	return fx.Options(fx.Supply(mode(name)), fx.Provide(loadConfig, newLogger, newPool, newTelemetry, newDependencies),
+		fx.WithLogger(func(l *zap.Logger) fxevent.Logger { return &fxevent.ZapLogger{Logger: l} }),
+		fx.StartTimeout(15*time.Second), fx.StopTimeout(15*time.Second), fx.Invoke(startV2API))
 }

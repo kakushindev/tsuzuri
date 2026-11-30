@@ -1,4 +1,4 @@
-# Handover: Tsuzuri v2, phase C complete
+# Handover: Tsuzuri, phase C complete
 
 Updated 30 November 2026 for the next agent. Steps 1–14 are done: phases A, B and C. Phase C (step 14) was committed in pieces: realtime, flows, GraphQL, the response cache, TOK-6, MCP and AI. Commit at each boundary.
 
@@ -16,11 +16,11 @@ Updated 30 November 2026 for the next agent. Steps 1–14 are done: phases A, B 
   - Keep id.json complete; BRAND requires both languages.
   - Data labels must be thunks: `() => t("…")`.
 - Org rule: verify facts and never assume. If a resource can't be accessed, stop and ask.
-- Keep the v1 envelope `{meta, data, error}` with Directus paths and DSL. Use Fuego, Go tests, Solid 2 with Kobalte 2 and Tailwind 4, and `public` with the `tsuzuri_` prefix. Use **libvips everywhere** for image transforms.
+- Keep the `{meta, data, error}` envelope with Directus paths and DSL. Use Fuego, Go tests, Solid 2 with Kobalte 2 and Tailwind 4, and `public` with the `tsuzuri_` prefix. Use **libvips everywhere** for image transforms.
 
 ## State
 
-Steps 1–14 are committed. The latest commit is AI (step 14's last piece). Step 15 (hardening and release) is next, when the user asks.
+Steps 1–14 are committed. v1 is gone: one process mode (`tsuzuri api`), and the migrations were reset to a single `001_initial.sql` baseline, so databases created before the reset must be recreated. Step 15 (hardening and release) is in progress.
 
 **Every build links libvips (cgo).** On macOS, run `brew install vips pkg-config`, then:
 
@@ -50,17 +50,12 @@ LC_ALL=C go test -tags integration ./...
 LC_ALL=C go test -tags e2e ./test/e2e/ -count=1
 ```
 
-```bash
-LC_ALL=C bash scripts/test-bootstrap.sh
-```
-
 - The e2e suite runs the parity corpus (254 requests, 43 GraphQL), the `@directus/sdk` GraphQL and realtime check, the runtime-role checks and 32 Playwright journeys. It needs `studio/dist` and Playwright's Chromium.
-- `test-bootstrap.sh` runs the v1 smoke tests.
 
 ## What's open
 
 Each step's "Open" list in IMPLEMENTATION.md says what's left; step 14 ends with phase C's list. The main items:
-- Activity retention pruning and a v2 worker.
+- Activity retention pruning.
 - The 2FA enrollment UI.
 - The image editor.
 - Drag-and-drop with the existing keyboard alternatives.
@@ -92,7 +87,7 @@ Each step's "Open" list in IMPLEMENTATION.md says what's left; step 14 ends with
 - **`@directus/sdk`'s realtime generator drops messages** that arrive while no `next()` is pending; `tests/sdk/check.ts` arms the wait before each write.
 - **Cache keys** include the caller's effective policies and `App.version` (the schema version). Hits replace a marker in the stored body with a new request ID.
 - **MCP tools call REST in-process** (`App.internalCall` on `App.inner`, the API without the cache). New REST behaviour reaches MCP automatically, and parity holds by construction.
-- **OAuth metadata lives at the root** (`/.well-known/oauth-*`); `internal/runtime/v2.go` routes it to the API.
+- **OAuth metadata lives at the root** (`/.well-known/oauth-*`); `internal/runtime/server.go` routes it to the API.
 - **AI providers:** the `stub` kind works only with `App.AIStub` (tests). Studio e2e uses a scripted OpenAI-compatible server instead.
 - **In-process calls set `Sec-Fetch-Site: same-origin`** (`internalCall`). Without it, assistant writes made with a session cookie fail the CSRF check.
-- **`TestLatestMatchesNewestFile`** (`db/migrate_test.go`) must be bumped with each migration.
+- **`TestLatestMatchesNewestFile`** (`db/migrate_test.go`) must be bumped with each migration. New migrations start at `002`.

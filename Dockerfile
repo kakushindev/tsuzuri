@@ -12,7 +12,6 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ ./cmd/
-COPY contracts/live.go contracts/live.json ./contracts/
 COPY db/ ./db/
 COPY internal/ ./internal/
 RUN CGO_ENABLED=1 go build -trimpath -o /out/tsuzuri ./cmd/tsuzuri

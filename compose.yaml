@@ -38,26 +38,13 @@ services:
     volumes: ["./deploy/runtime-role.sql:/init/runtime-role.sql:ro"]
     depends_on:
       migrate: {condition: service_completed_successfully}
-  sync-grants:
-    <<: *runtime
-    command: [schema, sync-grants]
-    environment:
-      DATABASE_URL: "postgres://tsuzuri:${TSUZURI_DB_PASSWORD}@postgres:5432/tsuzuri?sslmode=disable"
-    depends_on:
-      grant-runtime: {condition: service_completed_successfully}
   api:
     <<: *runtime
     command: [api]
     ports: ["127.0.0.1:8080:8080"]
     volumes: ["assets:/var/lib/tsuzuri"]
     depends_on:
-      sync-grants: {condition: service_completed_successfully}
-  worker:
-    <<: *runtime
-    command: [worker]
-    volumes: ["assets:/var/lib/tsuzuri"]
-    depends_on:
-      sync-grants: {condition: service_completed_successfully}
+      grant-runtime: {condition: service_completed_successfully}
   collector:
     image: otel/opentelemetry-collector-contrib:0.123.0
     profiles: [observability]

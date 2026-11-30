@@ -8,7 +8,6 @@ require (
 	github.com/coder/websocket v1.8.15
 	github.com/coreos/go-oidc/v3 v3.21.0
 	github.com/davidbyttow/govips/v2 v2.20.0
-	github.com/doug-martin/goqu/v9 v9.27.0
 	github.com/fastschema/qjs v0.0.6
 	github.com/getkin/kin-openapi v0.153.0
 	github.com/go-fuego/fuego v0.21.1-0.20261126105511-084f9dcb1454

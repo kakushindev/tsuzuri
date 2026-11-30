@@ -16,27 +16,6 @@ import (
 
 const usage = "usage: tsuzuri schema snapshot | schema diff FILE | schema apply FILE [--force] [--dry-run] | schema unconfigured | schema configure TABLE..."
 
-// IsSnapshotFile reports whether path holds a schema snapshot (as opposed to
-// a v1 enrollment document), so `schema apply` can route between them while
-// v1 enrollment still exists.
-func IsSnapshotFile(path string) bool {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
-	var probe map[string]json.RawMessage
-	if json.Unmarshal(raw, &probe) != nil {
-		return false
-	}
-	if d, ok := probe["data"]; ok {
-		_ = json.Unmarshal(d, &probe)
-	}
-	_, c := probe["collections"]
-	_, f := probe["fields"]
-	_, v := probe["version"]
-	return c && f && v
-}
-
 // Command runs the operator schema commands with the owner credential.
 func Command(ctx context.Context, pool *pgxpool.Pool, args []string, out, errOut io.Writer) error {
 	if len(args) == 0 {

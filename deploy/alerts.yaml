@@ -7,9 +7,3 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: 'Tsuzuri has returned server errors for five minutes'
-      - alert: TsuzuriWorkerDependencyFailure
-        expr: sum(increase(tsuzuri_worker_dependency_checks_total{ready="false"}[2m])) > 0
-        for: 2m
-        labels: {severity: warning}
-        annotations:
-          summary: 'Tsuzuri worker cannot access a required dependency'

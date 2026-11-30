@@ -34,11 +34,11 @@ import (
 	"tsuzuri/internal/storage"
 )
 
-// Version is the v2 API version reported by /server/info.
+// Version is the API version reported by /server/info.
 const Version = "2.0.0-dev"
 
-// startV2API serves the v2 REST API under /api/v1, health probes, public
-// assets and the studio shell (step 8). It replaces v1's handler.
+// startV2API serves the REST API under /api/v1, health probes, assets and
+// the studio shell.
 func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, l *zap.Logger, shutdown fx.Shutdowner) {
 	var server *http.Server
 	stopEvents := func() {}
@@ -121,7 +121,7 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 		}
 		apiHandler := app.Handler()
 		app.StartFlows(listenCtx) // queued and scheduled flows; safe on every instance
-		h := &v2Handler{cors: cors, api: apiHandler, studio: studio, public: d.volumes.public, ready: d.check, tele: d.tele, log: reqLog}
+		h := &v2Handler{cors: cors, api: apiHandler, studio: studio, ready: d.check, tele: d.tele, log: reqLog}
 		listener, err := net.Listen("tcp", c.addr)
 		if err != nil {
 			studio.Close()
@@ -134,7 +134,7 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 				_ = shutdown.Shutdown(fx.ExitCode(1))
 			}
 		}()
-		l.Info("http listening", zap.String("address", listener.Addr().String()), zap.String("api", "v2"))
+		l.Info("http listening", zap.String("address", listener.Addr().String()))
 		return nil
 	}, OnStop: func(ctx context.Context) error {
 		stopEvents()
@@ -171,12 +171,12 @@ func corsOrigins(v string) (map[string]bool, error) {
 }
 
 type v2Handler struct {
-	cors           map[string]bool // allowed browser origins for the API
-	api            http.Handler
-	studio, public *os.Root
-	ready          func(context.Context) error
-	tele           *telemetry
-	log            *zap.Logger
+	cors   map[string]bool // allowed browser origins for the API
+	api    http.Handler
+	studio *os.Root
+	ready  func(context.Context) error
+	tele   *telemetry
+	log    *zap.Logger
 }
 
 func v2Route(p string) string {
@@ -239,7 +239,7 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 	case route == "/websocket" || route == "/.well-known/*":
 		h.api.ServeHTTP(w, r)
 	case route == "/assets/*" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
-		h.api.ServeHTTP(w, r) // v2 assets: permission-checked, with transforms
+		h.api.ServeHTTP(w, r) // assets: permission-checked, with transforms
 	case route == "/healthz" || route == "/readyz":
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -256,11 +256,11 @@ func (h *v2Handler) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "GET, HEAD")
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	case route == "/studio-static/*":
-		serveFile(w, r, h.studio, strings.TrimPrefix(r.URL.Path, "/"), false)
+		serveFile(w, r, h.studio, strings.TrimPrefix(r.URL.Path, "/"))
 	default:
 		// The studio is a single-page app: every other path gets the shell.
 		w.Header().Set("Cache-Control", "no-cache")
-		serveFile(w, r, h.studio, "index.html", false)
+		serveFile(w, r, h.studio, "index.html")
 	}
 	method := r.Method
 	switch method {

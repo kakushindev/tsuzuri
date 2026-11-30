@@ -10,11 +10,9 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/jackc/pgx/v5/stdlib" // registers the pgx driver for database/sql
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
-	"tsuzuri/internal/policy"
 )
 
 //go:embed migrations/*.sql
@@ -41,11 +39,8 @@ func Migrate(ctx context.Context, dsn, command string) error {
 	if err != nil {
 		return err
 	}
-	// 004 converts enrollment documents and recomputes catalog fingerprints,
-	// which needs the Go catalog resolver, so it is a Go migration.
-	policyMigration := goose.NewGoMigration(4, &goose.GoFunc{RunDB: inTx(policy.MigrateUp)}, &goose.GoFunc{RunDB: inTx(policy.MigrateDown)})
 	p, err := goose.NewProvider(goose.DialectPostgres, conn, migrations, goose.WithSessionLocker(locker),
-		goose.WithTableName("public.tsuzuri_goose_version"), goose.WithGoMigrations(policyMigration))
+		goose.WithTableName("public.tsuzuri_goose_version"))
 	if err != nil {
 		return err
 	}
@@ -68,26 +63,6 @@ func Migrate(ctx context.Context, dsn, command string) error {
 	return err
 }
 
-// inTx runs a Go migration in one pgx transaction on a dedicated connection.
-// goose records the version afterwards; rerunning a committed migration fails
-// loudly on its DDL instead of converting twice.
-func inTx(fn func(context.Context, pgx.Tx) error) func(context.Context, *sql.DB) error {
-	return func(ctx context.Context, db *sql.DB) error {
-		conn, err := db.Conn(ctx)
-		if err != nil {
-			return err
-		}
-		defer conn.Close()
-		return conn.Raw(func(driverConn any) error {
-			c, ok := driverConn.(*stdlib.Conn)
-			if !ok {
-				return errors.New("unexpected database driver")
-			}
-			return pgx.BeginTxFunc(ctx, c.Conn(), pgx.TxOptions{}, func(tx pgx.Tx) error { return fn(ctx, tx) })
-		})
-	}
-}
-
 // Latest returns the highest migration version embedded in this binary.
 // Readiness requires it, so a binary never serves a database that is behind.
 func Latest() int64 {
@@ -95,7 +70,7 @@ func Latest() int64 {
 	if err != nil {
 		panic(err) // embedded at build time
 	}
-	var latest int64 = 4 // the Go migration
+	var latest int64
 	for _, e := range entries {
 		var v int64
 		if _, err := fmt.Sscanf(e.Name(), "%d_", &v); err == nil && v > latest {

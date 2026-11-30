@@ -4,7 +4,4 @@
 **/playwright-report
 .git
 .env
-contracts/*
-!contracts/live.go
-!contracts/live.json
-db/fixtures
+test

@@ -10,52 +10,35 @@ import (
 	"strings"
 	"time"
 
-	"github.com/doug-martin/goqu/v9"
-	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/codes"
 	"go.uber.org/fx"
 	"tsuzuri/db"
-	"tsuzuri/internal/database"
 )
 
-type volumes struct{ private, public *os.Root }
-
-func openVolumes(dir string) (volumes, error) {
+// openStorage opens STORAGE_DIR/private, where uploads, staged uploads and
+// the transform cache live. It must be a real directory, not a link.
+func openStorage(dir string) (*os.Root, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
-		return volumes{}, err
+		return nil, err
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return volumes{}, err
+		return nil, err
 	}
 	defer root.Close()
-	open := func(name string) (*os.Root, error) {
-		if err := root.Mkdir(name, 0700); err != nil && !errors.Is(err, os.ErrExist) {
-			return nil, err
-		}
-		info, err := root.Lstat(name)
-		if err != nil {
-			return nil, err
-		}
-		if !info.IsDir() {
-			return nil, fmt.Errorf("%s must be a directory, not a link", name)
-		}
-		return root.OpenRoot(name)
+	if err := root.Mkdir("private", 0700); err != nil && !errors.Is(err, os.ErrExist) {
+		return nil, err
 	}
-	priv, err := open("private")
+	info, err := root.Lstat("private")
 	if err != nil {
-		return volumes{}, err
+		return nil, err
 	}
-	pub, err := open("public")
-	if err != nil {
-		priv.Close()
-		return volumes{}, err
+	if !info.IsDir() {
+		return nil, fmt.Errorf("private must be a directory, not a link")
 	}
-	return volumes{priv, pub}, nil
+	return root.OpenRoot("private")
 }
-
-func (v volumes) close() { v.public.Close(); v.private.Close() }
 
 func probe(root *os.Root) error {
 	var nonce [12]byte
@@ -92,68 +75,51 @@ func disjoint(a, b string) bool {
 type dependencies struct {
 	pool    *pgxpool.Pool
 	tele    *telemetry
-	volumes volumes
+	private *os.Root
 }
 
 func newDependencies(c config, pool *pgxpool.Pool, t *telemetry, lc fx.Lifecycle) *dependencies {
 	d := &dependencies{pool: pool, tele: t}
 	lc.Append(fx.Hook{OnStart: func(ctx context.Context) error {
-		v, err := openVolumes(c.storage)
+		root, err := openStorage(c.storage)
 		if err != nil {
 			return fmt.Errorf("open local storage: %w", err)
 		}
-		d.volumes = v
+		d.private = root
 		if err := d.check(ctx); err != nil {
-			v.close()
+			root.Close()
 			return err
 		}
 		return nil
-	}, OnStop: func(context.Context) error { d.volumes.close(); return nil }})
+	}, OnStop: func(context.Context) error { return d.private.Close() }})
 	return d
 }
+
+// readiness needs the newest migration and the runtime role's grants on the
+// tables every request touches.
+const readiness = `SELECT EXISTS (SELECT 1 FROM public.tsuzuri_goose_version WHERE version_id = $1 AND is_applied)
+	AND coalesce(has_table_privilege(to_regclass('public.tsuzuri_collections'), 'SELECT'), false)
+	AND coalesce(has_table_privilege(to_regclass('public.tsuzuri_users'), 'UPDATE'), false)
+	AND coalesce(has_table_privilege(to_regclass('public.tsuzuri_sessions'), 'INSERT'), false)
+	AND coalesce(has_table_privilege(to_regclass('public.tsuzuri_tokens'), 'UPDATE'), false)
+	AND coalesce(has_table_privilege(to_regclass('public.tsuzuri_permissions'), 'SELECT'), false)
+	AND coalesce(has_table_privilege(to_regclass('public.tsuzuri_files'), 'INSERT'), false)`
 
 func (d *dependencies) check(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	ctx, span := d.tele.tracer.Start(ctx, "db.check_schema_version")
-	var migrated bool
-	// Readiness requires the newest schema and the runtime's least-privilege grants.
-	ledger := database.Dialect.From(database.Public(database.MigrationLedger)).Select(goqu.L("1")).
-		Where(goqu.C("version_id").Eq(db.Latest()), goqu.C("is_applied").IsTrue())
-	checks := []exp.Expression{goqu.L("EXISTS ?", ledger)}
-	for _, grant := range []struct{ table, privilege string }{
-		{database.Enrollments, "SELECT"}, {database.Policies, "SELECT"}, {database.Sessions, "INSERT"},
-		{database.ContentKeys, "SELECT"}, {database.SavedViews, "DELETE"}, {database.EditorialItems, "UPDATE"},
-		{database.EditorialRevisions, "INSERT"}, {database.Outbox, "INSERT"},
-	} {
-		checks = append(checks, goqu.Func("coalesce",
-			goqu.Func("has_table_privilege", goqu.Func("to_regclass", database.CMSName(grant.table)), grant.privilege), false))
-	}
-	// v2 tables (public schema).
-	for _, grant := range []struct{ table, privilege string }{
-		{"tsuzuri_collections", "SELECT"}, {"tsuzuri_users", "UPDATE"}, {"tsuzuri_sessions", "INSERT"},
-		{"tsuzuri_tokens", "UPDATE"}, {"tsuzuri_permissions", "SELECT"}, {"tsuzuri_files", "INSERT"},
-	} {
-		checks = append(checks, goqu.Func("coalesce",
-			goqu.Func("has_table_privilege", goqu.Func("to_regclass", "public."+grant.table), grant.privilege), false))
-	}
-	query, args, buildErr := database.Dialect.Select(goqu.And(checks...)).Prepared(true).ToSQL()
-	if buildErr != nil {
-		return errors.New("database readiness query unavailable")
-	}
-	err := d.pool.QueryRow(ctx, query, args...).Scan(&migrated)
-	if err != nil || !migrated {
+	var ready bool
+	err := d.pool.QueryRow(ctx, readiness, db.Latest()).Scan(&ready)
+	if err != nil || !ready {
 		span.SetStatus(codes.Error, "database unavailable")
 	}
 	span.End()
-	if err != nil || !migrated {
-		return errors.New("database or bootstrap migration unavailable")
+	if err != nil || !ready {
+		return errors.New("database or migrations unavailable")
 	}
-	if err := probe(d.volumes.private); err != nil {
+	if err := probe(d.private); err != nil {
 		return errors.New("private storage unavailable")
-	}
-	if err := probe(d.volumes.public); err != nil {
-		return errors.New("public storage unavailable")
 	}
 	return nil
 }

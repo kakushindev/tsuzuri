@@ -1,8 +1,0 @@
-{
-  "role": "anonymous",
-  "collection": "articles",
-  "read": {
-    "fields": ["id", "title"],
-    "rows": [{"field": "restricted", "op": "eq", "value": false}]
-  }
-}

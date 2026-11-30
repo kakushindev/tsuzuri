@@ -1,27 +1,10 @@
-# Tsuzuri — implementation and release steps, v2
+# Tsuzuri — implementation and release steps
 
 Companion to the [v2 PRD](PRD.md) and the [brand and design guidelines](BRAND.md). Steps are ordered by dependency. Each exit gate produces evidence (tests, traces, recordings), not just a running demo. This plan implies no results yet. Requirement IDs (AUTH-1, MOD-3, …) refer to the PRD.
 
-## 0. Starting point and carry-forward
+## 0. Starting point
 
-v1 shipped a read slice and part of the editorial slice: the Go binary with `migrate`, `schema`, `policy`, `account`, `api` and `worker` commands; Goose migrations `001`–`007` in a separate `cms` schema (v2 moves everything into `public`, see step 3); operator-only enrollment; four fixed roles; Argon2id sessions and read tokens; keyset-paginated reads with policy row rules; saved views; drafts and publish; a per-caller OpenAPI generator; and a Solid studio with sign-in, a collection browser and a draft editor.
-
-**Assumption to confirm before step 2:** no v1 installation holds data worth migrating. If one does, step 2 gains a data migration and a rehearsal on a copy of that data.
-
-| v1 package / file | v2 fate |
-|---|---|
-| `internal/database`, `db/migrate.go`, Goose ledger `public.tsuzuri_goose_version` | **Keep.** New migrations continue from `008`, which adds the v2 metadata tables in `public`. The v1 `cms.*` tables move to `public` with the `tsuzuri_` prefix one group at a time, in the step that replaces the code using them (identity in step 7, policies in step 6, saved views in step 11, editorial retired), so v1 keeps working until then; the `cms` schema is dropped when it's empty. |
-| `internal/enrollment` (catalog introspection, type mapping, column grants, drift fingerprint) | **Reshape** into `internal/schema`: introspection powers MOD-4 adoption and MOD-13 drift. `grants.go` and `sync-grants` stay for locked mode (D2). Enrollment JSON becomes collection and field metadata. |
-| `internal/policy` (role × collection read/write/publish, row rules) | **Replace** with `internal/access` (roles, policies, permissions, ACL-1..5). Keep the compiler idea: one compiled permission set per request. Row-rule operators become the Directus filter DSL. |
-| `internal/identity` (accounts, sessions, read tokens, throttle, Argon2id, secrets) | **Keep and extend** into `internal/auth`: Directus-style `/auth/*` endpoints, OIDC, TOTP, personal access tokens (TOK-1..5), lockout to `suspended`. v1 read tokens become personal access tokens (same hashing, now with scopes and surfaces). Accounts become users with status. |
-| `internal/content` (plan, SQL, keyset cursor, numeric strings) | **Extend** into `internal/query`: Directus `fields`/`filter`/`deep`/`aggregate`/`groupBy`/`search`/`meta`, with `cursor` as the opt-in extension. Encrypted cursors stay. |
-| `internal/views` | **Becomes** presets and bookmarks (CNT-7) with user, role and global scope. |
-| `internal/editorial` (immutable revisions, expected revision, publish, outbox) | **Split.** Revisions and the `409` stale-save check move into the item service (EDT-5, EDT-10). The outbox moves to `internal/jobs`. Draft/publish is retired; content versions (EDT-8, Phase D) replace it, and status/archive fields cover simple workflows. |
-| `internal/runtime` (routes, request/response envelope, OpenAPI, telemetry, worker) | **Keep** the envelope (`response.go`), telemetry and fx wiring. Routes move to Fuego plus generic item handlers. `openapi.go` becomes the runtime collection generator merged into Fuego's base document. |
-| `contracts/` (hand-written fixed YAML, Redocly, generated TS) | **Replace** `fixed.yaml` with the Fuego-generated base spec. Keep `check-contract.mjs` as the envelope and 3.1 validation check, run against the merged spec. |
-| `studio/` (Solid 2, Kobalte 2, Vite, Tailwind, Playwright) | **Keep the stack.** Rebuild the shell to BRAND.md. Replace ad-hoc CSS variables with `--theme--*` tokens. Keep `routes.ts` centralization. |
-| `scripts/test-*.py`, `smoke.py`, `test-bootstrap.sh` | **Port to Go** as a black-box suite in `test/e2e` (files `*_test.go`, build tag `//go:build e2e`, run with `go test -tags e2e ./test/e2e/...`). `TestMain` keeps the disposable-PostgreSQL approach of `test-bootstrap.sh` (`initdb`/`pg_ctl` on a temp socket), builds the binary once with `go build -cover`, runs `migrate` as owner, then starts `api` and `worker` as the restricted runtime role with `GOCOVERDIR` set, so black-box runs also produce coverage. Tests talk to it only over HTTP, the CLI (`os/exec`) and `pgx` for assertions, as the Python scripts do. Python is removed from the toolchain. Rewrite against v2 paths and query syntax. |
-| `deploy/` (Collector, Prometheus, Tempo, Grafana, alerts) | **Keep.** Add dashboards for flows, exports and auth failures. |
+v1 was a read slice with part of an editorial workflow: operator-enrolled tables in a separate `cms` schema, four fixed roles, read tokens, keyset reads, saved views and drafts. Steps 1–14 replaced every part of it. On 30 November 2026 the remaining v1 code was removed: the `api-v1` and `worker` process modes, the `account` and `policy` commands, enrollment, the v1 packages, contracts, fixtures and Python smoke scripts. The Goose migrations were reset to one baseline, `001_initial.sql`, so databases created before then must be recreated. The binary now has a single process mode, `tsuzuri api`, which also runs queued and scheduled flows.
 
 ## 1. Steps
 

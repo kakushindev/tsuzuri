@@ -5,7 +5,6 @@
   "time": {"from":"now-15m","to":"now"},
   "refresh": "10s",
   "panels": [
-    {"id":1,"title":"HTTP requests per second","type":"timeseries","gridPos":{"x":0,"y":0,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"tsuzuri-metrics"},"targets":[{"refId":"A","expr":"sum by (http_route, http_response_status_code) (rate(http_server_request_duration_seconds_count[2m]))"}]},
-    {"id":2,"title":"Worker dependency checks per minute","type":"timeseries","gridPos":{"x":12,"y":0,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"tsuzuri-metrics"},"targets":[{"refId":"A","expr":"60 * sum by (ready) (rate(tsuzuri_worker_dependency_checks_total[2m]))"}]}
+    {"id":1,"title":"HTTP requests per second","type":"timeseries","gridPos":{"x":0,"y":0,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"tsuzuri-metrics"},"targets":[{"refId":"A","expr":"sum by (http_route, http_response_status_code) (rate(http_server_request_duration_seconds_count[2m]))"}]}
   ]
 }

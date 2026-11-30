@@ -21,7 +21,6 @@ import (
 type telemetry struct {
 	tracer   trace.Tracer
 	duration metric.Float64Histogram
-	checks   metric.Int64Counter
 }
 
 func newTelemetry(m mode, lc fx.Lifecycle) (*telemetry, error) {
@@ -54,9 +53,5 @@ func newTelemetry(m mode, lc fx.Lifecycle) (*telemetry, error) {
 	if err != nil {
 		return nil, err
 	}
-	checks, err := meter.Int64Counter("tsuzuri.worker.dependency_checks")
-	if err != nil {
-		return nil, err
-	}
-	return &telemetry{tp.Tracer("tsuzuri"), duration, checks}, nil
+	return &telemetry{tp.Tracer("tsuzuri"), duration}, nil
 }

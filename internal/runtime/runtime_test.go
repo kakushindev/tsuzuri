@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -12,45 +11,47 @@ import (
 	"testing"
 
 	"go.uber.org/fx"
+	"go.uber.org/fx/fxtest"
+	"go.uber.org/zap"
 )
 
-func TestGraphs(t *testing.T) {
-	for _, m := range []string{"api", "worker"} {
-		t.Run(m, func(t *testing.T) {
-			if err := fx.ValidateApp(Options(m)); err != nil {
-				t.Fatal(err)
-			}
-		})
+func TestGraph(t *testing.T) {
+	if err := fx.ValidateApp(Options("api")); err != nil {
+		t.Fatal(err)
+	}
+	if err := fx.ValidateApp(Options("worker")); err == nil {
+		t.Fatal("unknown mode accepted")
 	}
 }
 
-func TestLocalVolumeIsolation(t *testing.T) {
+func TestStorageIsolation(t *testing.T) {
 	base := t.TempDir()
-	v, err := openVolumes(base)
+	root, err := openStorage(base)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer v.close()
-	for _, root := range []*os.Root{v.private, v.public} {
-		if err := probe(root); err != nil {
-			t.Fatal(err)
-		}
-		files, err := os.ReadDir(root.Name())
-		if err != nil || len(files) != 0 {
-			t.Fatalf("probe left files: %v %v", files, err)
-		}
-	}
-	if err := os.Rename(filepath.Join(base, "public"), filepath.Join(base, "originalPublic")); err != nil {
+	if err := probe(root); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink("private", filepath.Join(base, "public")); err != nil {
+	if files, err := os.ReadDir(root.Name()); err != nil || len(files) != 0 {
+		t.Fatalf("probe left files: %v %v", files, err)
+	}
+	root.Close()
+	other := t.TempDir()
+	if err := os.Remove(filepath.Join(base, "private")); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := openVolumes(base); err == nil {
-		v.close()
-		t.Fatal("accepted private/public alias")
+	if err := os.Symlink(other, filepath.Join(base, "private")); err != nil {
+		t.Fatal(err)
 	}
-	if disjoint(base, filepath.Join(base, "public")) || disjoint(filepath.Join(base, "public"), filepath.Join(base, "private")) {
+	if root, err := openStorage(base); err == nil {
+		root.Close()
+		t.Fatal("accepted a linked private directory")
+	}
+	if err := os.Mkdir(filepath.Join(base, "inner"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if disjoint(base, filepath.Join(base, "inner")) {
 		t.Fatal("overlapping roots accepted")
 	}
 	if !disjoint(base, t.TempDir()) {
@@ -58,74 +59,60 @@ func TestLocalVolumeIsolation(t *testing.T) {
 	}
 }
 
-func TestAPI(t *testing.T) {
-	base, _ := testAPI(t)
-	v, err := openVolumes(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer v.close()
+func TestHandler(t *testing.T) {
 	studio, err := os.OpenRoot(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer studio.Close()
-	for _, entry := range []struct {
-		root       *os.Root
-		file, data string
-	}{{studio, "index.html", "shell"}, {v.private, "draft", "classified"}, {v.public, "v1/image.png", "public original"}, {studio, "studio-static/app.js", "script"}} {
-		if err := entry.root.MkdirAll(filepath.Dir(entry.file), 0700); err != nil {
+	for file, data := range map[string]string{"index.html": "shell", "studio-static/app.js": "script", ".secret": "hidden"} {
+		if err := studio.MkdirAll(filepath.Dir(file), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := entry.root.WriteFile(entry.file, []byte(entry.data), 0600); err != nil {
+		if err := studio.WriteFile(file, []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := v.public.Symlink("../../private/draft", "v1/leak"); err != nil {
+	tele, err := newTelemetry("api", fxtest.NewLifecycle(t))
+	if err != nil {
 		t.Fatal(err)
 	}
-	a := *base
-	a.studio, a.public, a.ready = studio, v.public, func(context.Context) error { return nil }
-	t.Run("enrollment discovery", func(t *testing.T) { checkDiscovery(t, a) })
-	get := func(url string) *httptest.ResponseRecorder {
+	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("api " + r.URL.Path)) })
+	h := &v2Handler{cors: map[string]bool{"https://app.example.com": true}, api: api, studio: studio,
+		ready: func(context.Context) error { return nil }, tele: tele, log: zap.NewNop()}
+	get := func(url string, header ...string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodGet, url, nil)
-		r.Header.Set("X-Request-ID", "client-supplied")
-		a.ServeHTTP(w, r)
+		for i := 0; i+1 < len(header); i += 2 {
+			r.Header.Set(header[i], header[i+1])
+		}
+		h.ServeHTTP(w, r)
 		return w
 	}
-	for url, want := range map[string]string{"/": "shell", "/studio-static/app.js": "script", "/assets/v1/image.png": "public original", "/healthz": `{"status":"ok"}`, "/readyz": `{"status":"ready"}`} {
+	for url, want := range map[string]string{
+		"/": "shell", "/admin/content/x": "shell", "/studio-static/app.js": "script",
+		"/healthz": `{"status":"ok"}`, "/readyz": `{"status":"ready"}`,
+		"/api/v1/items/a": "api /api/v1/items/a", "/assets/abc": "api /assets/abc", "/websocket": "api /websocket",
+	} {
 		if w := get(url); w.Code != 200 || w.Body.String() != want {
 			t.Errorf("%s = %d %q", url, w.Code, w.Body.String())
 		}
 	}
-	for _, url := range []string{"/private/draft", "/index.html", "/studio-static/../index.html", "/assets/v1/leak", "/assets/v1/", "/assets/v1/image.png?width=64", "/assets/%2e%2e/private/draft"} {
-		if w := get(url); w.Code != 404 || strings.Contains(w.Body.String(), "classified") {
+	for _, url := range []string{"/studio-static/../index.html", "/studio-static/.secret", "/studio-static/missing.js"} {
+		if w := get(url); w.Code != 404 || strings.Contains(w.Body.String(), "hidden") {
 			t.Errorf("unexpected response to %s: %d %s", url, w.Code, w.Body.String())
 		}
 	}
-	for _, tc := range []struct {
-		url, code string
-		status    int
-	}{{"/api/v1/studio/drafts", "not_found", 404}, {"/preview/assets/v1", "unauthorized", 401}} {
-		w := get(tc.url)
-		var e map[string]json.RawMessage
-		if err := json.Unmarshal(w.Body.Bytes(), &e); err != nil {
-			t.Fatal(err)
-		}
-		var meta responseMeta
-		var failure responseError
-		if err := json.Unmarshal(e["meta"], &meta); err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal(e["error"], &failure); err != nil {
-			t.Fatal(err)
-		}
-		if w.Code != tc.status || len(e) != 3 || string(e["data"]) != "null" || failure.Code != tc.code || meta.RequestID == "" || meta.RequestID == "client-supplied" || meta.RequestID != w.Header().Get("X-Request-ID") || w.Header().Get("Cache-Control") != "private, no-store" {
-			t.Errorf("%s: %d %s", tc.url, w.Code, w.Body.String())
-		}
+	if w := get("/api/v1/server/info", "Origin", "https://app.example.com"); w.Header().Get("Access-Control-Allow-Origin") != "https://app.example.com" {
+		t.Error("allowed origin not echoed")
 	}
-	a.ready = func(context.Context) error { return errors.New("database unavailable") }
+	if w := get("/api/v1/server/info", "Origin", "https://evil.example"); w.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Error("unknown origin allowed")
+	}
+	if w := get("/"); w.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Error("nosniff missing")
+	}
+	h.ready = func(context.Context) error { return errors.New("database unavailable") }
 	if w := get("/readyz"); w.Code != 503 || w.Body.String() != `{"status":"unavailable"}` {
 		t.Fatal(w.Code, w.Body.String())
 	}
