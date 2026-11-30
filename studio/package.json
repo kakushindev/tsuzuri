@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@directus/sdk": "^27.1.0",
     "@playwright/test": "1.65.1",
     "@solidjs/vite-plugin": "3.0.1",
     "@tailwindcss/vite": "^4.3.5",

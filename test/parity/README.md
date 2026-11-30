@@ -7,7 +7,7 @@ Step 2 of [IMPLEMENTATION.md](../../IMPLEMENTATION.md). It records how Directus 
 | `fixture/schema.snapshot.json` | Harbor Commons Console's Directus schema snapshot (11.16.1): 39 collections, 189 fields, 41 relations. No content rows. |
 | `fixture/access.json` | Harbor Commons's folders, roles, policies and permission rules (user IDs removed). |
 | `seed/` | Deterministic synthetic content for every collection, the policies and permissions, files, and one user per corpus identity. `-scale N` multiplies row counts (`-scale 100` is the load dataset). |
-| `corpus.json` | 120 cases, 211 requests across `anon`, `admin`, `shop`, `newsroom`, `gallery`, `voting` and an invalid token: every filter operator, relational paths, `deep`, translations, aggregates, date functions, files, errors and writes. |
+| `corpus.json` | 153 cases, 254 requests (43 GraphQL) across `anon`, `admin`, `shop`, `newsroom`, `gallery`, `voting` and an invalid token: every filter operator, relational paths, `deep`, translations, aggregates, date functions, files, errors and writes. |
 | `golden/directus/` | One normalized response per request, recorded from Directus. |
 | `fixture/data.sql`, `fixture/users.json` | The seeded rows exactly as Directus held them when the goldens were recorded, for loading into Tsuzuri (`internal/query` golden test). |
 | `paritykit/` | Shared IDs, identities, corpus expansion and normalization. |
@@ -37,7 +37,9 @@ go run ./test/parity/compare -target directus                     # harness self
 go run ./test/parity/compare -target tsuzuri -url http://127.0.0.1:8080 -tokens tokens.json -matrix test/parity/MATRIX.md
 ```
 
-Tsuzuri personal access tokens have their own format, so for a manually started Tsuzuri pass `-tokens`, a JSON object mapping identity names (`admin`, `shop`, `newsroom`, `gallery`, `voting`) to tokens created for the fixture users. The automated runs do this themselves: `TestParity` in `internal/api` (in-process, `-tags integration`) and `test/e2e` (the built binary as the runtime role, `-tags e2e`) both load the fixture, mint tokens and fail on any mismatch. Current result: 211 requests, 206 match, 5 documented differences, 0 mismatches.
+Tsuzuri personal access tokens have their own format, so for a manually started Tsuzuri pass `-tokens`, a JSON object mapping identity names (`admin`, `shop`, `newsroom`, `gallery`, `voting`) to tokens created for the fixture users. The automated runs do this themselves: `TestParity` in `internal/api` (in-process, `-tags integration`) and `test/e2e` (the built binary as the runtime role, `-tags e2e`) both load the fixture, mint tokens and fail on any mismatch. Current result: 254 requests, 249 match, 5 documented differences, 0 mismatches.
+
+`go run ./test/parity/sdkcases` writes the GraphQL reads with placeholders expanded, for `studio/tests/sdk/check.ts`, which replays them with `@directus/sdk`'s GraphQL client and checks its realtime client (Directus runs with `WEBSOCKETS_ENABLED`). `test/e2e` runs it against Tsuzuri.
 
 The goldens sort text with Directus's PostgreSQL collation (glibc `en_US.UTF-8`, which ignores punctuation at the first level: "Totebag" before "T-Shirt"). The test cluster uses ICU `en-US-u-ka-shifted` for the same order.
 

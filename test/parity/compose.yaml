@@ -28,6 +28,7 @@ services:
       DB_DATABASE: directus
       DB_USER: directus
       DB_PASSWORD: parity-only
+      WEBSOCKETS_ENABLED: "true" # the @directus/sdk realtime check
       ADMIN_EMAIL: parity-admin@example.com
       ADMIN_PASSWORD: parity-admin-password
       PUBLIC_URL: http://127.0.0.1:18055

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strings"
 )
 
 // Verdict classifies one replayed request.
@@ -87,12 +88,16 @@ func judge(target string, want Golden, status int, resp []byte, adminID string, 
 			Error *struct {
 				Code string `json:"code"`
 			} `json:"error"`
+			Errors []any `json:"errors"`
 		}
 		if err := json.Unmarshal(resp, &env); err != nil {
 			return Mismatch, "response is not a JSON envelope"
 		}
 		// Re-wrap as Directus shape so the same normalizer applies.
-		if env.Error != nil {
+		// GraphQL answers already have it ({data, errors}).
+		if len(env.Errors) > 0 {
+			// keep resp
+		} else if env.Error != nil {
 			resp = []byte(`{"errors":[{"extensions":{"code":"` + env.Error.Code + `"}}]}`)
 		} else {
 			resp = []byte(`{"data":` + string(orNull(env.Data)) + `}`)
@@ -222,4 +227,58 @@ func Count(rows []Row) map[Verdict]int {
 		c[Verdict(r.Verdict)]++
 	}
 	return c
+}
+
+// SDKCase is one GraphQL read, expanded, for the @directus/sdk check.
+type SDKCase struct {
+	Key       string         `json:"key"`
+	As        string         `json:"as"`
+	Scope     string         `json:"scope"` // items or system
+	Query     string         `json:"query"`
+	Variables map[string]any `json:"variables,omitempty"`
+	Golden    Golden         `json:"golden"`
+}
+
+// SDKCases lists the corpus's GraphQL reads with placeholders expanded
+// against a target, with their goldens.
+func SDKCases(target, base, corpus, golden string) ([]SDKCase, error) {
+	prefix := ""
+	if target == "tsuzuri" {
+		prefix = "/api/v1"
+	}
+	reqs, err := LoadCorpus(corpus)
+	if err != nil {
+		return nil, err
+	}
+	resolve := slugResolver(base + prefix)
+	var out []SDKCase
+	for _, r := range reqs {
+		if r.Group == "write" || !strings.HasPrefix(r.Path, "/graphql") {
+			continue
+		}
+		body, err := r.BodyJSON(resolve)
+		if err != nil {
+			return nil, err
+		}
+		var b struct {
+			Query     string         `json:"query"`
+			Variables map[string]any `json:"variables"`
+		}
+		if err := json.NewDecoder(body).Decode(&b); err != nil {
+			return nil, err
+		}
+		raw, err := os.ReadFile(filepath.Join(golden, r.Key+".json"))
+		if err != nil {
+			return nil, err
+		}
+		c := SDKCase{Key: r.Key, As: r.As, Scope: "items", Query: b.Query, Variables: b.Variables}
+		if r.Path == "/graphql/system" {
+			c.Scope = "system"
+		}
+		if err := json.Unmarshal(raw, &c.Golden); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, nil
 }

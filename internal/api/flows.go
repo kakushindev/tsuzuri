@@ -756,6 +756,11 @@ func (a *App) flowRoutes() {
 
 func (a *App) triggerFlow(w http.ResponseWriter, r *http.Request) {
 	c, _ := r.Context().Value(callerKey{}).(*Caller) // webhooks may be anonymous
+	if c != nil && c.Principal != nil && c.Principal.Via == "session" && !a.sameOrigin(r) {
+		// A cross-site request riding on the studio cookie: never act as
+		// that user (CSRF). Webhooks run anonymously; manual runs refuse.
+		c = nil
+	}
 	f := a.flowByID(r.Context(), r.PathValue("id"))
 	notFound := &Error{Status: 404, Code: "not_found", Message: "This flow doesn't exist or can't be triggered this way."}
 	if f == nil || f.Status != "active" || (f.Trigger != "webhook" && f.Trigger != "manual") {

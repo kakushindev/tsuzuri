@@ -281,7 +281,20 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 - `internal/flows` unit tests cover templates, conditions, the graph, depth and cycle limits, JWT, redaction and the sandbox: no `std`, `os` or module imports, a memory limit, a timeout, and a clean run after a timeout.
 - Two Chromium journeys: building a manual flow on the canvas, running it from an item with confirmation and reading its log; and a blocking flow stopping a save in the editor while keeping the input.
 
-**Open in step 14.** GraphQL (API-3), the response cache (API-7), the TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6). For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
+**Built: GraphQL (API-3).**
+- **Endpoints.** `/graphql` for collections and `/graphql/system` for system collections, over POST, GET (queries only) and WebSocket. Tokens need the `graphql` surface.
+- **Schema.** One schema per access shape, generated from the caller's permissions and cached by a fingerprint of their rules. Type, field, argument and input names follow Directus (`organizations_by_id`, `_aggregated`, `create_x_item`, `organizations_filter`, `string_filter_operators`, `directus_files`…), so Directus queries and fragments carry over. Fields outside the read rule don't exist. A relation to a collection the caller can't read is a plain key. A create the caller can't read back returns `Boolean`. Actions the caller can't do have no mutation.
+- **Execution.** Each root field is one query-engine call: the selection (with fragments and variables) becomes `fields`, nested arguments become `deep`, and `<field>_func` becomes date or count functions. So permissions, limits and SQL are those of REST. Resolvers take the caller from the request, never from the cached schema, because row rules such as `$CURRENT_USER` differ between users with the same access shape. Mutations go through the item service and flow filters. Validation errors answer 400 `GRAPHQL_VALIDATION`; field errors answer 200 with Directus codes (a missing item is `FORBIDDEN` with `null` data).
+- **Subscriptions.** `graphql-transport-ws` on the same paths: `<collection>_mutated(event:)` gives `key`, `event` and `data`. Each event re-resolves the caller and reads the item with their rules; a subscription that stops validating is ended.
+- **Not yet:** system collection mutations (they stay on REST with their special rules) and `_by_version` (content versions are phase D).
+
+**Built: the @directus/sdk check.** `studio/tests/sdk/check.ts` uses the SDK's own `graphql()` and `realtime()` clients with `staticToken()`. It passes 37/37 GraphQL reads and the realtime check against Directus 11.16.1 (the parity compose now enables WebSockets) and against Tsuzuri in `TestEndToEnd` (locked mode). The corpus gained 33 GraphQL cases (43 requests) recorded from Directus.
+
+**Evidence.**
+- Parity: 254 requests, 249 match, 5 documented differences, 0 mismatches. All 43 GraphQL requests match Directus in status and data: lists, by ID, relations, M2M, files, relational and quantifier filters, variables, search and pages, aggregates with groups, nested arguments, aliases and fragments, date functions, system queries, mutations and the error cases.
+- `TestGraphQL` covers two users with the same access shape but `$CURRENT_USER` rules each seeing only their own rows, hidden fields, introspection, the `graphql` token surface, GET (and mutations refused over GET), a blocking flow cancelling a mutation, admin update and delete, a permission change applying on the next request, and a subscription that delivers the subscriber's own new item and not another user's.
+
+**Open in step 14.** The response cache (API-7), the TOK-6 check, MCP (MCP-1..5) and AI (AI-1..3, 6). For flows: event hooks on nested relational writes (top-level writes only, like Directus filters before the transaction), input fields on manual flows, users and files system events beyond the generic routes, and a flow trace span per operation.
 
 ## 2. Stack deliverables by step
 

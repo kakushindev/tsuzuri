@@ -130,7 +130,10 @@ func TestFlowTriggers(t *testing.T) {
 		makeFlow(c, map[string]any{"name": "Default status", "trigger": "event", "status": "active",
 			"options": map[string]any{"type": "filter", "scope": []string{"items.create"}, "collections": []string{"articles"}, "return": "$last"}},
 			op("fill", "transform", map[string]any{"json": `{"title": "{{ $trigger.payload.title }}", "status": "draft"}`}))
-		var created struct{ ID float64; Status string }
+		var created struct {
+			ID     float64
+			Status string
+		}
 		_ = json.Unmarshal(c.ok("POST", "/items/articles", map[string]any{"title": "Hello"}), &created)
 		if created.Status != "draft" {
 			t.Fatalf("payload not rewritten: %+v", created)

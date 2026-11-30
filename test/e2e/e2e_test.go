@@ -220,12 +220,15 @@ func TestEndToEnd(t *testing.T) {
 		raw, _ := os.ReadFile(fixture + "users.json")
 		_ = json.Unmarshal(raw, &users)
 		for name, id := range paritykit.Identities {
-			_, tok, err := svc.CreateToken(ctx, users[id.Email], auth.TokenRequest{Name: "parity"})
+			_, tok, err := svc.CreateToken(ctx, users[id.Email], auth.TokenRequest{Name: "parity", Surfaces: []string{"api", "graphql", "realtime", "mcp"}})
 			if err != nil {
 				t.Fatal(err)
 			}
 			paritykit.Tokens[name] = tok
 		}
+		// @directus/sdk's GraphQL client with staticToken() (TOK-6) replays
+		// the corpus's GraphQL reads before writes change the data.
+		sdk(t, e, "graphql")
 		rows, err := paritykit.Compare("tsuzuri", e.base, root+"test/parity/corpus.json", root+"test/parity/golden/directus")
 		if err != nil {
 			t.Fatal(err)
@@ -237,6 +240,9 @@ func TestEndToEnd(t *testing.T) {
 		}
 		c := paritykit.Count(rows)
 		t.Logf("%d requests: %d match, %d documented, %d mismatches", len(rows), c[paritykit.Match], c[paritykit.Documented], c[paritykit.Mismatch])
+		// The SDK's realtime client: init matches the REST golden, then
+		// create and delete events arrive.
+		sdk(t, e, "realtime")
 	})
 
 	t.Run("studio and probes", func(t *testing.T) {
@@ -324,4 +330,32 @@ func TestEndToEnd(t *testing.T) {
 		}
 	})
 
+}
+
+// sdk runs studio/tests/sdk/check.ts against the instance with the parity
+// tokens.
+func sdk(t *testing.T, e *env, phase string) {
+	t.Helper()
+	arg, _ := filepath.Abs(root + "test/parity/golden/directus")
+	if phase == "graphql" {
+		cases, err := paritykit.SDKCases("tsuzuri", e.base, root+"test/parity/corpus.json", root+"test/parity/golden/directus")
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := json.Marshal(cases)
+		arg = filepath.Join(t.TempDir(), "cases.json")
+		if err := os.WriteFile(arg, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tokens, _ := json.Marshal(paritykit.Tokens)
+	cmd := exec.Command("node", "--experimental-strip-types", "--no-warnings", "tests/sdk/check.ts", phase, arg)
+	cmd.Dir = root + "studio"
+	cmd.Env = append(os.Environ(), "SDK_URL="+e.base+"/api/v1", "SDK_WS=ws"+strings.TrimPrefix(e.base, "http")+"/websocket", "SDK_TOKENS="+string(tokens))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Errorf("@directus/sdk %s check: %v\n%s", phase, err, out)
+		return
+	}
+	t.Logf("%s", strings.TrimSpace(string(out)))
 }

@@ -46,6 +46,8 @@ type App struct {
 	Flows      FlowsConfig
 
 	flowOnce      sync.Once
+	gqlOnce       sync.Once
+	gqlSchemas    *gqlCache
 	flowSt        *flowState
 	presenceOnce  sync.Once
 	presenceRooms *presenceHub
@@ -161,7 +163,11 @@ func (a *App) caller(r *http.Request) (*Caller, error) {
 	if ck, err := r.Cookie(SessionCookie); err == nil {
 		session = ck.Value
 	}
-	return a.resolve(ctx, credentials{bearer: bearer, session: session, ip: ip, userAgent: r.UserAgent(), surface: "api"})
+	surface := "api"
+	if r.URL.Path == BasePath+"/graphql" || strings.HasPrefix(r.URL.Path, BasePath+"/graphql/") {
+		surface = "graphql" // token surfaces (TOK-1): API, GraphQL, realtime, MCP
+	}
+	return a.resolve(ctx, credentials{bearer: bearer, session: session, ip: ip, userAgent: r.UserAgent(), surface: surface})
 }
 
 // credentials are what a caller presented; realtime connections keep them

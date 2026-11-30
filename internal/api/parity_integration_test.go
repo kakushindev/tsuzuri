@@ -113,7 +113,7 @@ func TestParity(t *testing.T) {
 	raw, _ := os.ReadFile(fixture + "users.json")
 	_ = json.Unmarshal(raw, &users)
 	for name, id := range paritykit.Identities {
-		_, secret, err := svc.CreateToken(ctx, users[id.Email], auth.TokenRequest{Name: "parity"})
+		_, secret, err := svc.CreateToken(ctx, users[id.Email], auth.TokenRequest{Name: "parity", Surfaces: []string{"api", "graphql", "realtime", "mcp"}})
 		if err != nil {
 			t.Fatalf("token for %s: %v", name, err)
 		}
