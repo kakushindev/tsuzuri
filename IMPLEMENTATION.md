@@ -87,6 +87,16 @@ Fuego problems found and worked around (each covered by a test):
 
 **Evidence:** `TestConfigureExistingTables` adopts three tables from a legacy schema (`bigserial`, `uuid` and `varchar` keys, `numeric(12,2)`, `jsonb`, `tsvector`, `inet`, a generated column, a foreign key), checks the column DDL is byte-for-byte unchanged, the exact numeric row reads back, unsupported fields are read-only, a composite-key and a keyless table are refused, re-applying the exported snapshot plans no DDL, and configuring twice is refused. Reading adopted rows through the API is covered by step 5.
 
+### Step 5 progress (30 November 2026)
+
+**Done:** package `internal/query` compiles Directus queries into one parameterized PostgreSQL statement per request: `fields` (with `*`, nested many-to-one, one-to-many, many-to-many and translations paths, aliases, and `year()`…`second()`/`count()` functions), `filter` (every comparison, string, list, range, null and empty operator; `_and`/`_or`; many-to-one paths; `_some`/`_none` and implicit `_some` on one-to-many; `$NOW` with offsets), `search`, `sort` (including through many-to-one and by functions), `limit`/`offset`/`page`, `meta=total_count,filter_count`, `aggregate` (count, countDistinct, sum, avg, min, max and the distinct variants) with `groupBy` (including date functions), `deep` (`_filter`, `_sort`, `_limit`, `_offset`) and `alias`. Nested relations are shaped in SQL with correlated `json_build_object`/`json_agg` subqueries; values are formatted as Directus formats them (timestamps, big integers and decimals as strings, counts and sums as strings). Identifiers come only from the schema model; every value is bound. Unknown or hidden fields are 403, malformed queries 400, invalid values 400 instead of 500. Opt-in keyset paging (`cursor`) adds the primary key as the final sort key and handles NULLs in both directions.
+
+The parity fixture gained `data.sql` and `users.json` (the exact rows Directus served, exported by `test/parity/export-data.sh` before recording), and the corpus case `gallery-list` now sorts by `name,id`, since Directus leaves the order of ties undefined while Tsuzuri always breaks ties by key.
+
+**Evidence:** `TestGoldenAdminReads` replays every admin read in the corpus through the engine against the same rows: 66 match field by field, 0 mismatch; 5 are skipped because they read the files or users tables (steps 7 and 12). `TestKeysetPagination` pages 300 rows full of duplicates and NULLs through 9 sort orders × 3 page sizes × 2 filters and gets exactly the unpaged order every time. `TestQueryErrors` checks the 400/403 mapping.
+
+**Open:** non-admin reads need permissions (step 6); the `-scale 100` dataset and its query plans; statement timeouts and a query complexity budget are set when the engine is wired into the API (step 8); `_intersects` and other geometry operators wait for PostGIS support; many-to-any fields aren't queryable yet.
+
 ## 2. Stack deliverables by step
 
 - **Step 1 — contract baseline:** pin Fuego, `kin-openapi` and a separate OpenAPI 3.1 validator in CI. Diff the merged spec for the reference fixture against the last released baseline. An incompatible change to a system route needs a new API version.

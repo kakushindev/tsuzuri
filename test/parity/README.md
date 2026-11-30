@@ -9,6 +9,7 @@ Step 2 of [IMPLEMENTATION.md](../../IMPLEMENTATION.md). It records how Directus 
 | `seed/` | Deterministic synthetic content for every collection, the policies and permissions, files, and one user per corpus identity. `-scale N` multiplies row counts (`-scale 100` is the load dataset). |
 | `corpus.json` | 120 cases, 211 requests across `anon`, `admin`, `shop`, `newsroom`, `gallery`, `voting` and an invalid token: every filter operator, relational paths, `deep`, translations, aggregates, date functions, files, errors and writes. |
 | `golden/directus/` | One normalized response per request, recorded from Directus. |
+| `fixture/data.sql`, `fixture/users.json` | The seeded rows exactly as Directus held them when the goldens were recorded, for loading into Tsuzuri (`internal/query` golden test). |
 | `paritykit/` | Shared IDs, identities, corpus expansion and normalization. |
 | `record/`, `compare/` | Record goldens; replay the corpus against a target and write the compatibility matrix. |
 
@@ -20,7 +21,8 @@ Needs Docker. From the repository root:
 
 ```sh
 bash test/parity/reset.sh          # fresh Directus 11.16.1 + Postgres, snapshot applied, seeded
-go run ./test/parity/record        # writes test/parity/golden/directus
+bash test/parity/export-data.sh    # fixture/data.sql + users.json: the rows Directus is about to serve
+go run ./test/parity/record        # writes test/parity/golden/directus (write cases change state, so export first)
 docker compose -f test/parity/compose.yaml down -v
 ```
 
