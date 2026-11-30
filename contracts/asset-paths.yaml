@@ -1,0 +1,250 @@
+# Path items shared by both storage profiles. Only ingest and the delivery origin differ.
+Upload:
+  post:
+    operationId: uploadLocalAsset
+    summary: Stream a new local asset version into private storage
+    description: Local profile only. Bound size to 10 MiB, sniff the bytes, validate image dimensions (at most 20 MP), reject active content and unsafe filenames. Generate the storage key and finalize atomically. Replacement creates a distinct version, never mutates old URLs or references.
+    security: [{Session: []}]
+    parameters:
+      - {$ref: './common.yaml#/parameters/Csrf'}
+      - {name: X-Filename, in: header, required: true, schema: {$ref: '#/schemas/Filename'}}
+      - {name: X-Replaces-Version, in: header, schema: {$ref: '#/schemas/VersionId'}}
+    requestBody:
+      required: true
+      content: {application/octet-stream: {schema: {type: string, format: binary}}}
+    responses:
+      '201': {$ref: '#/responses/Version'}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '403': {$ref: './common.yaml#/responses/Forbidden'}
+      '413': {$ref: '#/responses/TooLarge'}
+      '422': {$ref: './common.yaml#/responses/Invalid'}
+      '429': {$ref: './common.yaml#/responses/Limited'}
+Grants:
+  post:
+    operationId: createAssetUploadGrant
+    summary: Request a short-lived PUT grant for private R2 staging
+    description: Cloudflare profile only. The server selects a unique object key. The grant cannot read, list or publish. Upload the body directly before expiry, then call finalize. A PUT alone does not create an accepted version.
+    security: [{Session: []}]
+    parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [filename, size, contentType]
+            properties:
+              filename: {$ref: '#/schemas/Filename'}
+              size: {type: integer, minimum: 1, maximum: 10485760}
+              contentType: {$ref: '#/schemas/MediaType'}
+              replacesVersion: {$ref: '#/schemas/VersionId'}
+    responses:
+      '201':
+        description: Upload exactly the granted bytes using the signed URL and required headers. Treat the URL as a credential.
+        headers: &privateHeaders
+          X-Request-ID: {$ref: './common.yaml#/headers/RequestId'}
+          Cache-Control: {$ref: './common.yaml#/headers/NoStore'}
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: './common.yaml#/schemas/Success'
+                - type: object
+                  required: [data]
+                  properties:
+                    data:
+                      type: object
+                      required: [version, uploadUrl, expiresAt, headers]
+                      properties:
+                        version: {$ref: '#/schemas/VersionId'}
+                        uploadUrl: {type: string, format: uri}
+                        expiresAt: {type: string, format: date-time}
+                        headers: {type: object, additionalProperties: {type: string}}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '403': {$ref: './common.yaml#/responses/Forbidden'}
+      '413': {$ref: '#/responses/TooLarge'}
+      '422': {$ref: './common.yaml#/responses/Invalid'}
+      '429': {$ref: './common.yaml#/responses/Limited'}
+Finalize:
+  parameters: [{$ref: '#/parameters/Version'}]
+  post:
+    operationId: finalizeAssetUpload
+    summary: Verify staged R2 bytes and finalize a private version
+    description: Check grant ownership, expiry, stored length, actual type and dimensions; pin an immutable verified copy before accepting. No public URL exists at this point. Safe to repeat for an already finalized version.
+    security: [{Session: []}]
+    parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+    responses:
+      '200': {$ref: '#/responses/Version'}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '403': {$ref: './common.yaml#/responses/Forbidden'}
+      '404': {$ref: './common.yaml#/responses/NotFound'}
+      '413': {$ref: '#/responses/TooLarge'}
+      '422': {$ref: './common.yaml#/responses/Invalid'}
+Metadata:
+  parameters: [{$ref: '#/parameters/Version'}]
+  get:
+    operationId: getAssetVersion
+    summary: Inspect permitted version metadata and publication or withdrawal progress
+    responses:
+      '200': {$ref: '#/responses/Version'}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '403': {$ref: './common.yaml#/responses/Forbidden'}
+      '404': {$ref: './common.yaml#/responses/NotFound'}
+Preview:
+  parameters: [{$ref: '#/parameters/Version'}]
+  get:
+    operationId: previewAsset
+    summary: Preview authorized private bytes without publishing
+    description: Read private disk or private R2 including private variants. Recheck row and field authorization on each request; no redirect or public cache.
+    parameters: [{$ref: '#/parameters/Variant'}]
+    responses:
+      '200':
+        description: Original bytes by default, or the selected private derivative.
+        headers: *privateHeaders
+        content: {'*/*': {schema: {type: string, format: binary}}}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '403': {$ref: './common.yaml#/responses/Forbidden'}
+      '404': {$ref: './common.yaml#/responses/NotFound'}
+      '422': {$ref: './common.yaml#/responses/Invalid'}
+Publish:
+  parameters: [{$ref: '#/parameters/Version'}]
+  post:
+    operationId: publishAsset
+    summary: Explicitly promote an asset version (publisher or admin)
+    description: Idempotent. Atomically finalize the public copy on disk or copy to the separate public R2 bucket before marking ready. Poll version metadata; a queued or failed promotion is not publishable by an article. Retry reconciles incomplete copies.
+    security: [{Session: []}]
+    parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+    responses:
+      '202': {$ref: '#/responses/Version'}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '403': {$ref: './common.yaml#/responses/Forbidden'}
+      '404': {$ref: './common.yaml#/responses/NotFound'}
+Withdraw:
+  parameters: [{$ref: '#/parameters/Version'}]
+  post:
+    operationId: withdrawAsset
+    summary: Explicitly remove a version from public delivery (publisher or admin)
+    description: Idempotent. Refuse while any live article references the version. Remove original and all cached variants from managed storage and purge edge caches; poll metadata until withdrawn. Failed purge remains visible and retryable. Already downloaded bytes cannot be recalled.
+    security: [{Session: []}]
+    parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+    responses:
+      '202': {$ref: '#/responses/Version'}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '403': {$ref: './common.yaml#/responses/Forbidden'}
+      '404': {$ref: './common.yaml#/responses/NotFound'}
+      '409':
+        description: References prevent withdrawal; no referencing article identities are disclosed.
+        headers: *privateHeaders
+        content:
+          application/json:
+            schema: {$ref: './common.yaml#/schemas/Failure'}
+            example: {meta: {requestId: req-30}, data: null, error: {code: asset_in_use, message: Remove published references before withdrawal.}}
+Url:
+  parameters: [{$ref: '#/parameters/Version'}]
+  get:
+    operationId: buildAssetUrl
+    summary: Build a direct public delivery URL for a ready version
+    description: Identical input on both profiles. Never supply a source URL or path. No variant means original uploaded bytes. For a variant return the normalized local URL or native Cloudflare transformation URL, never an HTTP redirect. Only allowed image presets can be built.
+    security: [{}, {Session: []}, {ReadToken: []}]
+    parameters: [{$ref: '#/parameters/Variant'}]
+    responses:
+      '200':
+        description: URL is returned as data; requesting it serves bytes directly. Do not persist this URL in business records.
+        headers: *privateHeaders
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: './common.yaml#/schemas/Success'
+                - type: object
+                  required: [data]
+                  properties:
+                    data:
+                      type: object
+                      required: [url, contentType]
+                      properties: {url: {type: string, format: uri-reference}, contentType: {$ref: '#/schemas/MediaType'}}
+            examples:
+              localOriginal:
+                value: {meta: {requestId: req-31}, data: {url: /assets/11111111-1111-4111-8111-111111111111/cover.jpg, contentType: image/jpeg}, error: null}
+              cloudflareVariant:
+                value: {meta: {requestId: req-32}, data: {url: 'https://media.example.org/cdn-cgi/image/width=320,height=180,fit=cover,format=webp/11111111-1111-4111-8111-111111111111/cover.jpg', contentType: image/webp}, error: null}
+      '401': {$ref: './common.yaml#/responses/Unauthorized'}
+      '404': {$ref: './common.yaml#/responses/NotFound'}
+      '422': {$ref: './common.yaml#/responses/Invalid'}
+Delivery:
+  parameters:
+    - {$ref: '#/parameters/Version'}
+    - {name: filename, in: path, required: true, schema: {$ref: '#/schemas/Filename'}}
+  get:
+    operationId: readPublishedAsset
+    summary: Read original bytes at the supplied URL without redirection
+    description: |
+      Public storage plane, not a JSON REST endpoint. Local URL shown; Cloudflare clients fetch the URL builder's custom-domain URL directly (no CMS hop), including native transform URLs.
+      Unmodified GET returns exactly the uploaded bytes with no 3xx or automatic optimization. Use short public cache lifetimes. Valid ranges on originals return 206; conditional requests can return 304.
+      Local derivatives are keyed by immutable version and normalized options, generated with bounded work, and written atomically. Private, absent, withdrawn or incorrect filenames have no public route.
+    security: []
+    parameters:
+      - {$ref: '#/parameters/Variant'}
+      - {name: Range, in: header, schema: {type: string}, example: 'bytes=0-511'}
+      - {name: If-None-Match, in: header, schema: {type: string}}
+    responses:
+      '200':
+        description: Original or explicitly requested derivative. Content-Type is the verified media type.
+        headers:
+          ETag: {required: true, schema: {type: string}}
+          Accept-Ranges: {schema: {const: bytes}}
+          Content-Length: {schema: {type: integer, minimum: 0}}
+        content: {'*/*': {schema: {type: string, format: binary}}}
+      '206':
+        description: Requested range of original bytes.
+        headers:
+          Content-Range: {required: true, schema: {type: string}}
+          ETag: {required: true, schema: {type: string}}
+        content: {'*/*': {schema: {type: string, format: binary}}}
+      '304': {description: Unchanged; no body.}
+      '404': {description: No public version at this URL.}
+      '416': {description: Unsatisfiable range.}
+      '422': {description: Unsupported derivative.}
+schemas:
+  VersionId: {type: string, format: uuid}
+  Filename: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,79}\.[A-Za-z0-9]{1,8}$'}
+  MediaType: {type: string, enum: [image/jpeg, image/png, image/webp, text/plain]}
+  Version:
+    type: object
+    additionalProperties: false
+    required: [version, filename, size, contentType, sha256, state]
+    properties:
+      version: {$ref: '#/schemas/VersionId'}
+      filename: {$ref: '#/schemas/Filename'}
+      size: {type: integer, minimum: 1, maximum: 10485760}
+      contentType: {$ref: '#/schemas/MediaType'}
+      sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+      state: {type: string, enum: [private, publishing, ready, publish_failed, withdraw_pending, withdraw_failed, withdrawn]}
+      failureCode: {type: string, description: Safe operator-visible class on failure. No storage keys or signed URLs.}
+parameters:
+  Version: {name: version, in: path, required: true, schema: {$ref: '#/schemas/VersionId'}}
+  Variant:
+    name: variant
+    in: query
+    description: Allowlisted center-crop preset. Exact output dimensions and format are encoded in the name; omit for an untouched original. Reject variants for non-images.
+    schema: {type: string, enum: [320x180-webp, 640x360-jpeg, 160x160-png]}
+responses:
+  Version:
+    description: Permitted immutable asset version metadata and current delivery state.
+    headers: *privateHeaders
+    content:
+      application/json:
+        schema:
+          allOf:
+            - $ref: './common.yaml#/schemas/Success'
+            - type: object
+              required: [data]
+              properties: {data: {$ref: '#/schemas/Version'}}
+  TooLarge:
+    description: Upload exceeds the fixture limit.
+    headers: *privateHeaders
+    content:
+      application/json:
+        schema: {$ref: './common.yaml#/schemas/Failure'}
+        example: {meta: {requestId: req-34}, data: null, error: {code: upload_too_large, message: File exceeds 10 MiB.}}

@@ -1,0 +1,623 @@
+openapi: 3.1.0
+info:
+  title: Tsuzuri v1 fixed reference contract
+  version: 1.0.0
+  description: |
+    Design fixture, not a statement that these routes are implemented. Read alongside articles.yaml for the concrete enrollment.
+    Every API JSON response has exactly meta, data and error. meta.requestId matches X-Request-ID; list metadata belongs in meta.pagination.
+    Success has error:null; failure has data:null. A void action returns 200 with data:null and error:null.
+    The actual OpenAPI document and successful asset byte streams are not wrapped. Native storage delivery, bodyless HTTP responses and infrastructure probes are outside the JSON convention.
+    JSON and authenticated previews use private, no-store. Do not log credentials, draft contents or signed URLs.
+servers: [{url: /}]
+security: [{Session: []}, {ReadToken: []}]
+paths:
+  /api/v1/openapi.json:
+    get:
+      summary: Discover the actual caller-visible API
+      operationId: getOpenApi
+      security: [{}, {Session: []}, {ReadToken: []}]
+      responses:
+        '200':
+          description: Raw OpenAPI 3.1 document, not the reference fixture. Remove inaccessible paths, fields and unreachable components on every fetch.
+          headers: &privateHeaders
+            Cache-Control: {$ref: './common.yaml#/headers/NoStore'}
+            X-Request-ID: {$ref: './common.yaml#/headers/RequestId'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [openapi, info, paths]
+                properties: {openapi: {type: string, pattern: '^3\.1\.'}, info: {type: object}, paths: {type: object}}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/schema:
+    get:
+      operationId: getStudioSchema
+      summary: Read only permitted enrollment and widget metadata
+      security: [{}, {Session: []}, {ReadToken: []}]
+      responses:
+        '200':
+          description: Visible collection and field definitions; never database catalog rows. Refresh on identity or policy change.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: './live.json#/components/schemas/StudioSchema'
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '503':
+          description: Enrollment metadata unavailable. No catalog details are disclosed.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema: {$ref: './common.yaml#/schemas/Failure'}
+  /api/v1/session:
+    post:
+      operationId: login
+      summary: Start a session for an admin-provisioned account
+      description: Require a same-origin login request. There is no anonymous registration or HTTP admin bootstrap.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties: {email: {type: string, format: email}, password: {type: string, format: password, writeOnly: true}}
+      responses:
+        '200':
+          description: Returns the authenticated identity and the CSRF token for cookie mutations. The session secret is only in the cookie.
+          headers:
+            Cache-Control: {$ref: './common.yaml#/headers/NoStore'}
+            X-Request-ID: {$ref: './common.yaml#/headers/RequestId'}
+            Set-Cookie: {required: true, schema: {type: string}, description: 'tsuzuri_session with HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/Session'
+                          - required: [csrfToken]
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '429': {$ref: './common.yaml#/responses/Limited'}
+    get:
+      operationId: getIdentity
+      summary: Read the effective caller identity
+      description: Sessions also receive their CSRF token (e.g. after a reload); read tokens do not. Anonymous callers get 401.
+      responses:
+        '200':
+          description: Current principal (a bearer token has no write access even if its owner is a publisher).
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties: {data: {$ref: '#/components/schemas/Session'}}
+              examples:
+                session:
+                  value: {meta: {requestId: req-s1}, data: {identity: {accountId: 5d0f8a62-4c3e-4f7b-9a51-0c2d7e9b1a34, email: editor@example.test, role: editor, credential: session}, csrfToken: c5rf-9Qx}, error: null}
+                readToken:
+                  value: {meta: {requestId: req-s2}, data: {identity: {accountId: 5d0f8a62-4c3e-4f7b-9a51-0c2d7e9b1a34, email: editor@example.test, role: editor, credential: read_token}}, error: null}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+    delete:
+      operationId: logout
+      security: [{Session: []}]
+      summary: Revoke the current session before returning success
+      parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+      responses:
+        '200': {$ref: './common.yaml#/responses/Void'}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+  /api/v1/tokens:
+    get:
+      operationId: listTokens
+      summary: List the caller's active read tokens
+      security: [{Session: []}]
+      parameters:
+        - {$ref: './common.yaml#/parameters/Cursor'}
+        - {$ref: './common.yaml#/parameters/Limit'}
+      responses:
+        '200':
+          description: One page of tokens. Secrets are never returned again.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Page'
+                  - type: object
+                    required: [data]
+                    properties: {data: {type: array, items: {$ref: '#/components/schemas/Token'}}}
+              examples:
+                lastPage:
+                  value: {meta: {requestId: req-t1, pagination: {limit: 50, hasMore: false, nextCursor: null}}, data: [{id: 0b6f3c1e-2d4a-4e8b-8f1c-7a9d2e3b4c5d, name: CI preview, collections: [articles], createdAt: '2026-11-30T01:00:00Z', expiresAt: null}], error: null}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+    post:
+      operationId: createToken
+      summary: Create a read-only token acting with the owner's current role
+      description: Only cookie sessions may create tokens; tokens cannot mint tokens. At most 50 active tokens per account (409).
+      security: [{Session: []}]
+      parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1}
+                collections: {type: [array, 'null'], items: {type: string}, description: Collection scope; null or absent means every collection the owner can read.}
+                expiresAt: {type: [string, 'null'], format: date-time}
+      responses:
+        '200':
+          description: Created. The secret is shown only in this response.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: false
+                        required: [token, secret]
+                        properties:
+                          token: {$ref: '#/components/schemas/Token'}
+                          secret: {type: string, minLength: 1}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+  /api/v1/tokens/{id}:
+    delete:
+      operationId: revokeToken
+      summary: Revoke a read token (own tokens; admins may revoke any)
+      security: [{Session: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: './common.yaml#/parameters/Csrf'}
+      responses:
+        '200': {$ref: './common.yaml#/responses/Void'}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+  /api/v1/accounts:
+    get:
+      operationId: listAccounts
+      summary: List accounts (admin session)
+      security: [{Session: []}]
+      parameters:
+        - {$ref: './common.yaml#/parameters/Cursor'}
+        - {$ref: './common.yaml#/parameters/Limit'}
+      responses:
+        '200':
+          description: One page of accounts.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Page'
+                  - type: object
+                    required: [data]
+                    properties: {data: {type: array, items: {$ref: '#/components/schemas/Account'}}}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+    post:
+      operationId: createAccount
+      summary: Provision an account (admin session)
+      security: [{Session: []}]
+      parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, role, password]
+              properties:
+                email: {type: string, format: email}
+                role: {$ref: '#/components/schemas/Role'}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 256}
+      responses:
+        '200': &accountResult
+          description: The account after the change.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties: {data: {$ref: '#/components/schemas/Account'}}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+  /api/v1/accounts/{id}:
+    patch:
+      operationId: updateAccount
+      summary: Change an account's role or disable it (admin session)
+      description: Disabling revokes the account's sessions and tokens. The last active admin cannot be demoted or disabled (409).
+      security: [{Session: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: './common.yaml#/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties: {role: {$ref: '#/components/schemas/Role'}, disabled: {type: boolean}}
+      responses:
+        '200': *accountResult
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+  /api/v1/items/{collection}:
+    get:
+      operationId: listItems
+      summary: List rows of a readable collection
+      description: |
+        Reference template. The served OpenAPI document replaces it with one concrete path per collection the caller can read, with enumerated fields, sort, expand and filter parameters and a per-collection item schema.
+        Query: fields=a,b sort=-a,b expand=x,y search= limit= cursor= count=true filter[field][op]=value (repeat for in; is_null/not_null take an empty value or true). Unknown or repeated parameters are 422.
+        Row rules apply to rows, pages and totals. Keyset pagination always ends with the primary key, so duplicate sort values never skip or repeat rows.
+      security: [{}, {Session: []}, {ReadToken: []}]
+      parameters:
+        - {name: collection, in: path, required: true, schema: {type: string}}
+        - {name: fields, in: query, style: form, explode: false, schema: {type: array, items: {type: string}}}
+        - {name: sort, in: query, style: form, explode: false, schema: {type: array, maxItems: 4, items: {type: string}}}
+        - {name: expand, in: query, style: form, explode: false, schema: {type: array, maxItems: 8, items: {type: string}}}
+        - {name: filter, in: query, style: deepObject, explode: true, schema: {type: object, additionalProperties: {type: object}}}
+        - {name: search, in: query, schema: {type: string, maxLength: 200}}
+        - {name: count, in: query, schema: {type: boolean, default: false}}
+        - {$ref: './common.yaml#/parameters/Cursor'}
+        - {$ref: './common.yaml#/parameters/Limit'}
+      responses:
+        '200':
+          description: One page of rows with only the requested readable fields.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Page'
+                  - type: object
+                    required: [data]
+                    properties: {data: {type: array, items: {type: object}}}
+              examples:
+                countedPage:
+                  value: {meta: {requestId: req-i1, pagination: {limit: 2, hasMore: true, nextCursor: c_Q2xk, total: 3}}, data: [{id: 1, title: Winter notes}, {id: 4, title: Winter notes}], error: null}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/items/{collection}/{id}:
+    get:
+      operationId: getItem
+      summary: Read one row by primary key
+      description: Missing rows and rows excluded by row rules are both 404. Only fields and expand are accepted.
+      security: [{}, {Session: []}, {ReadToken: []}]
+      parameters:
+        - {name: collection, in: path, required: true, schema: {type: string}}
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: fields, in: query, style: form, explode: false, schema: {type: array, items: {type: string}}}
+        - {name: expand, in: query, style: form, explode: false, schema: {type: array, maxItems: 8, items: {type: string}}}
+      responses:
+        '200':
+          description: The row with only the requested readable fields.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties: {data: {type: object}}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/views:
+    get:
+      operationId: listViews
+      summary: List the caller's saved views of a collection
+      description: Own views only, revalidated against the caller's current grants on every read (valid=false when no longer permitted; never rewritten).
+      security: [{Session: []}]
+      parameters:
+        - {name: collection, in: query, required: true, schema: {type: string, minLength: 1}}
+        - {$ref: './common.yaml#/parameters/Cursor'}
+        - {$ref: './common.yaml#/parameters/Limit'}
+      responses:
+        '200':
+          description: One page of views, oldest first.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Page'
+                  - type: object
+                    required: [data]
+                    properties: {data: {type: array, items: {$ref: './live.json#/components/schemas/View'}}}
+              examples:
+                withInvalid:
+                  value: {meta: {requestId: req-v1, pagination: {limit: 50, hasMore: false, nextCursor: null}}, data: [{id: 7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f, collection: articles, name: Winter, query: {sort: ['-title'], filters: [{field: title, op: contains, values: [winter]}]}, valid: true, createdAt: '2026-11-30T01:00:00Z', updatedAt: '2026-11-30T01:00:00Z'}, {id: 8d2e3f4a-5b6c-4d7e-9f0a-1b2c3d4e5f6a, collection: articles, name: Bodies, query: {fields: [id, body]}, valid: false, createdAt: '2026-11-30T02:00:00Z', updatedAt: '2026-11-30T02:00:00Z'}], error: null}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+    post:
+      operationId: createView
+      summary: Save a list query permitted by the caller's current grants
+      description: Names are unique per account and collection and at most 50 views exist per account and collection (409). Fields, sort and filters must be readable (422).
+      security: [{Session: []}]
+      parameters: [{$ref: './common.yaml#/parameters/Csrf'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [collection, name, query]
+              properties:
+                collection: {type: string, minLength: 1}
+                name: {$ref: './live.json#/components/schemas/ViewName'}
+                query: {$ref: './live.json#/components/schemas/ViewQuery'}
+      responses:
+        '200': &viewResult
+          description: The saved view.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties: {data: {$ref: './live.json#/components/schemas/View'}}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/views/{id}:
+    put:
+      operationId: updateView
+      summary: Rename or replace the query of an own view
+      description: The collection is immutable; other accounts' views are 404.
+      security: [{Session: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: './common.yaml#/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, query]
+              properties:
+                name: {$ref: './live.json#/components/schemas/ViewName'}
+                query: {$ref: './live.json#/components/schemas/ViewQuery'}
+      responses:
+        '200': *viewResult
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+    delete:
+      operationId: deleteView
+      summary: Delete an own view
+      security: [{Session: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: './common.yaml#/parameters/Csrf'}
+      responses:
+        '200': {$ref: './common.yaml#/responses/Void'}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/studio/{collection}/drafts:
+    post:
+      operationId: createDraft
+      summary: Create an immutable draft from a live row or a new identity
+      security: [{Session: []}]
+      parameters:
+        - &collectionParam {name: collection, in: path, required: true, schema: {type: string}}
+        - {$ref: './common.yaml#/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {sourceId: {type: [string, 'null']}}
+      responses:
+        '200': &draftResult
+          description: The committed current draft state.
+          headers: *privateHeaders
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/schemas/Success'
+                  - type: object
+                    required: [data]
+                    properties: {data: {$ref: './live.json#/components/schemas/Draft'}}
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/studio/{collection}/drafts/{id}:
+    get:
+      operationId: getDraft
+      summary: Read the latest draft and published revision
+      security: [{Session: []}]
+      parameters:
+        - *collectionParam
+        - &draftId {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': *draftResult
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+    put:
+      operationId: saveDraft
+      summary: Append an immutable revision when expectedRevision is current
+      security: [{Session: []}]
+      parameters: [*collectionParam, *draftId, {$ref: './common.yaml#/parameters/Csrf'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedRevision, values]
+              properties:
+                expectedRevision: {type: integer, minimum: 1}
+                values: {$ref: './live.json#/components/schemas/DraftValues'}
+      responses:
+        '200': *draftResult
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/studio/{collection}/drafts/{id}/publish:
+    post:
+      operationId: publishDraft
+      summary: Commit a specific draft revision to the live row
+      security: [{Session: []}]
+      parameters: [*collectionParam, *draftId, {$ref: './common.yaml#/parameters/Csrf'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: './live.json#/components/schemas/DraftAction'}}}}
+      responses:
+        '200': *draftResult
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/studio/{collection}/drafts/{id}/unpublish:
+    post:
+      operationId: unpublishDraft
+      summary: Remove delivery eligibility without deleting the live row
+      security: [{Session: []}]
+      parameters: [*collectionParam, *draftId, {$ref: './common.yaml#/parameters/Csrf'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: './live.json#/components/schemas/DraftAction'}}}}
+      responses:
+        '200': *draftResult
+        '401': {$ref: './common.yaml#/responses/Unauthorized'}
+        '403': {$ref: './common.yaml#/responses/Forbidden'}
+        '404': {$ref: './common.yaml#/responses/NotFound'}
+        '409': {$ref: './common.yaml#/responses/Conflict'}
+        '415': {$ref: './common.yaml#/responses/Unsupported'}
+        '422': {$ref: './common.yaml#/responses/Invalid'}
+        '503': {$ref: './common.yaml#/responses/Unavailable'}
+  /api/v1/assets: {$ref: './asset-paths.yaml#/Upload'}
+  /api/v1/assets/upload-grants: {$ref: './asset-paths.yaml#/Grants'}
+  /api/v1/assets/{version}/finalize: {$ref: './asset-paths.yaml#/Finalize'}
+  /api/v1/assets/{version}: {$ref: './asset-paths.yaml#/Metadata'}
+  /preview/assets/{version}: {$ref: './asset-paths.yaml#/Preview'}
+  /api/v1/assets/{version}/publish: {$ref: './asset-paths.yaml#/Publish'}
+  /api/v1/assets/{version}/withdraw: {$ref: './asset-paths.yaml#/Withdraw'}
+  /api/v1/assets/{version}/url: {$ref: './asset-paths.yaml#/Url'}
+  /assets/{version}/{filename}: {$ref: './asset-paths.yaml#/Delivery'}
+components:
+  securitySchemes:
+    Session: {$ref: './common.yaml#/securitySchemes/Session'}
+    ReadToken: {$ref: './common.yaml#/securitySchemes/ReadToken'}
+  schemas:
+    Role: {type: string, enum: [editor, publisher, admin]}
+    Identity:
+      type: object
+      additionalProperties: false
+      required: [accountId, email, role, credential]
+      properties:
+        accountId: {type: string, format: uuid}
+        email: {type: string, format: email}
+        role: {$ref: '#/components/schemas/Role'}
+        credential: {type: string, enum: [session, read_token]}
+    Session:
+      type: object
+      additionalProperties: false
+      required: [identity]
+      properties:
+        identity: {$ref: '#/components/schemas/Identity'}
+        csrfToken: {type: string, minLength: 1, description: Cookie sessions only.}
+    Token:
+      type: object
+      additionalProperties: false
+      required: [id, name, collections, createdAt, expiresAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        collections: {type: [array, 'null'], items: {type: string}, description: null means no collection scope restriction.}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, email, role, disabled, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        role: {$ref: '#/components/schemas/Role'}
+        disabled: {type: boolean}
+        createdAt: {type: string, format: date-time}

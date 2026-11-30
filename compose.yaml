@@ -1,0 +1,86 @@
+name: tsuzuri
+x-runtime: &runtime
+  build: .
+  image: tsuzuri:local
+  environment:
+    DATABASE_URL: "postgres://tsuzuri_runtime:${TSUZURI_RUNTIME_PASSWORD:?Set a separate URL-safe TSUZURI_RUNTIME_PASSWORD}@postgres:5432/tsuzuri?sslmode=disable"
+    OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+    PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: tsuzuri
+      POSTGRES_DB: tsuzuri
+      POSTGRES_PASSWORD: "${TSUZURI_DB_PASSWORD}"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U tsuzuri -d tsuzuri]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *runtime
+    command: [migrate, up]
+    environment:
+      DATABASE_URL: "postgres://tsuzuri:${TSUZURI_DB_PASSWORD:?Set a URL-safe TSUZURI_DB_PASSWORD}@postgres:5432/tsuzuri?sslmode=disable"
+    depends_on:
+      postgres: {condition: service_healthy}
+  grant-runtime:
+    image: postgres:17-bookworm
+    environment:
+      PGPASSWORD: "${TSUZURI_DB_PASSWORD}"
+      TSUZURI_RUNTIME_PASSWORD: "${TSUZURI_RUNTIME_PASSWORD}"
+    command: [psql, -X, -h, postgres, -U, tsuzuri, -d, tsuzuri, -f, /init/runtime-role.sql]
+    volumes: ["./deploy/runtime-role.sql:/init/runtime-role.sql:ro"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  sync-grants:
+    <<: *runtime
+    command: [schema, sync-grants]
+    environment:
+      DATABASE_URL: "postgres://tsuzuri:${TSUZURI_DB_PASSWORD}@postgres:5432/tsuzuri?sslmode=disable"
+    depends_on:
+      grant-runtime: {condition: service_completed_successfully}
+  api:
+    <<: *runtime
+    command: [api]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["assets:/var/lib/tsuzuri"]
+    depends_on:
+      sync-grants: {condition: service_completed_successfully}
+  worker:
+    <<: *runtime
+    command: [worker]
+    volumes: ["assets:/var/lib/tsuzuri"]
+    depends_on:
+      sync-grants: {condition: service_completed_successfully}
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.123.0
+    profiles: [observability]
+    volumes: ["./deploy/collector.yaml:/etc/otelcol-contrib/config.yaml:ro"]
+  prometheus:
+    image: prom/prometheus:v3.3.0
+    profiles: [observability]
+    volumes:
+      - ./deploy/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/alerts.yaml:/etc/prometheus/tsuzuri-alerts.yaml:ro
+  tempo:
+    image: grafana/tempo:2.7.2
+    profiles: [observability]
+    command: [-config.file=/etc/tempo.yaml]
+    volumes: ["./deploy/tempo.yaml:/etc/tempo.yaml:ro"]
+  grafana:
+    image: grafana/grafana:11.6.0
+    profiles: [observability]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-local-demo-only}"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./deploy/datasources.yaml:/etc/grafana/provisioning/datasources/tsuzuri.yaml:ro
+      - ./deploy/dashboards.yaml:/etc/grafana/provisioning/dashboards/tsuzuri.yaml:ro
+      - ./deploy/dashboards:/etc/tsuzuri/dashboards:ro
+volumes:
+  database:
+  assets:

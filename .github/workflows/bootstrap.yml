@@ -1,0 +1,22 @@
+name: Bootstrap
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y postgresql postgresql-client
+      - run: npm ci && npm run build && npx --no-install playwright install --with-deps chromium
+        working-directory: studio
+      - run: go test ./... && bash scripts/test-bootstrap.sh

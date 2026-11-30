@@ -1,0 +1,13 @@
+{
+  "name": "articles",
+  "schema": "reference",
+  "table": "articles",
+  "label": "Articles",
+  "editorial": true,
+  "fields": [
+    {"name": "id", "label": "ID"},
+    {"name": "title", "label": "Article title", "widget": "text"},
+    {"name": "body", "label": "Body", "widget": "textarea"},
+    {"name": "restricted", "label": "Restricted"}
+  ]
+}

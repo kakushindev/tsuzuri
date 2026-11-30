@@ -1,0 +1,7 @@
+{
+  "role": "publisher",
+  "collection": "articles",
+  "read": {"fields": ["id", "title", "body", "restricted"]},
+  "write": {"fields": ["title", "body", "restricted"]},
+  "publish": true
+}

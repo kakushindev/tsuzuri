@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+.git
+.env
+contracts/*
+!contracts/live.go
+!contracts/live.json
+db/fixtures

@@ -1,0 +1,13 @@
+# Dependencies and build output
+node_modules/
+dist/
+test-results/
+playwright-report/
+/tsuzuri
+
+# Local environment and editor state
+.env
+.env.*
+.idea/
+.DS_Store
+__pycache__/

@@ -1,0 +1,13 @@
+apiVersion: 1
+datasources:
+  - name: Tsuzuri metrics
+    uid: tsuzuri-metrics
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+  - name: Tsuzuri traces
+    uid: tsuzuri-traces
+    type: tempo
+    access: proxy
+    url: http://tempo:3200

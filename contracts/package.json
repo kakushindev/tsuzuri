@@ -1,0 +1,20 @@
+{
+  "name": "tsuzuri-reference-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "redocly lint fixed.yaml articles.yaml live.json",
+    "generate": "openapi-typescript fixed.yaml -o generated/fixed.d.ts && openapi-typescript articles.yaml -o generated/articles.d.ts",
+    "typecheck": "tsc --noEmit",
+    "bundle": "redocly bundle fixed.yaml --dereferenced -o generated/fixed.json && redocly bundle articles.yaml --dereferenced -o generated/articles.json && redocly bundle live.json --dereferenced -o generated/live.json",
+    "check": "npm run validate && npm run bundle && node check-contract.mjs && npm run generate && npm run typecheck"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.84.0",
+    "ajv": "8.17.1",
+    "openapi-fetch": "0.17.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
