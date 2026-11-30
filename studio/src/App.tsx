@@ -1,12 +1,16 @@
 import { createEffect, createMemo, Match, onSettled, Show, Switch, untrack } from "solid-js";
 import { Icon } from "./components/Icon.tsx";
 import { EmptyState, Notice } from "./components/Notice.tsx";
-import { t } from "./lib/i18n.ts";
+import { lang, t } from "./lib/i18n.ts";
 import { BASE, location, match, navigate } from "./lib/router.ts";
 import { collections, load, signOut, state } from "./lib/session.ts";
 import { Account } from "./pages/Account.tsx";
 import { Login } from "./pages/Login.tsx";
 import { AppearanceSettings, ProjectSettings, SettingsNav, settingsTitle } from "./pages/Settings.tsx";
+import { CollectionPage, collectionTitle, DataModel } from "./pages/DataModel.tsx";
+import { Policies, PolicyPage } from "./pages/Policies.tsx";
+import { Translations } from "./pages/Translations.tsx";
+import { Users } from "./pages/Users.tsx";
 import { ContentNav } from "./shell/ContentNav.tsx";
 import { label } from "./shell/treeLogic.ts";
 import { Shell } from "./shell/Shell.tsx";
@@ -36,7 +40,7 @@ function Studio() {
         {p => (
           <Shell navLabel={t("Collections")} nav={<ContentNav />}
             crumb={p().r.collection ? t("Content") : undefined}
-            title={p().r.collection ? label(p().r.collection!) : t("Content")}
+            title={p().r.collection ? label(p().r.collection!, p().known?.meta?.translations, lang()) : t("Content")}
             sidebar={[{ id: "info", icon: "info", title: t("Information"), open: true,
               body: <p class="m-0">{t("Pick a collection in the navigation to browse its items.")}</p> }]}>
             <Show when={p().r.collection} fallback={
@@ -54,14 +58,20 @@ function Studio() {
       <Match when={route().name === "settings" && route()}>
         {r => {
           const page = () => (r() as { page: string }).page;
+          const sub = () => (r() as { sub?: string }).sub;
+          const title = () => page() === "data-model" && sub() ? collectionTitle(sub()!) : page() === "policies" && sub() ? t("Policy") : settingsTitle(page());
+          const crumb = () => sub() ? `${t("Settings")} › ${settingsTitle(page())}` : t("Settings");
           return (
-            <Shell navLabel={t("Settings")} nav={<SettingsNav />} crumb={t("Settings")} title={settingsTitle(page())}>
+            <Shell navLabel={t("Settings")} nav={<SettingsNav />} crumb={crumb()} title={title()}>
               <Show when={isAdmin()} fallback={<Notice kind="warning">{t("Only administrators can open settings.")}</Notice>}>
                 <Switch fallback={<Notice kind="warning">{t("Page not found")}</Notice>}>
                   <Match when={page() === "project"}><ProjectSettings /></Match>
                   <Match when={page() === "appearance"}><AppearanceSettings /></Match>
-                  <Match when={page() === "data-model"}><Later name={t("The data model editor")} step="10" /></Match>
-                  <Match when={page() === "policies"}><Later name={t("Access policy editing")} step="10" /></Match>
+                  <Match when={page() === "data-model" && !sub()}><DataModel /></Match>
+                  <Match when={page() === "data-model" && sub()} keyed>{c => <CollectionPage collection={c as string} />}</Match>
+                  <Match when={page() === "policies" && !sub()}><Policies /></Match>
+                  <Match when={page() === "policies" && sub()} keyed>{id => <PolicyPage id={id as string} />}</Match>
+                  <Match when={page() === "translations"}><Translations /></Match>
                 </Switch>
               </Show>
             </Shell>
@@ -69,7 +79,7 @@ function Studio() {
         }}
       </Match>
       <Match when={route().name === "users"}>
-        <Shell navLabel={t("User directory")} nav={<></>} title={t("User directory")}><Later name={t("The user directory")} step="10" /></Shell>
+        <Shell navLabel={t("User directory")} nav={<></>} title={t("User directory")}><Users /></Shell>
       </Match>
       <Match when={route().name === "files"}>
         <Shell navLabel={t("File library")} nav={<></>} title={t("File library")}><Later name={t("The file library")} step="12" /></Shell>

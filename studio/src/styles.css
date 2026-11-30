@@ -51,7 +51,8 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 44px; padding: 0 20px; border-radius: var(--theme--border-radius);
     font-weight: 600; font-size: 14px; border: var(--theme--border-width) solid transparent;
-    cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms;
+    /* Switch text and fill together when the theme or busy state changes. */
+    cursor: pointer; transition: border-color 150ms;
     text-decoration: none;
   }
   .btn-primary { background: var(--theme--primary-fill); color: var(--theme--on-primary); }
@@ -306,4 +307,14 @@
     .public-art { grid-row: 1; }
     .public-form { padding: 32px 16px; }
   }
+}
+
+@layer components {
+  /* Permission matrix chips (BRAND.md §7): filled = all, tinted = custom, outline = none; each has a label. */
+  .perm-chip {
+    width: 36px; height: 36px; border-radius: 9999px; display: inline-grid; place-items: center; cursor: pointer;
+    border: var(--theme--border-width) solid var(--theme--border-color-accent); background: transparent; color: var(--theme--foreground);
+  }
+  .perm-chip[data-level="all"] { background: var(--theme--primary-fill); border-color: var(--theme--primary-fill); color: var(--theme--on-primary); }
+  .perm-chip[data-level="custom"] { background: var(--theme--primary-background); border-color: var(--theme--primary-text); color: var(--theme--primary-text); }
 }

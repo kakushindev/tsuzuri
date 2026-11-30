@@ -2,7 +2,7 @@
 // access summary and the collections they can read.
 import { createSignal, flush } from "solid-js";
 import { ApiError, get, post, request, setUnauthorizedHandler } from "./api.ts";
-import { setLang } from "./i18n.ts";
+import { lang, setLang } from "./i18n.ts";
 import { BASE, location, navigate } from "./router.ts";
 import { applyTheme, systemDark, type Appearance, type ThemeReport } from "../theme/theme.ts";
 
@@ -41,7 +41,28 @@ const [project, setProject] = createSignal<Project | undefined>();
 const [state, setState] = createSignal<State>({ kind: "loading" });
 const [collections, setCollections] = createSignal<CollectionInfo[]>([]);
 const [theme, setTheme] = createSignal<ThemeReport | undefined>();
+const [translations, setTranslations] = createSignal<Record<string, Record<string, string>>>({});
 export { collections, project, state, theme };
+
+/** Loads custom translation strings ($t:key), keyed by key then language. */
+export async function loadTranslations() {
+  try {
+    const rows = await get<Array<{ key: string; language: string; value: string }>>("/translations", { fields: "key,language,value", limit: 5000 });
+    const out: Record<string, Record<string, string>> = {};
+    for (const r of rows) (out[r.key] ??= {})[r.language] = r.value;
+    setTranslations(out);
+    flush();
+  } catch { /* not readable: keys show as-is */ }
+}
+
+/** Resolves a database string: "$t:key" becomes the translation for the
+ *  user's language (or its base language), else the key itself. */
+export function tx(s: string | null | undefined): string {
+  if (!s) return "";
+  if (!s.startsWith("$t:")) return s;
+  const key = s.slice(3), byLang = translations()[key] ?? {}, l = lang();
+  return byLang[l] ?? byLang[l.split("-")[0]] ?? Object.entries(byLang).find(([k]) => k.split("-")[0] === l.split("-")[0])?.[1] ?? key;
+}
 
 const meFields = "id,email,first_name,last_name,avatar,appearance,theme_light,theme_dark,theme_light_overrides,theme_dark_overrides,language,role.name";
 
@@ -110,6 +131,8 @@ export async function load(opts: { quiet?: boolean } = {}) {
     flush();
     refreshTheme();
     setCollections(await get<CollectionInfo[]>("/collections"));
+    flush();
+    void loadTranslations();
     flush();
   } catch (e) {
     setState({ kind: "error", message: e instanceof Error ? e.message : String(e) });

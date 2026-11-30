@@ -8,6 +8,7 @@ test("routes", () => {
   assert.deepEqual(match("/admin/content/news_posts/12"), { name: "content", collection: "news_posts", id: "12" });
   assert.deepEqual(match("/admin/settings"), { name: "settings", page: "project" });
   assert.deepEqual(match("/admin/settings/appearance"), { name: "settings", page: "appearance" });
+  assert.deepEqual(match("/admin/settings/data-model/news_posts"), { name: "settings", page: "data-model", sub: "news_posts" });
   assert.deepEqual(match("/admin/login?error=invalid_state&redirect=/admin/users"), { name: "login", error: "invalid_state", redirect: "/admin/users" });
   assert.deepEqual(match("/admin/nope"), { name: "not-found" });
 });

@@ -21,7 +21,7 @@ func TestStudio(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(studio, "node_modules", ".bin", "playwright")); err != nil {
 		t.Skip("Playwright isn't installed in studio/")
 	}
-	e := setup(t, filepath.Join(studio, "dist"))
+	e := setup(t, filepath.Join(studio, "dist"), true) // managed: the data model studio edits the schema
 	// A studio user with a role (app access) and an API-only user.
 	e.run("shop-password-0001\n", "auth", "set-password", "shop-staff@example.com")
 	e.run("gallery-password-01\n", "auth", "set-password", "photo-intake@example.com")

@@ -19,6 +19,11 @@ type Options struct {
 	DryRun bool
 	// Origin is recorded in tsuzuri_migrations: cli, api or import.
 	Origin string
+	// Lenient checks the applied result on metadata and the sets of
+	// collections, fields and relations, but takes column details (data
+	// type, lengths, defaults, constraint names) from the database. Used by
+	// the schema edit endpoints, whose requests don't spell them out.
+	Lenient bool
 }
 
 // ErrDestructive is returned when a plan drops data and Force isn't set.
@@ -94,7 +99,11 @@ func Apply(ctx context.Context, tx pgx.Tx, want *Snapshot, opts Options) (Plan, 
 	if len(drift) > 0 {
 		return plan, fmt.Errorf("schema drift after apply: %+v", drift)
 	}
-	if mismatch := Compare(want, after); mismatch != "" {
+	check := Compare
+	if opts.Lenient {
+		check = compareLenient
+	}
+	if mismatch := check(want, after); mismatch != "" {
 		return plan, fmt.Errorf("applied schema doesn't match the snapshot: %s", mismatch)
 	}
 	if len(plan.Steps) == 0 {
@@ -238,6 +247,25 @@ func Compare(want, got *Snapshot) string {
 		}
 	}
 	return "documents differ"
+}
+
+// compareLenient compares metadata and key sets, ignoring column details.
+func compareLenient(want, got *Snapshot) string {
+	strip := func(s *Snapshot) *Snapshot {
+		c := canonical(s)
+		for i := range c.Fields {
+			if c.Fields[i].Schema != nil {
+				c.Fields[i].Schema = &FieldSchema{Name: c.Fields[i].Field, IsPrimaryKey: c.Fields[i].Schema.IsPrimaryKey}
+			}
+		}
+		for i := range c.Relations {
+			if sc := c.Relations[i].Schema; sc != nil {
+				c.Relations[i].Schema = &RelationSchema{Table: sc.Table, Column: sc.Column, ForeignKeyTable: sc.ForeignKeyTable, OnDelete: sc.OnDelete}
+			}
+		}
+		return c
+	}
+	return Compare(strip(want), strip(got))
 }
 
 func canonical(s *Snapshot) *Snapshot {

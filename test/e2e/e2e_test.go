@@ -60,7 +60,10 @@ func (e *env) run(stdin string, args ...string) string {
 	return string(out)
 }
 
-func setup(t *testing.T, studioDir string) *env {
+// setup builds the binary, loads the fixture and starts the API. With
+// managed, the API runs as the database owner (schema editing allowed, as in
+// development); otherwise as the locked-down runtime role (production).
+func setup(t *testing.T, studioDir string, managed ...bool) *env {
 	t.Helper()
 	ctx := context.Background()
 	e := &env{t: t, dir: t.TempDir()}
@@ -107,7 +110,7 @@ func setup(t *testing.T, studioDir string) *env {
 		t.Fatalf("runtime role: %v\n%s", err, out)
 	}
 
-	// The API runs as the runtime role.
+	// The locked-mode API uses the restricted runtime role.
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +126,11 @@ func setup(t *testing.T, studioDir string) *env {
 		_ = os.WriteFile(filepath.Join(studio, "studio-static", "app.js"), []byte("console.log(1)"), 0o644)
 	}
 	api := exec.Command(e.bin, "api")
-	api.Env = append(os.Environ(), "DATABASE_URL="+e.runtime, "TSUZURI_SECRET_KEY="+secret, "HTTP_ADDR="+addr,
+	dbURL := e.runtime
+	if len(managed) > 0 && managed[0] {
+		dbURL = e.owner
+	}
+	api.Env = append(os.Environ(), "DATABASE_URL="+dbURL, "TSUZURI_SECRET_KEY="+secret, "HTTP_ADDR="+addr,
 		"PUBLIC_ORIGIN="+e.base, "STUDIO_DIR="+studio, "STORAGE_DIR="+filepath.Join(e.dir, "storage"), "OTEL_EXPORTER_OTLP_ENDPOINT=")
 	var log bytes.Buffer
 	api.Stdout, api.Stderr = &log, &log
@@ -263,6 +270,15 @@ func TestEndToEnd(t *testing.T) {
 		if me.Header.Get("X-Request-ID") == "" || me.Header.Get("Cache-Control") != "private, no-store" {
 			t.Errorf("headers: %v", me.Header)
 		}
+		t.Run("locked mode rejects schema edits", func(t *testing.T) {
+			r := do(t, plain, http.MethodPost, api+"/collections", map[string]any{
+				"collection": "locked_mode_probe",
+				"schema":     map[string]any{},
+			}, "Authorization", "Bearer "+tok.AccessToken)
+			if r.Status != http.StatusForbidden || r.Error == nil || r.Error.Code != "schema_locked" {
+				t.Fatalf("create collection in locked mode: %d %+v", r.Status, r.Error)
+			}
+		})
 		ref := do(t, plain, "POST", api+"/auth/refresh", map[string]any{"refresh_token": tok.RefreshToken})
 		if ref.Status != 200 {
 			t.Fatalf("refresh: %d %+v", ref.Status, ref.Error)

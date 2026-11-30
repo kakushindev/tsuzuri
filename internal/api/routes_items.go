@@ -34,6 +34,7 @@ func (a *App) routes() {
 	a.authRoutes()
 	a.meRoutes()
 	a.schemaRoutes()
+	a.schemaEditRoutes()
 	a.server.RegisterItems(itemsHandler{a})
 	a.systemRoutes()
 	fuego.GetStd(a.server.F, BasePath+"/openapi.json", a.withCaller(a.server.SpecHandler(a.collectionDocs)).ServeHTTP, fuego.OptionHide())
@@ -91,12 +92,17 @@ func (a *App) systemRoutes() {
 		hide := fuego.OptionHide()
 		fuego.GetStd(a.server.F, list, bind(h.List), hide)
 		fuego.GetStd(a.server.F, one, bind(h.Read), hide)
-		if collection != "tsuzuri_users" && collection != "tsuzuri_files" {
-			// Users and files are created through dedicated flows (invites,
-			// uploads) in later steps; metadata edits work for all.
+		switch collection {
+		case "tsuzuri_users":
+			fuego.PostStd(a.server.F, list, bind(h.createUser), hide)
+			fuego.PatchStd(a.server.F, one, bind(h.updateUser), hide)
+		case "tsuzuri_files":
+			// Files are created by uploads (step 12); metadata edits work.
+			fuego.PatchStd(a.server.F, one, bind(h.Update), hide)
+		default:
 			fuego.PostStd(a.server.F, list, bind(h.Create), hide)
+			fuego.PatchStd(a.server.F, one, bind(h.Update), hide)
 		}
-		fuego.PatchStd(a.server.F, one, bind(h.Update), hide)
 		fuego.DeleteStd(a.server.F, one, bind(h.Delete), hide)
 	}
 }
@@ -467,6 +473,7 @@ func (a *App) visibleSchema(w http.ResponseWriter, r *http.Request) (*schema.Sna
 		fail(w, r, err)
 		return nil, false
 	}
+	s = schema.WithSystem(s)
 	if c.Perms.Admin() {
 		return s, true
 	}
@@ -488,8 +495,22 @@ func (a *App) visibleSchema(w http.ResponseWriter, r *http.Request) (*schema.Sna
 		return false
 	}
 	out := &schema.Snapshot{Version: 1, Vendor: "postgres", Collections: []schema.Collection{}, Fields: []schema.Field{}, Relations: []schema.Relation{}}
+	// Folders stay when they contain (at any depth) a readable collection.
+	group := map[string]string{}
 	for _, col := range s.Collections {
-		if _, ok := readable[col.Collection]; ok {
+		if col.Meta != nil && col.Meta.Group != nil {
+			group[col.Collection] = *col.Meta.Group
+		}
+	}
+	keep := map[string]bool{}
+	for name := range readable {
+		keep[name] = true
+		for g, ok := group[name]; ok && !keep[g]; g, ok = group[g] {
+			keep[g] = true
+		}
+	}
+	for _, col := range s.Collections {
+		if keep[col.Collection] {
 			out.Collections = append(out.Collections, col)
 		}
 	}

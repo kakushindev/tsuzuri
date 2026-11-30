@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
-import { t } from "../lib/i18n.ts";
+import { lang, t } from "../lib/i18n.ts";
 import { BASE, location } from "../lib/router.ts";
 import { collections } from "../lib/session.ts";
 
@@ -12,7 +12,7 @@ function Node(props: { node: TreeNode; searching: boolean }) {
   const href = BASE + "/content/" + encodeURIComponent(props.node.info.collection);
   const current = () => location().split("?")[0].startsWith(href) ? "page" : undefined;
   const icon = props.node.info.meta?.icon ?? (props.node.folder ? "folder" : "label");
-  const name = label(props.node.info.collection);
+  const name = label(props.node.info.collection, props.node.info.meta?.translations, lang());
   const expanded = () => props.searching || open();
   return (
     <li>

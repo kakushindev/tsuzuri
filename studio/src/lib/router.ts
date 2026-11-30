@@ -39,7 +39,7 @@ export type Route =
   | { name: "content"; collection?: string; id?: string }
   | { name: "users" }
   | { name: "files" }
-  | { name: "settings"; page: string }
+  | { name: "settings"; page: string; sub?: string }
   | { name: "account" }
   | { name: "not-found" };
 
@@ -57,7 +57,7 @@ export function match(path: string): Route {
     case "files":
       return { name: "files" };
     case "settings":
-      return { name: "settings", page: parts[2] ?? "project" };
+      return parts[3] ? { name: "settings", page: parts[2], sub: parts[3] } : { name: "settings", page: parts[2] ?? "project" };
     case "account":
       return { name: "account" };
   }

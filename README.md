@@ -10,7 +10,7 @@ Directus is the product reference: Tsuzuri aims to match its capabilities and AP
 
 ## Status
 
-**In development.** The documents below describe v2, the target, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. Steps 1–9 of [IMPLEMENTATION.md](IMPLEMENTATION.md) are built: the metadata core and DDL engine, adoption, the Directus query engine, roles and policies, authentication (local, OIDC, TOTP, personal access tokens), the v2 REST surface, and the new studio shell with theming at `/admin`. `tsuzuri api` serves v2; the v1 API still runs as `tsuzuri api-v1` for its smoke tests.
+**In development.** The documents below describe v2, which replaces the v1 slice (operator-enrolled tables, fixed roles, read API, drafts) step by step. The build has reached Step 10, the data model studio at `/admin`. Administrators can define collections, fields and relations in managed mode, configure policies and permissions, and manage users and custom translations. `tsuzuri api` serves v2. The v1 API still runs as `tsuzuri api-v1` for its smoke tests. [Implementation progress](IMPLEMENTATION.md#step-10-progress)
 
 | Document | Contents |
 |---|---|
@@ -77,10 +77,10 @@ Use Go (version in `go.mod`), Node 24/npm, PostgreSQL server and client binaries
 (cd studio && npm ci && npm test && npm run build && npx --no-install playwright install --with-deps chromium)
 go test ./...
 go test -tags integration ./...   # v2 packages against a disposable PostgreSQL (needs initdb/pg_ctl)
-go test -tags e2e ./test/e2e/     # the built binary as the runtime role: parity corpus, then the studio's Playwright journeys
+go test -tags e2e ./test/e2e/     # parity and locked-mode checks, then managed-mode studio Playwright journeys
 bash scripts/test-bootstrap.sh    # v1 (api-v1) smoke suites until v1 is retired
 ```
 
 On macOS, run the PostgreSQL-based commands with `LC_ALL=C` set (Homebrew PostgreSQL refuses to start without a valid locale); `internal/testpg` sets it for integration tests.
 
-`test-bootstrap.sh` starts a disposable PostgreSQL, migrates as owner, serves the API and worker as the restricted runtime role, and runs the enrollment, identity, content and editorial smoke suites plus the studio's Playwright tests. Run it as a non-root user; `TSUZURI_TEST_PORT` overrides the default port 18082. No shared database or cloud storage needed. It covers the v1 surface (`tsuzuri api-v1`); it and the Python scripts are removed with v1. The v2 surface is covered by `test/e2e` (Go): it builds the binary, migrates, runs `auth bootstrap` and `schema apply` as the owner, applies `deploy/runtime-role.sql`, serves the API as `tsuzuri_runtime`, and checks the studio shell, probes, JSON and cookie sign-in, CSRF, OpenAPI and all 211 parity requests.
+`test-bootstrap.sh` starts a disposable PostgreSQL, migrates as owner, serves the API and worker as the restricted runtime role, and runs the v1 enrollment, identity, content and editorial smoke suites. Run it as a non-root user. `TSUZURI_TEST_PORT` overrides the default port 18082. The v2 `test/e2e` suite builds the binary and checks probes, authentication, CSRF, OpenAPI, locked-mode schema editing and all 211 parity requests as `tsuzuri_runtime`. It also runs the Playwright journeys against the production studio build on a separate managed-mode instance. The three data model journeys run in sequence because they share the schema created by the first journey.

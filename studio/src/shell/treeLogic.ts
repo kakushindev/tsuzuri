@@ -20,12 +20,15 @@ export function buildTree(list: CollectionInfo[], query = ""): TreeNode[] {
     (a.info.meta?.sort ?? Infinity) - (b.info.meta?.sort ?? Infinity) || a.info.collection.localeCompare(b.info.collection);
   const prune = (list: TreeNode[]): TreeNode[] => list
     .map(n => ({ ...n, children: prune(n.children) }))
-    .filter(n => (n.folder ? n.children.length > 0 : true) && (q === "" || n.children.length > 0 || n.info.collection.toLowerCase().includes(q)))
+    .filter(n => (n.folder ? n.children.length > 0 : true) && (q === "" || n.children.length > 0 || label(n.info.collection, n.info.meta?.translations).toLowerCase().includes(q) || n.info.collection.toLowerCase().includes(q)))
     .sort(order);
   return prune(roots);
 }
 
-export function label(name: string): string {
+export function label(name: string, translations?: unknown, language = "en-US"): string {
+  const list = Array.isArray(translations) ? (translations as Array<{ language: string; translation: string }>) : [];
+  const hit = list.find(x => x.language === language) ?? list.find(x => x.language.split("-")[0] === language.split("-")[0]);
+  if (hit?.translation) return hit.translation;
   return name.replace(/[_-]+/g, " ").replace(/^\w/, c => c.toUpperCase());
 }
 

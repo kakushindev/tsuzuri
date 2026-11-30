@@ -88,6 +88,10 @@ var systemCollections = []sysCollection{
 		field("validation", "json", "cast-json"), field("presets", "json", "cast-json"),
 		field("fields", "csv", "cast-csv"),
 	}},
+	{name: "tsuzuri_translations", icon: "translate", display: "{{key}}", fields: []sysField{
+		field("id", "uuid", "uuid", "required", "default", "readonly"),
+		field("key", "string", "required"), field("language", "string", "required"), field("value", "text", "required"),
+	}},
 	{name: "tsuzuri_folders", icon: "folder", display: "{{name}}", fields: []sysField{
 		field("id", "uuid", "uuid", "required", "default", "readonly"),
 		field("name", "string", "required"), field("parent", "uuid", "->tsuzuri_folders"),
@@ -115,7 +119,7 @@ var systemCollections = []sysCollection{
 var SystemEndpoints = map[string]string{
 	"tsuzuri_users": "users", "tsuzuri_roles": "roles", "tsuzuri_policies": "policies",
 	"tsuzuri_files": "files", "tsuzuri_folders": "folders", "tsuzuri_access": "access",
-	"tsuzuri_permissions": "permissions",
+	"tsuzuri_permissions": "permissions", "tsuzuri_translations": "translations",
 }
 
 // IsSystem reports whether a collection name is reserved for the system.

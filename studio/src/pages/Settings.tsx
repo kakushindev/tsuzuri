@@ -13,6 +13,7 @@ const pages = [
   { id: "appearance", icon: "palette", label: () => t("Appearance") },
   { id: "data-model", icon: "database", label: () => t("Data model") },
   { id: "policies", icon: "admin_panel_settings", label: () => t("Access policies") },
+  { id: "translations", icon: "translate", label: () => t("Translations") },
 ];
 
 export function settingsTitle(page: string): string {
@@ -26,7 +27,7 @@ export function SettingsNav() {
         {p => (
           <li>
             <a class="nav-item" href={`${BASE}/settings/${p.id}`}
-              aria-current={location().split("?")[0] === `${BASE}/settings/${p.id}` ? "page" : undefined}>
+              aria-current={location().split("?")[0].startsWith(`${BASE}/settings/${p.id}`) ? "page" : undefined}>
               <Icon name={p.icon} /><span class="label">{p.label()}</span>
             </a>
           </li>

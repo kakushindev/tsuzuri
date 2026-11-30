@@ -75,6 +75,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	if err != nil {
 		return "", err
 	}
+	if err := checkConditions(c, payload, payload, true); err != nil {
+		return "", err
+	}
 	pk := c.Fields[c.PrimaryKey]
 	if _, ok := values[pk.Name]; !ok && !pk.AutoKey && !pk.HasDefault {
 		if slices.Contains(pk.Special, "uuid") || pk.Type == "uuid" {
@@ -162,6 +165,22 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	}
 	if cond != "" {
 		where += " AND " + cond
+	}
+	if hasConditions(c) {
+		var raw []byte
+		err := tx.QueryRow(ctx, fmt.Sprintf("SELECT row_to_json(t) FROM %s t WHERE %s", query.Table(c.Name), where), args...).Scan(&raw)
+		if err == nil {
+			current := map[string]any{}
+			dec := json.NewDecoder(strings.NewReader(string(raw)))
+			dec.UseNumber()
+			_ = dec.Decode(&current)
+			for k, v := range payload {
+				current[k] = v
+			}
+			if err := checkConditions(c, current, payload, false); err != nil {
+				return err
+			}
+		}
 	}
 	if len(values) == 0 {
 		// Nothing to change, but the caller must still be allowed to.
@@ -256,6 +275,48 @@ func (s *Service) exists(ctx context.Context, tx pgx.Tx, c *query.Collection, wh
 
 // prepare checks permissions, rejects unknown, read-only and relational
 // alias fields, runs field validation and converts values for binding.
+func hasConditions(c *query.Collection) bool {
+	for _, f := range c.Fields {
+		if len(f.Conditions) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// checkConditions enforces field conditions (MOD-10) on the item's values
+// after the write: on update, a field made read-only can't be in the payload; a
+// field made required must have a value (on create, or when the payload
+// sets it to null on update).
+func checkConditions(c *query.Collection, item, payload map[string]any, create bool) error {
+	for _, name := range sortedKeys(c.Fields) {
+		f := c.Fields[name]
+		if len(f.Conditions) == 0 {
+			continue
+		}
+		readonly, required := false, f.Required
+		for _, cond := range f.Conditions {
+			if _, ok := access.Matches(cond.Rule, item); !ok {
+				continue
+			}
+			if cond.Readonly != nil {
+				readonly = *cond.Readonly
+			}
+			if cond.Required != nil {
+				required = *cond.Required
+			}
+		}
+		v, inPayload := payload[name]
+		if readonly && inPayload && !create { // read-only freezes existing items
+			return bad(name, fmt.Sprintf("field %q is read-only for this item", name))
+		}
+		if required && ((create && item[name] == nil) || (!create && inPayload && v == nil)) {
+			return bad(name, fmt.Sprintf("field %q is required for this item", name))
+		}
+	}
+	return nil
+}
+
 func (s *Service) prepare(ctx context.Context, w Writer, c *query.Collection, action string, payload map[string]any) (map[string]any, error) {
 	if w != nil && !w.Admin() {
 		var err error

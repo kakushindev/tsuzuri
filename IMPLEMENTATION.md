@@ -129,6 +129,14 @@ The parity fixture gained `data.sql` and `users.json` (the exact rows Directus s
 
 **Open:** the project logo, public background/foreground and favicon need file uploads (step 12); the notifications drawer is empty until notifications exist (step 13); a manual screen-reader pass belongs to the release gates; the Material Symbols font is 4 MB and should be subset before release (step 15). The generated TypeScript client and `check-contract.mjs` move to step 10, where the data model studio is the first typed consumer.
 
+### Step 10 progress
+
+**Built.** Managed-mode schema editing updates metadata and PostgreSQL tables in one transaction. The studio handles collections, folders, fields, relations, and interface and display settings. Administrators can manage users, roles and policies, including custom permission rules. The translation catalogue covers all 442 studio strings in Indonesian. Custom translations and localized collection and field labels are available through metadata.
+
+**Evidence.** Go integration tests cover schema editing, users, translations and write-time field conditions. The Go matcher and studio evaluator share filter cases. The runtime-role black-box suite verifies that an authenticated administrator receives `403 schema_locked` on collection creation. Three serial Chromium journeys create and edit a representative schema, check translations and typed deletion, and verify a custom permission from policy setup through user sign-in. The full run also covers 11 shell journeys, 36 studio unit tests and the Directus parity corpus (206 matches, five documented differences, zero mismatches).
+
+**Open.** Reordering uses up and down controls. Drag-and-drop remains open. Step 11 covers form widgets. Per-interface snapshots in both themes and a full browser rebuild of the 33-table Harbor Commons schema remain open. The generated TypeScript client and `check-contract.mjs` are still pending. Invitations and password reset depend on the Step 13 mailer. The many-to-any builder remains P1.
+
 ## 2. Stack deliverables by step
 
 - **Step 1 — contract baseline:** pin Fuego, `kin-openapi` and a separate OpenAPI 3.1 validator in CI. Diff the merged spec for the reference fixture against the last released baseline. An incompatible change to a system route needs a new API version.

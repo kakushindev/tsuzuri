@@ -61,7 +61,7 @@ func diff(cur *Snapshot, cat *catalog, want *Snapshot) (Plan, error) {
 	curC, curF, curR := index(cur)
 	wantC, wantF, wantR := index(want)
 	hasTable := func(c *Collection) bool { return c != nil && c.Schema != nil }
-	var drops, creates, adds, alters, fks, meta []Step
+	var fkDrops, drops, creates, adds, alters, fks, meta []Step
 
 	// Foreign keys that change or disappear are dropped first.
 	for k, col := range cat.columns {
@@ -69,8 +69,11 @@ func diff(cur *Snapshot, cat *catalog, want *Snapshot) (Plan, error) {
 			continue
 		}
 		w := wantR[fieldKey(k)]
-		if w == nil || w.Schema == nil || !sameFK(col, w.Schema) || wantF[fieldKey(k)] == nil || !hasTable(wantC[k[0]]) {
-			drops = append(drops, Step{Kind: "drop_relation", Collection: k[0], Field: k[1],
+		if !hasTable(wantC[k[0]]) {
+			continue // DROP TABLE takes its constraints with it
+		}
+		if w == nil || w.Schema == nil || !sameFK(col, w.Schema) || wantF[fieldKey(k)] == nil {
+			fkDrops = append(fkDrops, Step{Kind: "drop_relation", Collection: k[0], Field: k[1],
 				SQL: []string{fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", table(k[0]), ident(*col.FKName))}})
 		}
 	}
@@ -181,7 +184,7 @@ func diff(cur *Snapshot, cat *catalog, want *Snapshot) (Plan, error) {
 	}
 
 	var p Plan
-	for _, group := range [][]Step{drops, creates, adds, alters, fks, meta} {
+	for _, group := range [][]Step{fkDrops, drops, creates, adds, alters, fks, meta} {
 		sortSteps(group)
 		p.Steps = append(p.Steps, group...)
 	}

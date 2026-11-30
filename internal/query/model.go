@@ -39,6 +39,9 @@ type Field struct {
 	Readonly     bool
 	Validation   map[string]any
 	ValidMessage string
+	// Conditions override required/readonly when their rule matches the
+	// item (MOD-10); evaluated in order, later matches win.
+	Conditions []Condition
 	Nullable     bool
 	HasDefault   bool
 	AutoKey      bool // auto-increment primary key
@@ -52,6 +55,13 @@ type Collection struct {
 	Fields     map[string]*Field
 	Order      []string // field order for "*": by meta sort, then name
 	Singleton  bool
+}
+
+// Condition is one field condition rule.
+type Condition struct {
+	Rule     map[string]any
+	Readonly *bool
+	Required *bool
 }
 
 // Permissions limit what a caller may read. A nil Permissions, or one whose
@@ -109,6 +119,22 @@ func NewModel(s *schema.Snapshot) *Model {
 			fd.Required, fd.Readonly = f.Meta.Required, f.Meta.Readonly
 			if v, ok := f.Meta.Validation.(map[string]any); ok {
 				fd.Validation = v
+			}
+			if list, ok := f.Meta.Conditions.([]any); ok {
+				for _, x := range list {
+					m, _ := x.(map[string]any)
+					rule, _ := m["rule"].(map[string]any)
+					cond := Condition{Rule: rule}
+					if b, ok := m["readonly"].(bool); ok {
+						cond.Readonly = &b
+					}
+					if b, ok := m["required"].(bool); ok {
+						cond.Required = &b
+					}
+					if rule != nil {
+						fd.Conditions = append(fd.Conditions, cond)
+					}
+				}
 			}
 			if f.Meta.ValidationMessage != nil {
 				fd.ValidMessage = *f.Meta.ValidationMessage

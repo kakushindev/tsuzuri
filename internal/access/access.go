@@ -195,7 +195,10 @@ func Load(ctx context.Context, db DB, acc *Accountability) (*Set, error) {
 	if acc.App {
 		for _, m := range appMinimum {
 			key := [2]string{m.collection, "read"}
-			filter := substitute(map[string]any{"id": map[string]any{m.op: m.value}}, acc).(map[string]any)
+			var filter map[string]any
+			if m.op != "" {
+				filter = substitute(map[string]any{"id": map[string]any{m.op: m.value}}, acc).(map[string]any)
+			}
 			s.rules[key] = append(s.rules[key], Rule{Filter: filter, Fields: []string{"*"}})
 		}
 	}
@@ -209,6 +212,7 @@ var appMinimum = []struct{ collection, op, value string }{
 	{"tsuzuri_users", "_eq", "$CURRENT_USER"},
 	{"tsuzuri_roles", "_in", "$CURRENT_ROLES"},
 	{"tsuzuri_policies", "_in", "$CURRENT_POLICIES"},
+	{"tsuzuri_translations", "", ""}, // every row
 }
 
 func decode(raw []byte, acc *Accountability) (map[string]any, error) {

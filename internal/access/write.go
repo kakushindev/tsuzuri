@@ -1,6 +1,7 @@
 package access
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"regexp"
@@ -218,6 +219,9 @@ func num(v any) (float64, bool) {
 		return t, !math.IsNaN(t)
 	case int:
 		return float64(t), true
+	case json.Number:
+		f, err := t.Float64()
+		return f, err == nil
 	case string:
 		f, err := strconv.ParseFloat(t, 64)
 		return f, err == nil
