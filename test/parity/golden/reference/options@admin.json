@@ -1,0 +1,69 @@
+{
+  "key": "options@admin",
+  "method": "GET",
+  "url": "/items/poll_options?sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "group": 1,
+      "id": 1,
+      "name": "Option 01"
+    },
+    {
+      "group": 2,
+      "id": 2,
+      "name": "Option 02"
+    },
+    {
+      "group": 3,
+      "id": 3,
+      "name": "Option 03"
+    },
+    {
+      "group": 1,
+      "id": 4,
+      "name": "Option 04"
+    },
+    {
+      "group": 2,
+      "id": 5,
+      "name": "Option 05"
+    },
+    {
+      "group": 3,
+      "id": 6,
+      "name": "Option 06"
+    },
+    {
+      "group": 1,
+      "id": 7,
+      "name": "Option 07"
+    },
+    {
+      "group": 2,
+      "id": 8,
+      "name": "Option 08"
+    },
+    {
+      "group": 3,
+      "id": 9,
+      "name": "Option 09"
+    },
+    {
+      "group": 1,
+      "id": 10,
+      "name": "Option 10"
+    },
+    {
+      "group": 2,
+      "id": 11,
+      "name": "Option 11"
+    },
+    {
+      "group": 3,
+      "id": 12,
+      "name": "Option 12"
+    }
+  ]
+}

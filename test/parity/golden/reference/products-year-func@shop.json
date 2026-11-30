@@ -1,0 +1,24 @@
+{
+  "key": "products-year-func@shop",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id%2Cyear%28available_from%29%2Cmonth%28available_from%29\u0026limit=3\u0026sort=id",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "available_from_month": "8",
+      "available_from_year": "2026",
+      "id": "00c4889f-f34e-5751-b01a-6683559dfe54"
+    },
+    {
+      "available_from_month": "8",
+      "available_from_year": "2026",
+      "id": "018a5631-de33-599e-b51d-bd521816e63c"
+    },
+    {
+      "available_from_month": "8",
+      "available_from_year": "2026",
+      "id": "264677d5-4944-5a68-96da-3d0968e3b91c"
+    }
+  ]
+}

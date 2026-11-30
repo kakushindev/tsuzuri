@@ -1,0 +1,10 @@
+{
+  "key": "coupon-duplicate-code@shop",
+  "method": "POST",
+  "url": "/items/shop_coupons",
+  "as": "shop",
+  "status": 400,
+  "errorCodes": [
+    "RECORD_NOT_UNIQUE"
+  ]
+}

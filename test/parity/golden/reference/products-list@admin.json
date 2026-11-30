@@ -1,0 +1,89 @@
+{
+  "key": "products-list@admin",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id%2Cname%2Cslug%2Cchannel%2Cavailable_from%2Cavailable_until\u0026limit=10\u0026sort=slug",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "available_from": "2026-08-06T00:00:00.000Z",
+      "available_until": "2026-10-06T00:00:00.000Z",
+      "channel": "pop-up",
+      "id": "018a5631-de33-599e-b51d-bd521816e63c",
+      "name": "Archive kitchen",
+      "slug": "archive-kitchen-5"
+    },
+    {
+      "available_from": "2026-08-11T00:00:00.000Z",
+      "available_until": "2026-10-11T00:00:00.000Z",
+      "channel": "front-desk",
+      "id": "d8bd01bb-8092-5e63-b751-8b037f4f4052",
+      "name": "Archive market",
+      "slug": "archive-market-10"
+    },
+    {
+      "available_from": "2026-08-05T00:00:00.000Z",
+      "available_until": null,
+      "channel": "online",
+      "id": "7c55f477-54df-5cce-a586-da7e68a7cd39",
+      "name": "Archive orchard",
+      "slug": "archive-orchard-4"
+    },
+    {
+      "available_from": "2026-08-26T00:00:00.000Z",
+      "available_until": "2026-10-06T00:00:00.000Z",
+      "channel": "pop-up",
+      "id": "fa642eba-a9f7-54b0-a3dc-90941da57160",
+      "name": "Bicycle garden",
+      "slug": "bicycle-garden-25"
+    },
+    {
+      "available_from": "2026-08-29T00:00:00.000Z",
+      "available_until": null,
+      "channel": "online",
+      "id": "6bb3bb05-fcdc-5667-ae2e-e719a68ee12b",
+      "name": "Bicycle library",
+      "slug": "bicycle-library-28"
+    },
+    {
+      "available_from": "2026-08-16T00:00:00.000Z",
+      "available_until": "2026-10-16T00:00:00.000Z",
+      "channel": "wholesale",
+      "id": "b4141ddf-0efd-53e0-8a22-b26db15247e9",
+      "name": "Bicycle neighbors",
+      "slug": "bicycle-neighbors-15"
+    },
+    {
+      "available_from": "2026-08-25T00:00:00.000Z",
+      "available_until": null,
+      "channel": "online",
+      "id": "873c2b5c-761b-5e96-a36c-11b4b4712dee",
+      "name": "Bicycle neighbors",
+      "slug": "bicycle-neighbors-24"
+    },
+    {
+      "available_from": "2026-08-15T00:00:00.000Z",
+      "available_until": null,
+      "channel": "front-desk",
+      "id": "df6fd7cc-adc1-5120-9d9c-45a9bf31cccc",
+      "name": "Festival kitchen",
+      "slug": "festival-kitchen-14"
+    },
+    {
+      "available_from": "2026-08-03T00:00:00.000Z",
+      "available_until": null,
+      "channel": "front-desk",
+      "id": "90d5c6dc-0663-562f-949d-3fbb12802ff5",
+      "name": "Festival market",
+      "slug": "festival-market-2"
+    },
+    {
+      "available_from": "2026-08-02T00:00:00.000Z",
+      "available_until": null,
+      "channel": "pop-up",
+      "id": "c3a84a5b-9866-5303-9036-6168c00e29bf",
+      "name": "Festival print",
+      "slug": "festival-print-1"
+    }
+  ]
+}

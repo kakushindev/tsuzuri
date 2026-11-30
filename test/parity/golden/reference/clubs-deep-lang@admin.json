@@ -1,0 +1,64 @@
+{
+  "key": "clubs-deep-lang@admin",
+  "method": "GET",
+  "url": "/items/clubs?deep=%7B%22translations%22%3A%7B%22_filter%22%3A%7B%22languages_code%22%3A%7B%22_eq%22%3A%22id-ID%22%7D%7D%7D%7D\u0026fields=id%2Ctranslations.%2A\u0026limit=5\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+      "translations": [
+        {
+          "clubs_id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+          "id": 228,
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Music kitchen bicycle print kitchen archive harbor weekend harbor library kitchen workshop theater lantern weekend festival workshop studio garden theater\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+      "translations": [
+        {
+          "clubs_id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+          "id": 296,
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] River weekend river orchard archive print river garden orchard garden kitchen neighbors kitchen orchard print bicycle festival festival market kitchen\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+      "translations": [
+        {
+          "clubs_id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+          "id": 190,
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Archive river music river craft volunteer market market garden weekend lantern kitchen orchard workshop market neighbors weekend print garden print\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345",
+      "translations": [
+        {
+          "clubs_id": "05dcdc74-bd34-57c7-8393-678ec9198345",
+          "id": 194,
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Weekend market weekend library market festival archive harbor theater craft festival lantern studio archive festival harbor print studio bicycle craft\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+      "translations": [
+        {
+          "clubs_id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+          "id": 308,
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Kitchen bicycle lantern music studio river theater neighbors workshop library studio festival neighbors neighbors kitchen festival volunteer orchard orchard kitchen\u003c/p\u003e"
+        }
+      ]
+    }
+  ]
+}

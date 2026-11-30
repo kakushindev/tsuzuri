@@ -1,0 +1,8 @@
+{
+  "key": "vote-create@polls",
+  "method": "POST",
+  "url": "/items/poll_votes?fields=option_name",
+  "as": "polls",
+  "status": 204,
+  "data": ""
+}

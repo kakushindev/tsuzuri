@@ -1,0 +1,10 @@
+{
+  "key": "votes-read@polls",
+  "method": "GET",
+  "url": "/items/poll_votes?limit=3",
+  "as": "polls",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "key": "tag-links@admin",
+  "method": "GET",
+  "url": "/items/club_tag_links?fields=id%2Ctag.name%2Cclub.code\u0026limit=15\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "club": {
+        "code": "CLB039"
+      },
+      "id": "0022a897-d978-5939-ac05-4be48928cf20",
+      "tag": {
+        "name": "Cooking"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB162"
+      },
+      "id": "008dc0bc-be74-563d-a067-00293d03e444",
+      "tag": {
+        "name": "Knitting"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB055"
+      },
+      "id": "011beeb7-fa2b-5466-8630-f979e61fe116",
+      "tag": {
+        "name": "Gardening"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB058"
+      },
+      "id": "0196a1b4-96a0-59c6-96a7-ef528484cddb",
+      "tag": {
+        "name": "Climbing"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB125"
+      },
+      "id": "01e53680-feff-5b2f-9fd5-9db3f5fe3240",
+      "tag": {
+        "name": "Theater"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB057"
+      },
+      "id": "0246ba51-8726-573d-937e-c8c7550b5884",
+      "tag": {
+        "name": "Birdwatching"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB037"
+      },
+      "id": "0253db67-48b2-5185-8ad0-3181e3409ae2",
+      "tag": {
+        "name": "Photography"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB124"
+      },
+      "id": "02ef2a38-3c49-5e2d-94af-3dde0be9295f",
+      "tag": {
+        "name": "Photography"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB130"
+      },
+      "id": "033e59c3-9800-546c-8f8b-6ca82523abe1",
+      "tag": {
+        "name": "Cycling"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB139"
+      },
+      "id": "03bf1b20-91b3-5124-890c-ccc33e0e7bcc",
+      "tag": {
+        "name": "Film"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB167"
+      },
+      "id": "0408f015-27e3-590e-b411-e6e20c6a4216",
+      "tag": {
+        "name": "Choir"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB178"
+      },
+      "id": "0502d55d-e6ff-5374-b96f-a40949a1d86e",
+      "tag": {
+        "name": "Birdwatching"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB191"
+      },
+      "id": "05c4cee7-5dd8-54c4-9f09-5bb1251c9fd2",
+      "tag": {
+        "name": "Astronomy"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB119"
+      },
+      "id": "05fe56fa-dc69-55e5-8f09-09089b0b39ed",
+      "tag": {
+        "name": "Theater"
+      }
+    },
+    {
+      "club": {
+        "code": "CLB169"
+      },
+      "id": "06992c5a-c182-5ed5-bb44-6f3e18a0b46e",
+      "tag": {
+        "name": "Knitting"
+      }
+    }
+  ]
+}

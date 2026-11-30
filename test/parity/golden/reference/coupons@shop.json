@@ -1,0 +1,229 @@
+{
+  "key": "coupons@shop",
+  "method": "GET",
+  "url": "/items/shop_coupons?sort=code",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "amount": "5.5",
+      "cap": "2500",
+      "code": "PARITY00",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "be40fbe9-e0c7-53e9-87ac-bbf2ec52be3e",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": -1,
+      "visible": true
+    },
+    {
+      "amount": "600",
+      "cap": null,
+      "code": "PARITY01",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "e24509cf-4263-50cf-98ec-23d47d689076",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 10,
+      "visible": false
+    },
+    {
+      "amount": "7.5",
+      "cap": "2500",
+      "code": "PARITY02",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "d6746682-563e-5e61-9adb-1e6bb6c708d7",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 100,
+      "visible": false
+    },
+    {
+      "amount": "800",
+      "cap": null,
+      "code": "PARITY03",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "e5e9ee57-4e34-58db-9fff-ae723b766811",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": -1,
+      "visible": true
+    },
+    {
+      "amount": "9.5",
+      "cap": "2500",
+      "code": "PARITY04",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "040d00d1-30ca-52ad-a0fb-52de39c88bf9",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 10,
+      "visible": false
+    },
+    {
+      "amount": "1000",
+      "cap": null,
+      "code": "PARITY05",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "1217a301-0a8d-5869-9352-380d8a74ec12",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 100,
+      "visible": false
+    },
+    {
+      "amount": "11.5",
+      "cap": "2500",
+      "code": "PARITY06",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "dab1d78d-8124-53c0-a96a-517195934390",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": -1,
+      "visible": true
+    },
+    {
+      "amount": "1200",
+      "cap": null,
+      "code": "PARITY07",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "dec5efdc-44df-58d6-8cb1-379d45a045e9",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 10,
+      "visible": false
+    },
+    {
+      "amount": "13.5",
+      "cap": "2500",
+      "code": "PARITY08",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "a62658f2-dcff-5b6f-99f0-7a6ce8801cbd",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 100,
+      "visible": false
+    },
+    {
+      "amount": "1400",
+      "cap": null,
+      "code": "PARITY09",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "c663ff03-8a36-5880-878b-99e96a4bb607",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": -1,
+      "visible": true
+    },
+    {
+      "amount": "15.5",
+      "cap": "2500",
+      "code": "PARITY10",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "72898271-2631-50b3-b6c7-4ba97455eb9a",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 10,
+      "visible": false
+    },
+    {
+      "amount": "1600",
+      "cap": null,
+      "code": "PARITY11",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "33efbad6-f8b6-5063-9f4c-72b2bc04b656",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 100,
+      "visible": false
+    },
+    {
+      "amount": "17.5",
+      "cap": "2500",
+      "code": "PARITY12",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "b8a644bb-0f0b-5b8e-a4a0-a5e487664e97",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": -1,
+      "visible": true
+    },
+    {
+      "amount": "1800",
+      "cap": null,
+      "code": "PARITY13",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "61a7c0de-4a65-5ae6-9e65-4b6a328150da",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 10,
+      "visible": false
+    },
+    {
+      "amount": "19.5",
+      "cap": "2500",
+      "code": "PARITY14",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "44c23709-2ec1-5104-a316-31ba36960bc2",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 100,
+      "visible": false
+    },
+    {
+      "amount": "2000",
+      "cap": null,
+      "code": "PARITY15",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "c664fd70-11fe-51ff-9217-d843fce0ba6e",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": -1,
+      "visible": true
+    },
+    {
+      "amount": "21.5",
+      "cap": "2500",
+      "code": "PARITY16",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "9463ad24-4205-5cc1-89ce-3d5b6ded7476",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 10,
+      "visible": false
+    },
+    {
+      "amount": "2200",
+      "cap": null,
+      "code": "PARITY17",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "3646ed98-3f07-533f-acac-507b1e474e2f",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 100,
+      "visible": false
+    },
+    {
+      "amount": "23.5",
+      "cap": "2500",
+      "code": "PARITY18",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "dbe87954-d390-542b-a4f3-7101ddf071ca",
+      "kind": "percentage",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": -1,
+      "visible": true
+    },
+    {
+      "amount": "2400",
+      "cap": null,
+      "code": "PARITY19",
+      "date_created": "\u003cvolatile\u003e",
+      "id": "eb184153-3a1e-55eb-9523-85ef1ec24090",
+      "kind": "flat",
+      "user_created": "\u003cadmin\u003e",
+      "uses_left": 10,
+      "visible": false
+    }
+  ]
+}

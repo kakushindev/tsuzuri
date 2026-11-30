@@ -1,0 +1,23 @@
+{
+  "key": "rooms-agg@anon",
+  "method": "GET",
+  "url": "/items/venue_rooms?aggregate%5Bavg%5D=seats\u0026aggregate%5Bmax%5D=seats\u0026aggregate%5Bmin%5D=seats\u0026aggregate%5Bsum%5D=seats",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "avg": {
+        "seats": "111.6333333333333333"
+      },
+      "max": {
+        "seats": 195
+      },
+      "min": {
+        "seats": 15
+      },
+      "sum": {
+        "seats": "3349"
+      }
+    }
+  ]
+}

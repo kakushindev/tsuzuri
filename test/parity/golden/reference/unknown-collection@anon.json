@@ -1,0 +1,10 @@
+{
+  "key": "unknown-collection@anon",
+  "method": "GET",
+  "url": "/items/does_not_exist",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

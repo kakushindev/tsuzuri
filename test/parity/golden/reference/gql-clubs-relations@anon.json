@@ -1,0 +1,90 @@
+{
+  "key": "gql-clubs-relations@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "clubs": [
+      {
+        "category": {
+          "name": "Culture"
+        },
+        "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+        "tags": [
+          {
+            "tag": {
+              "name": "Coding"
+            }
+          }
+        ],
+        "translations": [
+          {
+            "languages_code": "en-US",
+            "summary": "\u003cp\u003e[en-US] Studio neighbors print market print garden print music volunteer volunteer volunteer weekend festival river craft festival music bicycle weekend library\u003c/p\u003e"
+          },
+          {
+            "languages_code": "id-ID",
+            "summary": "\u003cp\u003e[id-ID] Music kitchen bicycle print kitchen archive harbor weekend harbor library kitchen workshop theater lantern weekend festival workshop studio garden theater\u003c/p\u003e"
+          }
+        ]
+      },
+      {
+        "category": {
+          "name": "Outdoors"
+        },
+        "id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+        "tags": [
+          {
+            "tag": {
+              "name": "Choir"
+            }
+          },
+          {
+            "tag": {
+              "name": "Pottery"
+            }
+          },
+          {
+            "tag": {
+              "name": "Chess"
+            }
+          }
+        ],
+        "translations": [
+          {
+            "languages_code": "en-US",
+            "summary": "\u003cp\u003e[en-US] Music library lantern music market lantern archive festival print print theater festival music river studio harbor volunteer theater music library\u003c/p\u003e"
+          },
+          {
+            "languages_code": "id-ID",
+            "summary": "\u003cp\u003e[id-ID] River weekend river orchard archive print river garden orchard garden kitchen neighbors kitchen orchard print bicycle festival festival market kitchen\u003c/p\u003e"
+          }
+        ]
+      },
+      {
+        "category": {
+          "name": "Outdoors"
+        },
+        "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+        "tags": [
+          {
+            "tag": {
+              "name": "Cooking"
+            }
+          }
+        ],
+        "translations": [
+          {
+            "languages_code": "en-US",
+            "summary": "\u003cp\u003e[en-US] Garden market neighbors lantern print archive bicycle harbor orchard kitchen weekend archive bicycle garden craft archive festival weekend weekend festival\u003c/p\u003e"
+          },
+          {
+            "languages_code": "id-ID",
+            "summary": "\u003cp\u003e[id-ID] Archive river music river craft volunteer market market garden weekend lantern kitchen orchard workshop market neighbors weekend print garden print\u003c/p\u003e"
+          }
+        ]
+      }
+    ]
+  }
+}

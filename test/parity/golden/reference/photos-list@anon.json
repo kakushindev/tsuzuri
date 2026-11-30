@@ -1,0 +1,10 @@
+{
+  "key": "photos-list@anon",
+  "method": "GET",
+  "url": "/items/photo_entries?sort=title%2Cid",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

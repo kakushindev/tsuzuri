@@ -1,0 +1,10 @@
+{
+  "key": "forbidden-collection@newsroom",
+  "method": "GET",
+  "url": "/items/shop_coupons/be40fbe9-e0c7-53e9-87ac-bbf2ec52be3e",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

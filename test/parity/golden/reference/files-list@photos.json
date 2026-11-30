@@ -1,0 +1,275 @@
+{
+  "key": "files-list@photos",
+  "method": "GET",
+  "url": "/files?fields=id%2Ctype%2Cwidth%2Cheight%2Cfolder\u0026sort=id",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "folder": "14ff8b17-679d-588c-b129-3fcfd20c0885",
+      "height": null,
+      "id": "0688d236-b333-5270-811d-7b4208984ce3",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "0a6b90d1-1e76-57d7-bf28-e6f8f209cc01",
+      "height": null,
+      "id": "1225a588-93f9-58dc-9c03-d820846bca9c",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "height": null,
+      "id": "12cf3452-2fe2-551a-b75b-668b42b64b0f",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+      "height": null,
+      "id": "1aeaaea7-becc-57a6-8bb9-306e01fc475f",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": null,
+      "height": null,
+      "id": "47265d93-a31e-526b-8b8d-485a161336b7",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+      "height": null,
+      "id": "49808064-6478-5685-b72c-91fa9f24f155",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "1f88a92f-a238-5965-be05-6cf89c2f0734",
+      "height": null,
+      "id": "4a2a56c6-3ae9-52f9-a5e6-a2f309ee54c5",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "1f88a92f-a238-5965-be05-6cf89c2f0734",
+      "height": null,
+      "id": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "height": null,
+      "id": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "height": null,
+      "id": "505ae8f5-6849-52d5-9296-a9902b8bdce8",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "height": null,
+      "id": "5a6d2167-52de-5a4b-8750-dfb6a9a28e85",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "height": null,
+      "id": "5dccb292-a7aa-5e02-ae80-91a3ec5a8f9b",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "1f88a92f-a238-5965-be05-6cf89c2f0734",
+      "height": null,
+      "id": "5f055614-e06c-579f-8146-c23de5b28e6e",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "height": null,
+      "id": "619be52e-6f6a-58ea-9fc9-84528c3a1800",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "1f88a92f-a238-5965-be05-6cf89c2f0734",
+      "height": null,
+      "id": "6497c09e-92a5-5c53-b4f9-b871405334eb",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d",
+      "height": null,
+      "id": "6514070b-ba98-5cc0-a72a-832a221b6b69",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d",
+      "height": null,
+      "id": "6566d822-6b61-5439-9c78-4702e89f77d4",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+      "height": null,
+      "id": "6a92a34c-da8e-582b-b832-8df267e7b002",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "1f88a92f-a238-5965-be05-6cf89c2f0734",
+      "height": null,
+      "id": "70b28435-1fd8-5000-8191-7a45f30533ce",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "height": null,
+      "id": "71c20384-9620-5dde-8344-a4f5f014b953",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "14ff8b17-679d-588c-b129-3fcfd20c0885",
+      "height": null,
+      "id": "76595717-5738-5257-973d-77eb33abccca",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+      "height": null,
+      "id": "7dc250c8-1561-508e-ad20-7cd40998deb8",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": null,
+      "height": null,
+      "id": "845f1ee9-dbcc-503a-a8a7-ac6441d75e93",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "height": null,
+      "id": "8b37a274-a770-5a16-b844-7362f1d85177",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d",
+      "height": null,
+      "id": "b6517b38-cdf8-5c47-8e36-09467d2f70dc",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d",
+      "height": null,
+      "id": "b89c7f12-705a-57f7-a123-8b717abf7a35",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "0a6b90d1-1e76-57d7-bf28-e6f8f209cc01",
+      "height": null,
+      "id": "b95206ed-59cc-538f-a34d-852f78edc8f5",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+      "height": null,
+      "id": "c20dbd66-8234-580f-8b1f-8cbd6a620e2f",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "height": null,
+      "id": "c282bc88-f616-5012-b3cf-8fab8174c24f",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "1f88a92f-a238-5965-be05-6cf89c2f0734",
+      "height": null,
+      "id": "cbb34bb1-91ec-535e-b5e7-d8b980ba833d",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+      "height": null,
+      "id": "cbd60db8-74cc-522d-8a45-3124cef361a6",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "height": null,
+      "id": "cfbc1783-8fe0-557b-9889-dc08488f7eba",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "height": null,
+      "id": "d573254c-cc9b-531b-862a-348f6f20214c",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d",
+      "height": null,
+      "id": "dac74f8d-b602-5da3-bc02-c17c036bd5d6",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": null,
+      "height": null,
+      "id": "e0bb9fe4-b529-58ba-b1a8-a2c66403aaac",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": null,
+      "height": null,
+      "id": "ecc05950-c69a-5b00-9583-59eeb70def12",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "height": null,
+      "id": "f631671e-9c42-5d16-bf39-4807601563f7",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    {
+      "folder": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d",
+      "height": null,
+      "id": "fbf33a2e-0486-5d6d-ae4e-0ca88b9d91fe",
+      "type": "application/octet-stream",
+      "width": null
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "key": "coupon-update@shop",
+  "method": "PATCH",
+  "url": "/items/shop_coupons/e24509cf-4263-50cf-98ec-23d47d689076?fields=code%2Cuses_left",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "code": "PARITY01",
+    "uses_left": 42
+  }
+}

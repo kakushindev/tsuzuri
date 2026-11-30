@@ -1,0 +1,42 @@
+{
+  "key": "clubs-wildcard-nested@admin",
+  "method": "GET",
+  "url": "/items/clubs/2acd89d2-20ab-5900-9239-03b6b67f354a?fields=%2A%2Ccategory.%2A%2Ctags.%2A%2Ctags.tag.%2A",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "about": "\u003cp\u003eVolunteer lantern garden orchard library harbor archive archive lantern harbor market music workshop bicycle kitchen theater river craft kitchen library neighbors craft neighbors orchard neighbors\u003c/p\u003e",
+    "category": {
+      "id": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+      "name": "Service",
+      "translations": [
+        7,
+        8
+      ]
+    },
+    "code": "CLB003",
+    "district": 10,
+    "email_handle": "club003",
+    "id": "2acd89d2-20ab-5900-9239-03b6b67f354a",
+    "logo": null,
+    "name": "Archive lantern garden 3",
+    "tags": [
+      {
+        "club": "2acd89d2-20ab-5900-9239-03b6b67f354a",
+        "id": "5409f054-6893-5cc2-b618-0cd7f922464f",
+        "tag": {
+          "id": "71ec7c0b-66c2-50eb-abcd-e15e10814b26",
+          "name": "Birdwatching",
+          "translations": [
+            35,
+            36
+          ]
+        }
+      }
+    ],
+    "translations": [
+      7,
+      8
+    ]
+  }
+}

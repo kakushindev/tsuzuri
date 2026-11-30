@@ -1,0 +1,44 @@
+{
+  "key": "folders@photos",
+  "method": "GET",
+  "url": "/folders?fields=id%2Cname%2Cparent\u0026sort=name",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "id": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d",
+      "name": "Categories",
+      "parent": "14ff8b17-679d-588c-b129-3fcfd20c0885"
+    },
+    {
+      "id": "1f88a92f-a238-5965-be05-6cf89c2f0734",
+      "name": "Club Logos",
+      "parent": null
+    },
+    {
+      "id": "0a6b90d1-1e76-57d7-bf28-e6f8f209cc01",
+      "name": "Events",
+      "parent": null
+    },
+    {
+      "id": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "name": "News Images",
+      "parent": null
+    },
+    {
+      "id": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "name": "Products",
+      "parent": "14ff8b17-679d-588c-b129-3fcfd20c0885"
+    },
+    {
+      "id": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+      "name": "Sessions",
+      "parent": "0a6b90d1-1e76-57d7-bf28-e6f8f209cc01"
+    },
+    {
+      "id": "14ff8b17-679d-588c-b129-3fcfd20c0885",
+      "name": "Shop",
+      "parent": null
+    }
+  ]
+}

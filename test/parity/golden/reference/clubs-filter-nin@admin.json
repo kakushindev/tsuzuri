@@ -1,0 +1,18 @@
+{
+  "key": "clubs-filter-nin@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026filter=%7B%22code%22%3A%7B%22_nin%22%3A%5B%22CLB001%22%2C%22CLB002%22%5D%7D%7D\u0026limit=3\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe"
+    },
+    {
+      "id": "03635d10-27c0-5cb9-885f-73f5ab28279e"
+    },
+    {
+      "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0"
+    }
+  ]
+}

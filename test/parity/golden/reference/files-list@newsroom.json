@@ -1,0 +1,10 @@
+{
+  "key": "files-list@newsroom",
+  "method": "GET",
+  "url": "/files?fields=id%2Ctype%2Cwidth%2Cheight%2Cfolder\u0026sort=id",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "key": "templates@shop",
+  "method": "GET",
+  "url": "/items/message_templates?sort=slug",
+  "as": "shop",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

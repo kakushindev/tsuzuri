@@ -1,0 +1,16 @@
+{
+  "key": "posts-cover-file@admin",
+  "method": "GET",
+  "url": "/items/news_posts/8a0e42c0-319a-5e7b-85bb-3a740b85350e?fields=id%2Ccover.id%2Ccover.type%2Ccover.width%2Ccover.folder",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "cover": {
+      "folder": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b",
+      "id": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+      "type": "application/octet-stream",
+      "width": null
+    },
+    "id": "8a0e42c0-319a-5e7b-85bb-3a740b85350e"
+  }
+}

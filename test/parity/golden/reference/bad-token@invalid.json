@@ -1,0 +1,10 @@
+{
+  "key": "bad-token@invalid",
+  "method": "GET",
+  "url": "/items/clubs?limit=1",
+  "as": "invalid",
+  "status": 401,
+  "errorCodes": [
+    "INVALID_CREDENTIALS"
+  ]
+}

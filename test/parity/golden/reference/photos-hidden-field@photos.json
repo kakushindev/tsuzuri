@@ -1,0 +1,10 @@
+{
+  "key": "photos-hidden-field@photos",
+  "method": "GET",
+  "url": "/items/photo_entries?fields=id%2Cdate_updated\u0026limit=1",
+  "as": "photos",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

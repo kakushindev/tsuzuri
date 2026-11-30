@@ -1,0 +1,39 @@
+{
+  "key": "products-filter-category@shop",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id\u0026filter=%7B%22categories%22%3A%7B%22shop_categories_id%22%3A%7B%22title%22%3A%7B%22_eq%22%3A%22Hoodie%22%7D%7D%7D%7D\u0026meta=filter_count\u0026sort=id",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "id": "3d00ce9c-9259-55bf-a321-9c9c1fb3845b"
+    },
+    {
+      "id": "421f3a07-7cc0-5531-a882-0e09be24c819"
+    },
+    {
+      "id": "5878af9f-f5ff-5ac8-bd1b-67285f859fb1"
+    },
+    {
+      "id": "7c55f477-54df-5cce-a586-da7e68a7cd39"
+    },
+    {
+      "id": "873c2b5c-761b-5e96-a36c-11b4b4712dee"
+    },
+    {
+      "id": "b4141ddf-0efd-53e0-8a22-b26db15247e9"
+    },
+    {
+      "id": "b9a123c2-d2d3-534b-b683-c5b76d547173"
+    },
+    {
+      "id": "d8bd01bb-8092-5e63-b751-8b037f4f4052"
+    },
+    {
+      "id": "fa642eba-a9f7-54b0-a3dc-90941da57160"
+    }
+  ],
+  "meta": {
+    "filter_count": 9
+  }
+}

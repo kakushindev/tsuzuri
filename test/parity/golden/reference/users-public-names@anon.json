@@ -1,0 +1,10 @@
+{
+  "key": "users-public-names@anon",
+  "method": "GET",
+  "url": "/users?fields=id%2Cfirst_name%2Clast_name\u0026filter=%7B%22email%22%3A%7B%22_ends_with%22%3A%22%40example.com%22%7D%7D\u0026sort=first_name",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

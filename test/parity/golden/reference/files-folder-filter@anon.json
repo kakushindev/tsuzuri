@@ -1,0 +1,10 @@
+{
+  "key": "files-folder-filter@anon",
+  "method": "GET",
+  "url": "/files?fields=id%2Cfolder\u0026filter=%7B%22folder%22%3A%7B%22name%22%3A%7B%22_eq%22%3A%22Products%22%7D%7D%7D\u0026sort=id",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

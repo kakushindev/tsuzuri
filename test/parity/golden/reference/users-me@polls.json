@@ -1,0 +1,10 @@
+{
+  "key": "users-me@polls",
+  "method": "GET",
+  "url": "/users/me?fields=email%2Cfirst_name%2Crole.name",
+  "as": "polls",
+  "status": 200,
+  "data": {
+    "id": "5aa84b01-74f9-55a1-b0f3-67bbc2a4cb20"
+  }
+}

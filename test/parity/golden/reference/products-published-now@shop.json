@@ -1,0 +1,129 @@
+{
+  "key": "products-published-now@shop",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id%2Cavailable_from\u0026filter=%7B%22_and%22%3A%5B%7B%22available_from%22%3A%7B%22_lte%22%3A%222026-09-01T00%3A00%3A00Z%22%7D%7D%2C%7B%22_or%22%3A%5B%7B%22available_until%22%3A%7B%22_null%22%3Atrue%7D%7D%2C%7B%22available_until%22%3A%7B%22_gt%22%3A%222026-09-01T00%3A00%3A00Z%22%7D%7D%5D%7D%5D%7D\u0026sort=available_from%2Cid",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "available_from": "2026-08-01T00:00:00.000Z",
+      "id": "5878af9f-f5ff-5ac8-bd1b-67285f859fb1"
+    },
+    {
+      "available_from": "2026-08-02T00:00:00.000Z",
+      "id": "c3a84a5b-9866-5303-9036-6168c00e29bf"
+    },
+    {
+      "available_from": "2026-08-03T00:00:00.000Z",
+      "id": "90d5c6dc-0663-562f-949d-3fbb12802ff5"
+    },
+    {
+      "available_from": "2026-08-04T00:00:00.000Z",
+      "id": "a37599c1-1e0a-532b-bd75-b899d19e6b66"
+    },
+    {
+      "available_from": "2026-08-05T00:00:00.000Z",
+      "id": "7c55f477-54df-5cce-a586-da7e68a7cd39"
+    },
+    {
+      "available_from": "2026-08-06T00:00:00.000Z",
+      "id": "018a5631-de33-599e-b51d-bd521816e63c"
+    },
+    {
+      "available_from": "2026-08-07T00:00:00.000Z",
+      "id": "624fa818-faec-5fb1-9243-a9ab4b68ccaa"
+    },
+    {
+      "available_from": "2026-08-08T00:00:00.000Z",
+      "id": "5d5046d9-a5bb-5bbc-86cc-ad484ec6cefc"
+    },
+    {
+      "available_from": "2026-08-09T00:00:00.000Z",
+      "id": "82729bee-2d84-5645-8251-93f373df41e4"
+    },
+    {
+      "available_from": "2026-08-10T00:00:00.000Z",
+      "id": "ffa46891-9315-55f8-a6d8-d0fe0ac9569b"
+    },
+    {
+      "available_from": "2026-08-11T00:00:00.000Z",
+      "id": "d8bd01bb-8092-5e63-b751-8b037f4f4052"
+    },
+    {
+      "available_from": "2026-08-12T00:00:00.000Z",
+      "id": "f5636cdb-35db-5ec8-a540-7d386cfa50d1"
+    },
+    {
+      "available_from": "2026-08-13T00:00:00.000Z",
+      "id": "b90960ad-4024-53ef-b296-4a08c09aa2b5"
+    },
+    {
+      "available_from": "2026-08-14T00:00:00.000Z",
+      "id": "00c4889f-f34e-5751-b01a-6683559dfe54"
+    },
+    {
+      "available_from": "2026-08-15T00:00:00.000Z",
+      "id": "df6fd7cc-adc1-5120-9d9c-45a9bf31cccc"
+    },
+    {
+      "available_from": "2026-08-16T00:00:00.000Z",
+      "id": "b4141ddf-0efd-53e0-8a22-b26db15247e9"
+    },
+    {
+      "available_from": "2026-08-17T00:00:00.000Z",
+      "id": "be89b547-1126-50fd-af73-9755f02389aa"
+    },
+    {
+      "available_from": "2026-08-18T00:00:00.000Z",
+      "id": "3c9707e9-7690-5535-bae2-c63feaf57f8c"
+    },
+    {
+      "available_from": "2026-08-19T00:00:00.000Z",
+      "id": "980a7563-36a9-506b-a564-f7c4ea54938c"
+    },
+    {
+      "available_from": "2026-08-20T00:00:00.000Z",
+      "id": "264677d5-4944-5a68-96da-3d0968e3b91c"
+    },
+    {
+      "available_from": "2026-08-21T00:00:00.000Z",
+      "id": "9265bcc0-404d-53c7-92cd-4460f12b2636"
+    },
+    {
+      "available_from": "2026-08-22T00:00:00.000Z",
+      "id": "5c3315ad-8581-582d-9d18-6d9b321c02b3"
+    },
+    {
+      "available_from": "2026-08-23T00:00:00.000Z",
+      "id": "2ad6014a-6f7d-5911-b0b4-88b0440aceeb"
+    },
+    {
+      "available_from": "2026-08-24T00:00:00.000Z",
+      "id": "cd819662-0194-5b72-a894-d5626e2d3064"
+    },
+    {
+      "available_from": "2026-08-25T00:00:00.000Z",
+      "id": "873c2b5c-761b-5e96-a36c-11b4b4712dee"
+    },
+    {
+      "available_from": "2026-08-26T00:00:00.000Z",
+      "id": "fa642eba-a9f7-54b0-a3dc-90941da57160"
+    },
+    {
+      "available_from": "2026-08-27T00:00:00.000Z",
+      "id": "3d00ce9c-9259-55bf-a321-9c9c1fb3845b"
+    },
+    {
+      "available_from": "2026-08-28T00:00:00.000Z",
+      "id": "b9a123c2-d2d3-534b-b683-c5b76d547173"
+    },
+    {
+      "available_from": "2026-08-29T00:00:00.000Z",
+      "id": "6bb3bb05-fcdc-5667-ae2e-e719a68ee12b"
+    },
+    {
+      "available_from": "2026-08-30T00:00:00.000Z",
+      "id": "421f3a07-7cc0-5531-a882-0e09be24c819"
+    }
+  ]
+}

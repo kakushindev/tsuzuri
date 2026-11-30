@@ -1,0 +1,33 @@
+{
+  "key": "files-folder-filter@shop",
+  "method": "GET",
+  "url": "/files?fields=id%2Cfolder\u0026filter=%7B%22folder%22%3A%7B%22name%22%3A%7B%22_eq%22%3A%22Products%22%7D%7D%7D\u0026sort=id",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "id": "5a6d2167-52de-5a4b-8750-dfb6a9a28e85"
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "id": "5dccb292-a7aa-5e02-ae80-91a3ec5a8f9b"
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "id": "619be52e-6f6a-58ea-9fc9-84528c3a1800"
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "id": "71c20384-9620-5dde-8344-a4f5f014b953"
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "id": "8b37a274-a770-5a16-b844-7362f1d85177"
+    },
+    {
+      "folder": "9708f912-3e2e-5cee-a9e5-312a50a726ca",
+      "id": "d573254c-cc9b-531b-862a-348f6f20214c"
+    }
+  ]
+}

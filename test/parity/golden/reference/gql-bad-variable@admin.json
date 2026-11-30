@@ -1,0 +1,10 @@
+{
+  "key": "gql-bad-variable@admin",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "admin",
+  "status": 200,
+  "errorCodes": [
+    "INTERNAL_SERVER_ERROR"
+  ]
+}

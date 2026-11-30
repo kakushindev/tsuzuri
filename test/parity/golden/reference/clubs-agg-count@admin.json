@@ -1,0 +1,12 @@
+{
+  "key": "clubs-agg-count@admin",
+  "method": "GET",
+  "url": "/items/clubs?aggregate%5Bcount%5D=%2A",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "count": "200"
+    }
+  ]
+}

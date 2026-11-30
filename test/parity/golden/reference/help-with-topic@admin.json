@@ -1,0 +1,169 @@
+{
+  "key": "help-with-topic@admin",
+  "method": "GET",
+  "url": "/items/help_articles?fields=id%2Ctopic.name%2Ctranslations.question%2Ctranslations.languages_code\u0026limit=10\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "081f61f5-c384-5196-a62d-e4f1b90d9c33",
+      "topic": {
+        "name": "Topic 2"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Neighbors library market music craft bicycle craft archive?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Kitchen orchard print studio craft volunteer studio print?"
+        }
+      ]
+    },
+    {
+      "id": "08bd986b-6fea-58d7-b31e-30fae1a60143",
+      "topic": {
+        "name": "Topic 5"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Craft kitchen festival neighbors orchard workshop studio workshop?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Bicycle library bicycle library market river festival volunteer?"
+        }
+      ]
+    },
+    {
+      "id": "12a69f6b-e21c-5327-8df2-7371277fe762",
+      "topic": {
+        "name": "Topic 4"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Harbor craft river volunteer festival studio craft weekend?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Weekend neighbors volunteer volunteer archive bicycle kitchen market?"
+        }
+      ]
+    },
+    {
+      "id": "215034f7-dfac-58af-b44a-6d680be7b9bc",
+      "topic": {
+        "name": "Topic 3"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Orchard orchard archive harbor volunteer archive orchard festival?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Workshop lantern music lantern weekend library kitchen harbor?"
+        }
+      ]
+    },
+    {
+      "id": "2d48ba16-dbba-5e8a-a1c1-8f3abddbac2f",
+      "topic": {
+        "name": "Topic 5"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Music kitchen workshop kitchen garden craft print garden?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Bicycle volunteer market garden lantern market workshop bicycle?"
+        }
+      ]
+    },
+    {
+      "id": "2f03ae53-fe66-5af7-9884-6b9afae61d66",
+      "topic": {
+        "name": "Topic 2"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Garden river kitchen lantern archive bicycle market studio?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Neighbors kitchen kitchen orchard lantern archive weekend music?"
+        }
+      ]
+    },
+    {
+      "id": "31091cdc-ffd5-5767-a251-ca3b0bb0b736",
+      "topic": {
+        "name": "Topic 1"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Volunteer kitchen river neighbors archive print workshop kitchen?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Archive library workshop lantern festival lantern library lantern?"
+        }
+      ]
+    },
+    {
+      "id": "386bfdc5-3435-511f-a64e-d5b0da30a18e",
+      "topic": {
+        "name": "Topic 1"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Workshop weekend orchard orchard archive garden library craft?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Weekend archive garden lantern festival music garden garden?"
+        }
+      ]
+    },
+    {
+      "id": "3cd6ac51-c818-5c9b-a5c6-3675588740cb",
+      "topic": {
+        "name": "Topic 5"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Market orchard archive archive archive garden orchard bicycle?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Craft craft craft craft harbor craft river garden?"
+        }
+      ]
+    },
+    {
+      "id": "418a545b-49ff-5ef6-9d64-6faa66c70b06",
+      "topic": {
+        "name": "Topic 5"
+      },
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "question": "[en-US] Kitchen kitchen river workshop theater river library theater?"
+        },
+        {
+          "languages_code": "id-ID",
+          "question": "[id-ID] Music lantern lantern kitchen market volunteer archive print?"
+        }
+      ]
+    }
+  ]
+}

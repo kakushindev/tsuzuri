@@ -1,0 +1,37 @@
+{
+  "key": "sessions-by-day-stage@photos",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Cstarts_at\u0026filter=%7B%22_and%22%3A%5B%7B%22day%22%3A%7B%22_eq%22%3A%22day_2%22%7D%7D%2C%7B%22stage%22%3A%7B%22_eq%22%3A%22loft%22%7D%7D%5D%7D\u0026sort=starts_at",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "id": 21,
+      "starts_at": "2026-09-06T09:00:00"
+    },
+    {
+      "id": 33,
+      "starts_at": "2026-09-06T10:30:00"
+    },
+    {
+      "id": 24,
+      "starts_at": "2026-09-06T11:15:00"
+    },
+    {
+      "id": 36,
+      "starts_at": "2026-09-06T12:45:00"
+    },
+    {
+      "id": 27,
+      "starts_at": "2026-09-06T13:30:00"
+    },
+    {
+      "id": 39,
+      "starts_at": "2026-09-06T15:00:00"
+    },
+    {
+      "id": 30,
+      "starts_at": "2026-09-06T15:45:00"
+    }
+  ]
+}

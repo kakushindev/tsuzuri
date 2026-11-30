@@ -1,0 +1,10 @@
+{
+  "key": "categories-list@newsroom",
+  "method": "GET",
+  "url": "/items/club_categories?fields=%2A%2Ctranslations.%2A\u0026sort=name",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

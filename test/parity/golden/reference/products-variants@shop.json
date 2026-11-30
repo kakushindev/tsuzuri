@@ -1,0 +1,114 @@
+{
+  "key": "products-variants@shop",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id%2Cname%2Cvariants.title%2Cvariants.price%2Cvariants.stock\u0026limit=5\u0026sort=id",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "id": "00c4889f-f34e-5751-b01a-6683559dfe54",
+      "name": "Library studio",
+      "variants": [
+        {
+          "price": 9500,
+          "stock": -1,
+          "title": "Library studio M"
+        },
+        {
+          "price": 5500,
+          "stock": 50,
+          "title": "Library studio S"
+        }
+      ]
+    },
+    {
+      "id": "018a5631-de33-599e-b51d-bd521816e63c",
+      "name": "Archive kitchen",
+      "variants": [
+        {
+          "price": 7500,
+          "stock": 50,
+          "title": "Archive kitchen M"
+        },
+        {
+          "price": 2000,
+          "stock": 50,
+          "title": "Archive kitchen S"
+        },
+        {
+          "price": 5000,
+          "stock": 5,
+          "title": "Archive kitchen L"
+        }
+      ]
+    },
+    {
+      "id": "264677d5-4944-5a68-96da-3d0968e3b91c",
+      "name": "Kitchen weekend",
+      "variants": [
+        {
+          "price": 7500,
+          "stock": -1,
+          "title": "Kitchen weekend S"
+        },
+        {
+          "price": 1500,
+          "stock": 5,
+          "title": "Kitchen weekend M"
+        },
+        {
+          "price": 8500,
+          "stock": 0,
+          "title": "Kitchen weekend L"
+        }
+      ]
+    },
+    {
+      "id": "2ad6014a-6f7d-5911-b0b4-88b0440aceeb",
+      "name": "Neighbors craft",
+      "variants": [
+        {
+          "price": 4000,
+          "stock": 5,
+          "title": "Neighbors craft M"
+        },
+        {
+          "price": 10500,
+          "stock": -1,
+          "title": "Neighbors craft S"
+        },
+        {
+          "price": 7500,
+          "stock": 50,
+          "title": "Neighbors craft L"
+        }
+      ]
+    },
+    {
+      "id": "3c9707e9-7690-5535-bae2-c63feaf57f8c",
+      "name": "Workshop theater",
+      "variants": [
+        {
+          "price": 3000,
+          "stock": 50,
+          "title": "Workshop theater XL"
+        },
+        {
+          "price": 7000,
+          "stock": -1,
+          "title": "Workshop theater M"
+        },
+        {
+          "price": 1000,
+          "stock": 5,
+          "title": "Workshop theater L"
+        },
+        {
+          "price": 4500,
+          "stock": 0,
+          "title": "Workshop theater S"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "key": "districts-detail-int@admin",
+  "method": "GET",
+  "url": "/items/districts/3",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "id": 3,
+    "name": "Old Town"
+  }
+}

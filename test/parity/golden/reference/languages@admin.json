@@ -1,0 +1,19 @@
+{
+  "key": "languages@admin",
+  "method": "GET",
+  "url": "/items/languages?sort=code",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "code": "en-US",
+      "direction": "ltr",
+      "name": "English"
+    },
+    {
+      "code": "id-ID",
+      "direction": "ltr",
+      "name": "Bahasa Indonesia"
+    }
+  ]
+}

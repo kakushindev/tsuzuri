@@ -1,0 +1,69 @@
+{
+  "key": "clubs-page2@anon",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026limit=20\u0026page=2\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "138f5671-913d-59c2-a877-5cd95be8ac31"
+    },
+    {
+      "id": "152974d1-df72-5589-a283-fc63e80f1d5a"
+    },
+    {
+      "id": "15c4d8ab-f28c-575f-a6ef-823c974d2cfe"
+    },
+    {
+      "id": "19eb7cf3-0253-5a35-a6ce-9ae4e2709a88"
+    },
+    {
+      "id": "1aecb215-93d8-5e22-bb99-ccba453c064e"
+    },
+    {
+      "id": "1b2c22c8-30dc-5917-be70-5ef1230e6ee7"
+    },
+    {
+      "id": "1c5b70c7-b9b3-595b-861b-721b47405c58"
+    },
+    {
+      "id": "1c941840-a6cf-5018-a7c4-5bf32777c049"
+    },
+    {
+      "id": "1dc04485-27fe-5d9d-bc6a-16ab57bd6ce4"
+    },
+    {
+      "id": "1f2b4833-d432-5c68-a64e-9dffd4602a49"
+    },
+    {
+      "id": "20b177c7-dfd2-5d34-ab60-e60fec8ca6a1"
+    },
+    {
+      "id": "216943cb-e6e2-50be-9560-b4af80e92e2d"
+    },
+    {
+      "id": "24482e86-3c3d-50bd-9854-d53e309cf22c"
+    },
+    {
+      "id": "247a5f7f-c758-572a-b57b-db8a689a97cb"
+    },
+    {
+      "id": "25510d66-682d-53c1-b358-c0cd6efaad07"
+    },
+    {
+      "id": "2acd89d2-20ab-5900-9239-03b6b67f354a"
+    },
+    {
+      "id": "30a9c46b-4674-5a9d-b906-db1284319b31"
+    },
+    {
+      "id": "3233a7e1-baea-5566-a81c-0801418a641b"
+    },
+    {
+      "id": "33d3b58f-9875-58fe-aa83-acd2aff15c76"
+    },
+    {
+      "id": "371de457-20c8-59d7-9b55-2b287f4c907b"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "key": "photos-create-forbidden-field@photos",
+  "method": "POST",
+  "url": "/items/photo_entries",
+  "as": "photos",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

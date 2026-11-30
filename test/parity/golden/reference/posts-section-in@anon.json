@@ -1,0 +1,88 @@
+{
+  "key": "posts-section-in@anon",
+  "method": "GET",
+  "url": "/items/news_posts?fields=id%2Csection\u0026filter=%7B%22section%22%3A%7B%22_in%22%3A%5B%22shop%22%2C%22announcements%22%5D%7D%7D\u0026meta=filter_count\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "0a7abebc-c547-535a-947f-fdf8929c66e9",
+      "section": "announcements"
+    },
+    {
+      "id": "0fd00188-e84a-57c4-b807-7c3b0d6cb884",
+      "section": "shop"
+    },
+    {
+      "id": "16d687d4-8400-5b47-ab6f-afd890a2f4b6",
+      "section": "announcements"
+    },
+    {
+      "id": "296e324d-fdff-521f-8143-1048d2f9d872",
+      "section": "announcements"
+    },
+    {
+      "id": "2a352b69-0871-54be-870c-029b004bf53a",
+      "section": "shop"
+    },
+    {
+      "id": "3b339c5f-b335-52aa-94cd-b3b2b1051e8c",
+      "section": "announcements"
+    },
+    {
+      "id": "415d16eb-19b0-51e4-b4e5-12b52e0d2f80",
+      "section": "announcements"
+    },
+    {
+      "id": "45513dea-a104-5147-b43a-31adf99aa777",
+      "section": "announcements"
+    },
+    {
+      "id": "4ab8aa9f-7e67-5026-ace3-7ac81be1f850",
+      "section": "shop"
+    },
+    {
+      "id": "7bf9766e-c128-52f4-8110-f95ef2295167",
+      "section": "shop"
+    },
+    {
+      "id": "8995ddb0-1c5e-562e-9982-dd796fdf3e1d",
+      "section": "shop"
+    },
+    {
+      "id": "9d507f49-b6e6-5d11-b063-a24c0dcd5cf9",
+      "section": "announcements"
+    },
+    {
+      "id": "9ef9d61f-2d91-5f43-9120-42b5ad8b0056",
+      "section": "announcements"
+    },
+    {
+      "id": "a9f7f290-053f-573c-9e19-492705598fcd",
+      "section": "shop"
+    },
+    {
+      "id": "acd3208f-ad1e-521a-a71b-67acf30e41ba",
+      "section": "announcements"
+    },
+    {
+      "id": "bb35c93b-893e-514b-99ac-fe914e94ede1",
+      "section": "shop"
+    },
+    {
+      "id": "df04cdcb-3e5d-5e16-8a6c-28b1e30832d0",
+      "section": "announcements"
+    },
+    {
+      "id": "ecb0b31b-9eac-5e5e-a24e-a116a334891c",
+      "section": "announcements"
+    },
+    {
+      "id": "faa0cfd9-e3bf-5642-b2d6-8c882fb6f705",
+      "section": "shop"
+    }
+  ],
+  "meta": {
+    "filter_count": 19
+  }
+}

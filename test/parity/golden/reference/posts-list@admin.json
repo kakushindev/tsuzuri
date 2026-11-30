@@ -1,0 +1,129 @@
+{
+  "key": "posts-list@admin",
+  "method": "GET",
+  "url": "/items/news_posts?fields=id%2Cplace%2Csection%2Ccover\u0026limit=20\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "cover": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+      "id": "0a7abebc-c547-535a-947f-fdf8929c66e9",
+      "place": "Main Hall",
+      "section": "announcements"
+    },
+    {
+      "cover": "505ae8f5-6849-52d5-9296-a9902b8bdce8",
+      "id": "0fd00188-e84a-57c4-b807-7c3b0d6cb884",
+      "place": "Harbor Garden",
+      "section": "shop"
+    },
+    {
+      "cover": "505ae8f5-6849-52d5-9296-a9902b8bdce8",
+      "id": "12214773-96c8-57a8-8dee-49bfeafa9a44",
+      "place": "Harbor Garden",
+      "section": "volunteering"
+    },
+    {
+      "cover": "505ae8f5-6849-52d5-9296-a9902b8bdce8",
+      "id": "16d687d4-8400-5b47-ab6f-afd890a2f4b6",
+      "place": "Online",
+      "section": "announcements"
+    },
+    {
+      "cover": "cfbc1783-8fe0-557b-9889-dc08488f7eba",
+      "id": "1b600ca4-fa25-5de2-8e03-787f94f3ca47",
+      "place": "Main Hall",
+      "section": "volunteering"
+    },
+    {
+      "cover": "12cf3452-2fe2-551a-b75b-668b42b64b0f",
+      "id": "2136f7c9-23e5-5efa-aabf-533dd1fb9753",
+      "place": "Main Hall",
+      "section": "workshops"
+    },
+    {
+      "cover": "f631671e-9c42-5d16-bf39-4807601563f7",
+      "id": "27fc03f2-5072-56c1-8c89-c77bd9d031ac",
+      "place": "Main Hall",
+      "section": null
+    },
+    {
+      "cover": "12cf3452-2fe2-551a-b75b-668b42b64b0f",
+      "id": "296e324d-fdff-521f-8143-1048d2f9d872",
+      "place": "Online",
+      "section": "announcements"
+    },
+    {
+      "cover": "12cf3452-2fe2-551a-b75b-668b42b64b0f",
+      "id": "2a352b69-0871-54be-870c-029b004bf53a",
+      "place": "Main Hall",
+      "section": "shop"
+    },
+    {
+      "cover": "c282bc88-f616-5012-b3cf-8fab8174c24f",
+      "id": "2d6e4adf-551e-5045-8a19-04bdef31dbbb",
+      "place": "Online",
+      "section": "volunteering"
+    },
+    {
+      "cover": "12cf3452-2fe2-551a-b75b-668b42b64b0f",
+      "id": "34519c23-7d1d-5e0e-ac70-cdd42b88bd9e",
+      "place": "Main Hall",
+      "section": null
+    },
+    {
+      "cover": "cfbc1783-8fe0-557b-9889-dc08488f7eba",
+      "id": "3b339c5f-b335-52aa-94cd-b3b2b1051e8c",
+      "place": "Main Hall",
+      "section": "announcements"
+    },
+    {
+      "cover": "cfbc1783-8fe0-557b-9889-dc08488f7eba",
+      "id": "3f3caea8-57be-572c-a05e-56dfc05c2696",
+      "place": "Harbor Garden",
+      "section": "volunteering"
+    },
+    {
+      "cover": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+      "id": "415d16eb-19b0-51e4-b4e5-12b52e0d2f80",
+      "place": "Online",
+      "section": "announcements"
+    },
+    {
+      "cover": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+      "id": "45513dea-a104-5147-b43a-31adf99aa777",
+      "place": "Harbor Garden",
+      "section": "announcements"
+    },
+    {
+      "cover": "cfbc1783-8fe0-557b-9889-dc08488f7eba",
+      "id": "46f5d308-57d8-509e-ac5e-8ad39900ea0f",
+      "place": "Harbor Garden",
+      "section": "workshops"
+    },
+    {
+      "cover": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+      "id": "495aa7c4-dc00-5b65-a483-ccf14d929ea4",
+      "place": "Main Hall",
+      "section": "volunteering"
+    },
+    {
+      "cover": "c282bc88-f616-5012-b3cf-8fab8174c24f",
+      "id": "4ab8aa9f-7e67-5026-ace3-7ac81be1f850",
+      "place": "Online",
+      "section": "shop"
+    },
+    {
+      "cover": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+      "id": "5006da3e-5543-56a4-9a7a-7ef7f4f5b3b6",
+      "place": "Harbor Garden",
+      "section": null
+    },
+    {
+      "cover": "c282bc88-f616-5012-b3cf-8fab8174c24f",
+      "id": "58df1936-142f-5b0f-bf1c-ca44213dea43",
+      "place": "Main Hall",
+      "section": "open-day"
+    }
+  ]
+}

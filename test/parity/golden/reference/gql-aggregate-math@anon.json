@@ -1,0 +1,25 @@
+{
+  "key": "gql-aggregate-math@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "venue_rooms_aggregated": [
+      {
+        "avg": {
+          "seats": 111.63333333333334
+        },
+        "max": {
+          "seats": 195
+        },
+        "min": {
+          "seats": 15
+        },
+        "sum": {
+          "seats": 3349
+        }
+      }
+    ]
+  }
+}

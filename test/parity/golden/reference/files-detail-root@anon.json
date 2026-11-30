@@ -1,0 +1,10 @@
+{
+  "key": "files-detail-root@anon",
+  "method": "GET",
+  "url": "/files/e0bb9fe4-b529-58ba-b1a8-a2c66403aaac?fields=id%2Ctype",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "key": "gql-alias-fragment@admin",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "first": [
+      {
+        "__typename": "clubs",
+        "code": "CLB113",
+        "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe"
+      },
+      {
+        "__typename": "clubs",
+        "code": "CLB147",
+        "id": "03635d10-27c0-5cb9-885f-73f5ab28279e"
+      }
+    ],
+    "second": [
+      {
+        "key": "ffdd7442-336b-5315-bdad-7e98898e480a"
+      }
+    ]
+  }
+}

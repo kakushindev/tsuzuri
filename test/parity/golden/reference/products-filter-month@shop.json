@@ -1,0 +1,11 @@
+{
+  "key": "products-filter-month@shop",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id\u0026filter=%7B%22month%28available_from%29%22%3A%7B%22_eq%22%3A9%7D%7D\u0026meta=filter_count\u0026sort=id",
+  "as": "shop",
+  "status": 200,
+  "data": [],
+  "meta": {
+    "filter_count": 0
+  }
+}

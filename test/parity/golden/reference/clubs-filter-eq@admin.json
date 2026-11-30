@@ -1,0 +1,27 @@
+{
+  "key": "clubs-filter-eq@admin",
+  "method": "GET",
+  "url": "/items/clubs?filter=%7B%22code%22%3A%7B%22_eq%22%3A%22CLB007%22%7D%7D",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "about": "\u003cp\u003eWeekend print lantern craft bicycle workshop studio kitchen workshop orchard river studio volunteer weekend garden market orchard kitchen theater garden lantern studio lantern garden bicycle\u003c/p\u003e",
+      "category": "9dd94cbf-71a8-5bc3-ae2a-c03b5894124e",
+      "code": "CLB007",
+      "district": 1,
+      "email_handle": "club007",
+      "id": "73b1f151-fc80-585c-bfc9-f061fa10da76",
+      "logo": "6497c09e-92a5-5c53-b4f9-b871405334eb",
+      "name": "Bicycle print library 7",
+      "tags": [
+        "5eb52540-3758-5e47-93e7-0d7d02485c42",
+        "894c7a4c-21eb-5e1a-8aac-9b636cbe04c0"
+      ],
+      "translations": [
+        15,
+        16
+      ]
+    }
+  ]
+}

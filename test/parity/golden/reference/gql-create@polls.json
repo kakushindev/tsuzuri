@@ -1,0 +1,10 @@
+{
+  "key": "gql-create@polls",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "polls",
+  "status": 200,
+  "data": {
+    "create_poll_votes_item": true
+  }
+}

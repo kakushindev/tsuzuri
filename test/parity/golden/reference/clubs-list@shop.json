@@ -1,0 +1,10 @@
+{
+  "key": "clubs-list@shop",
+  "method": "GET",
+  "url": "/items/clubs?limit=25\u0026sort=id",
+  "as": "shop",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

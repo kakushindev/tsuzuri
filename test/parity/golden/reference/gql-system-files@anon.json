@@ -1,0 +1,10 @@
+{
+  "key": "gql-system-files@anon",
+  "method": "POST",
+  "url": "/graphql/system",
+  "as": "anon",
+  "status": 400,
+  "errorCodes": [
+    "GRAPHQL_VALIDATION"
+  ]
+}

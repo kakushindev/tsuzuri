@@ -1,0 +1,24 @@
+{
+  "key": "clubs-detail@admin",
+  "method": "GET",
+  "url": "/items/clubs/bf891707-00f4-5821-b112-d1c4fcb4ba73",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "about": "\u003cp\u003eBicycle bicycle neighbors festival weekend lantern studio print theater volunteer archive market festival volunteer music library harbor weekend print garden studio music orchard studio archive\u003c/p\u003e",
+    "category": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+    "code": "CLB000",
+    "district": null,
+    "email_handle": "",
+    "id": "bf891707-00f4-5821-b112-d1c4fcb4ba73",
+    "logo": null,
+    "name": "Lantern market market 0",
+    "tags": [
+      "b0700f88-057d-52b0-80fc-aebf50b1dc5d"
+    ],
+    "translations": [
+      1,
+      2
+    ]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "key": "clubs-sort-desc-multi@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cdistrict%2Ccode\u0026limit=15\u0026sort=-district%2Ccode",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "code": "CLB000",
+      "district": null,
+      "id": "bf891707-00f4-5821-b112-d1c4fcb4ba73"
+    },
+    {
+      "code": "CLB004",
+      "district": null,
+      "id": "704a11f8-a393-5c2f-968c-9203ae2e740c"
+    },
+    {
+      "code": "CLB008",
+      "district": null,
+      "id": "1c941840-a6cf-5018-a7c4-5bf32777c049"
+    },
+    {
+      "code": "CLB012",
+      "district": null,
+      "id": "396bd6bf-5a94-55ae-9c30-55857872be67"
+    },
+    {
+      "code": "CLB016",
+      "district": null,
+      "id": "5c7b2068-264e-5155-9838-e6a72b1ab356"
+    },
+    {
+      "code": "CLB020",
+      "district": null,
+      "id": "42c763ba-1396-5989-90fa-b5043df3e1d4"
+    },
+    {
+      "code": "CLB024",
+      "district": null,
+      "id": "53ab5c4a-f29f-561e-a253-a81956a494b5"
+    },
+    {
+      "code": "CLB028",
+      "district": null,
+      "id": "0d099ff6-76aa-5e56-b3e9-3bd3d7c40e6f"
+    },
+    {
+      "code": "CLB032",
+      "district": null,
+      "id": "ece8b7fc-cde1-5414-b70b-9213548dc050"
+    },
+    {
+      "code": "CLB036",
+      "district": null,
+      "id": "3f66f1e9-7f72-532b-a0a2-493b535f99a5"
+    },
+    {
+      "code": "CLB040",
+      "district": null,
+      "id": "549f7bba-5a55-5917-a850-5fd315f63cb5"
+    },
+    {
+      "code": "CLB044",
+      "district": null,
+      "id": "490ab793-1e25-50d2-9e1d-538801094254"
+    },
+    {
+      "code": "CLB048",
+      "district": null,
+      "id": "a08291d2-91f8-5f62-96c2-12703bd33344"
+    },
+    {
+      "code": "CLB052",
+      "district": null,
+      "id": "4934505c-f321-5d49-bdb8-56ed769474b9"
+    },
+    {
+      "code": "CLB056",
+      "district": null,
+      "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5"
+    }
+  ]
+}

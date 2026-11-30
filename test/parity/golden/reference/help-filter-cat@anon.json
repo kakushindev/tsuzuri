@@ -1,0 +1,30 @@
+{
+  "key": "help-filter-cat@anon",
+  "method": "GET",
+  "url": "/items/help_articles?fields=id\u0026filter=%7B%22topic%22%3A%7B%22name%22%3A%7B%22_eq%22%3A%22Topic+2%22%7D%7D%7D\u0026meta=filter_count\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "081f61f5-c384-5196-a62d-e4f1b90d9c33"
+    },
+    {
+      "id": "2f03ae53-fe66-5af7-9884-6b9afae61d66"
+    },
+    {
+      "id": "59f835a2-fb72-5c19-a58c-05eeefd9bc60"
+    },
+    {
+      "id": "ab589923-fe35-5c66-9638-6b80e6586f04"
+    },
+    {
+      "id": "bcff565f-a5f8-53e0-8b9c-d8e1f992d55b"
+    },
+    {
+      "id": "c49a1d05-255e-5d30-8393-a758d459d07e"
+    }
+  ],
+  "meta": {
+    "filter_count": 6
+  }
+}

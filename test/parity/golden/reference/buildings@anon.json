@@ -1,0 +1,29 @@
+{
+  "key": "buildings@anon",
+  "method": "GET",
+  "url": "/items/venue_buildings?sort=name",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "7789d0ad-5c7f-5865-b5ff-5371413927cd",
+      "name": "Building A"
+    },
+    {
+      "id": "637557a4-b36f-540e-a2e4-01a81e4afdc7",
+      "name": "Building B"
+    },
+    {
+      "id": "6f751d26-d7e7-58a2-a470-1c0c4761d9a0",
+      "name": "Building C"
+    },
+    {
+      "id": "db87ec8f-e705-5e1c-9dc2-f690ed85439b",
+      "name": "Building D"
+    },
+    {
+      "id": "7b4396bd-0724-5f83-9357-f73113d13c5f",
+      "name": "Building E"
+    }
+  ]
+}

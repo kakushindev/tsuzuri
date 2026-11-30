@@ -1,0 +1,12 @@
+{
+  "key": "clubs-agg-count@anon",
+  "method": "GET",
+  "url": "/items/clubs?aggregate%5Bcount%5D=%2A",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "count": "200"
+    }
+  ]
+}

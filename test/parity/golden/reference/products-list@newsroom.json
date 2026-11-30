@@ -1,0 +1,10 @@
+{
+  "key": "products-list@newsroom",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id%2Cname%2Cslug%2Cchannel%2Cavailable_from%2Cavailable_until\u0026limit=10\u0026sort=slug",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

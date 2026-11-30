@@ -1,0 +1,44 @@
+{
+  "key": "templates@anon",
+  "method": "GET",
+  "url": "/items/message_templates?sort=slug",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "body": "*[Harbor]* Theater weekend volunteer harbor orchard river theater neighbors river neighbors lantern orchard {{token}}",
+      "channel": "sms",
+      "id": "ece98574-ddd7-577a-b949-d13ed8a707f6",
+      "name": "Theater lantern music",
+      "slug": "event-reminder"
+    },
+    {
+      "body": "*[Harbor]* Print garden market kitchen bicycle theater garden archive library garden river neighbors {{token}}",
+      "channel": "email",
+      "id": "59062ac8-a10d-5abb-8550-9119d32564de",
+      "name": "Harbor market festival",
+      "slug": "invitation-approval"
+    },
+    {
+      "body": "*[Harbor]* Library market workshop bicycle archive bicycle theater market market volunteer orchard weekend {{token}}",
+      "channel": "sms",
+      "id": "425043e8-faba-5ffb-94ee-669ab16c1d1e",
+      "name": "Weekend market bicycle",
+      "slug": "phone-verification"
+    },
+    {
+      "body": "*[Harbor]* Weekend orchard music orchard print orchard weekend weekend lantern volunteer archive volunteer {{token}}",
+      "channel": "email",
+      "id": "f83ca111-a730-5247-96e6-06f3a25b28b3",
+      "name": "Neighbors harbor market",
+      "slug": "room-booking"
+    },
+    {
+      "body": "*[Harbor]* Theater volunteer festival harbor print theater workshop orchard archive bicycle volunteer volunteer {{token}}",
+      "channel": "sms",
+      "id": "f1d57acb-f67b-53e8-8ab8-784df960926b",
+      "name": "Festival market orchard",
+      "slug": "ticket-update"
+    }
+  ]
+}

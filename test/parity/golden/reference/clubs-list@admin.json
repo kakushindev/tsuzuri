@@ -1,0 +1,458 @@
+{
+  "key": "clubs-list@admin",
+  "method": "GET",
+  "url": "/items/clubs?limit=25\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "about": "\u003cp\u003eRiver library bicycle theater bicycle bicycle lantern craft archive kitchen archive weekend harbor theater workshop studio festival neighbors bicycle market lantern garden library weekend craft\u003c/p\u003e",
+      "category": "9dd94cbf-71a8-5bc3-ae2a-c03b5894124e",
+      "code": "CLB113",
+      "district": 9,
+      "email_handle": "club113",
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+      "logo": "6497c09e-92a5-5c53-b4f9-b871405334eb",
+      "name": "River harbor river 113",
+      "tags": [
+        "c7e731e5-6b6b-5ece-bd73-fa6fb052958e"
+      ],
+      "translations": [
+        227,
+        228
+      ]
+    },
+    {
+      "about": "\u003cp\u003eMarket market craft print studio volunteer market market studio studio kitchen volunteer library music workshop harbor garden craft harbor river craft market volunteer garden studio\u003c/p\u003e",
+      "category": "df827632-476e-5808-81b6-b06dd15a3ed6",
+      "code": "CLB147",
+      "district": 6,
+      "email_handle": "club147",
+      "id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+      "logo": null,
+      "name": "Volunteer garden orchard 147",
+      "tags": [
+        "64030795-d48f-58a0-b6b4-c81264bd07cf",
+        "9a990927-a22d-57ef-9884-94f1e56fda39",
+        "c11e3fac-4597-5fb8-b58e-aa2c1134d4c1"
+      ],
+      "translations": [
+        295,
+        296
+      ]
+    },
+    {
+      "about": "\u003cp\u003eMusic craft orchard library river print workshop harbor kitchen garden kitchen neighbors workshop music studio studio print neighbors neighbors workshop neighbors weekend kitchen river archive\u003c/p\u003e",
+      "category": "df827632-476e-5808-81b6-b06dd15a3ed6",
+      "code": "CLB094",
+      "district": 6,
+      "email_handle": "club094",
+      "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+      "logo": "5f055614-e06c-579f-8146-c23de5b28e6e",
+      "name": "Festival archive workshop 94",
+      "tags": [
+        "4721c3a1-601b-54d4-97a0-1f5cc8ecb1c3"
+      ],
+      "translations": [
+        189,
+        190
+      ]
+    },
+    {
+      "about": "\u003cp\u003eVolunteer music studio garden music volunteer kitchen market lantern kitchen festival lantern archive library volunteer weekend studio orchard theater kitchen festival kitchen workshop archive craft\u003c/p\u003e",
+      "category": "bc293f0b-f826-548f-9165-632c7648a25a",
+      "code": "CLB096",
+      "district": null,
+      "email_handle": "club096",
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345",
+      "logo": null,
+      "name": "Bicycle studio music 96",
+      "tags": [
+        "209b0300-2f82-5e9b-af5b-72a762d900c2",
+        "24c9b2de-4729-5c59-8fbf-791e866ddf38",
+        "e80c7e17-4e90-5a8e-8add-9b8f7bb1d399"
+      ],
+      "translations": [
+        193,
+        194
+      ]
+    },
+    {
+      "about": "\u003cp\u003eWorkshop garden market studio print lantern orchard lantern workshop market bicycle archive volunteer library weekend volunteer bicycle theater garden neighbors studio volunteer weekend neighbors theater\u003c/p\u003e",
+      "category": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+      "code": "CLB153",
+      "district": 11,
+      "email_handle": "club153",
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+      "logo": null,
+      "name": "Bicycle craft weekend 153",
+      "tags": [
+        "1e87ed7d-b41b-5555-9aaf-5017453e586d",
+        "595e6270-766d-5f28-b474-5cc4443c611d",
+        "9afc983c-1546-5dc7-b9a9-9e7280263e81"
+      ],
+      "translations": [
+        307,
+        308
+      ]
+    },
+    {
+      "about": "\u003cp\u003eGarden lantern orchard neighbors music theater orchard workshop theater lantern festival theater lantern bicycle harbor harbor lantern volunteer lantern volunteer orchard weekend orchard lantern volunteer\u003c/p\u003e",
+      "category": "df827632-476e-5808-81b6-b06dd15a3ed6",
+      "code": "CLB102",
+      "district": 8,
+      "email_handle": "club102",
+      "id": "08c03500-e61b-5a10-bdde-85197806e2ca",
+      "logo": null,
+      "name": "Orchard river market 102",
+      "tags": [
+        "a06845cc-16b2-5d4c-bbcb-265e20acd079",
+        "ca505a41-3f47-5b2c-b57a-fcedbb8da9ac"
+      ],
+      "translations": [
+        205,
+        206
+      ]
+    },
+    {
+      "about": "\u003cp\u003eBicycle bicycle print neighbors festival river market festival garden theater harbor music river neighbors print volunteer workshop kitchen craft workshop craft lantern festival kitchen festival\u003c/p\u003e",
+      "category": "bc293f0b-f826-548f-9165-632c7648a25a",
+      "code": "CLB043",
+      "district": 12,
+      "email_handle": "club043",
+      "id": "090df141-f9c0-58fc-bd0a-72ee5ad8f29a",
+      "logo": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "name": "Volunteer festival studio 43",
+      "tags": [
+        "f4432a45-cd6b-537e-9c86-6bc2c9c8c49e",
+        "f893f0d7-a4e8-5e32-89ea-6158370c796a"
+      ],
+      "translations": [
+        87,
+        88
+      ]
+    },
+    {
+      "about": "\u003cp\u003eOrchard music lantern bicycle kitchen workshop neighbors bicycle craft lantern music river volunteer river orchard harbor workshop archive neighbors orchard weekend weekend workshop workshop garden\u003c/p\u003e",
+      "category": "bc293f0b-f826-548f-9165-632c7648a25a",
+      "code": "CLB056",
+      "district": null,
+      "email_handle": "club056",
+      "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5",
+      "logo": "4a2a56c6-3ae9-52f9-a5e6-a2f309ee54c5",
+      "name": "Orchard market river 56",
+      "tags": [
+        "b07b741c-bb68-54d3-98e4-1524ed3fc63c"
+      ],
+      "translations": [
+        113,
+        114
+      ]
+    },
+    {
+      "about": "\u003cp\u003eArchive kitchen library craft volunteer garden craft orchard garden library bicycle lantern festival festival theater library kitchen studio garden craft bicycle river archive garden garden\u003c/p\u003e",
+      "category": "83a477b7-3fb0-583f-af63-6354933990d3",
+      "code": "CLB088",
+      "district": null,
+      "email_handle": "",
+      "id": "0aae3513-325f-57fa-84f6-eb329c11f33f",
+      "logo": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "name": "Lantern festival studio 88",
+      "tags": [
+        "954bbc61-cbf7-5cce-b941-bbbd835fe8a7",
+        "9aba5c08-e425-5c4d-80c2-25082c1e9dd9"
+      ],
+      "translations": [
+        177,
+        178
+      ]
+    },
+    {
+      "about": "\u003cp\u003ePrint garden river river bicycle market kitchen volunteer weekend studio archive volunteer print print kitchen print garden bicycle orchard library library print craft river market\u003c/p\u003e",
+      "category": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+      "code": "CLB030",
+      "district": 5,
+      "email_handle": "club030",
+      "id": "0af913c5-f55f-53ca-b232-226a71bbebd8",
+      "logo": null,
+      "name": "Workshop studio craft 30",
+      "tags": [
+        "55b28906-965e-59db-bd0a-a3bed756b24c"
+      ],
+      "translations": [
+        61,
+        62
+      ]
+    },
+    {
+      "about": "\u003cp\u003eStudio lantern theater kitchen studio orchard neighbors weekend workshop archive neighbors harbor workshop neighbors kitchen market orchard archive library garden bicycle theater festival weekend river\u003c/p\u003e",
+      "category": "83a477b7-3fb0-583f-af63-6354933990d3",
+      "code": "CLB132",
+      "district": null,
+      "email_handle": "",
+      "id": "0b1a07be-ca91-5e94-9b7a-6506e00441b2",
+      "logo": null,
+      "name": "Harbor volunteer workshop 132",
+      "tags": [
+        "d0e43bf7-5964-54f9-b574-e8b7efe77328",
+        "e019ae17-99a8-59c2-97fb-50b50a995ac7"
+      ],
+      "translations": [
+        265,
+        266
+      ]
+    },
+    {
+      "about": "\u003cp\u003eVolunteer garden library festival bicycle neighbors market garden market library music theater workshop festival weekend craft craft bicycle river harbor garden workshop bicycle lantern archive\u003c/p\u003e",
+      "category": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+      "code": "CLB080",
+      "district": null,
+      "email_handle": "club080",
+      "id": "0c243b89-f680-5d79-ab89-172f310c7225",
+      "logo": "4a2a56c6-3ae9-52f9-a5e6-a2f309ee54c5",
+      "name": "Market market market 80",
+      "tags": [
+        "0e23fb15-f094-551d-92ff-61750e17715f",
+        "579335a6-102d-53ca-94ab-f24822ae3f54",
+        "ae516cca-b3f5-5731-a4c9-50402d72bfd4"
+      ],
+      "translations": [
+        161,
+        162
+      ]
+    },
+    {
+      "about": "\u003cp\u003eLibrary neighbors workshop library print craft music river lantern garden garden craft archive theater neighbors craft festival market theater weekend print print print print theater\u003c/p\u003e",
+      "category": "9dd94cbf-71a8-5bc3-ae2a-c03b5894124e",
+      "code": "CLB053",
+      "district": 3,
+      "email_handle": "club053",
+      "id": "0cb88ecf-6c4a-54e6-992c-32b91324dbe3",
+      "logo": "70b28435-1fd8-5000-8191-7a45f30533ce",
+      "name": "Lantern neighbors neighbors 53",
+      "tags": [
+        "6958add8-c2a7-5a15-ad8e-4357a0fb0929"
+      ],
+      "translations": [
+        107,
+        108
+      ]
+    },
+    {
+      "about": "\u003cp\u003eMarket craft neighbors market print theater bicycle weekend harbor bicycle neighbors studio workshop harbor workshop river lantern archive weekend studio bicycle orchard library lantern kitchen\u003c/p\u003e",
+      "category": "df827632-476e-5808-81b6-b06dd15a3ed6",
+      "code": "CLB028",
+      "district": null,
+      "email_handle": "club028",
+      "id": "0d099ff6-76aa-5e56-b3e9-3bd3d7c40e6f",
+      "logo": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "name": "Studio neighbors market 28",
+      "tags": [
+        "cf9b483a-1812-52c7-8aa6-c35df77b7c9c"
+      ],
+      "translations": [
+        57,
+        58
+      ]
+    },
+    {
+      "about": "\u003cp\u003eVolunteer lantern music lantern studio craft archive studio theater library river lantern workshop volunteer workshop studio theater theater workshop kitchen orchard garden theater market volunteer\u003c/p\u003e",
+      "category": "83a477b7-3fb0-583f-af63-6354933990d3",
+      "code": "CLB181",
+      "district": 11,
+      "email_handle": "club181",
+      "id": "0e9334ff-167f-5ba3-a586-5c267e01d005",
+      "logo": "5f055614-e06c-579f-8146-c23de5b28e6e",
+      "name": "Theater kitchen craft 181",
+      "tags": [
+        "0f1fc807-6d2b-5402-a6f1-6f3a56df08a4",
+        "5122350d-1cbf-52a2-8f37-714a3d825928",
+        "55f41ddf-9ac3-5a89-bf4f-7402c9c66434"
+      ],
+      "translations": [
+        363,
+        364
+      ]
+    },
+    {
+      "about": "\u003cp\u003eFestival garden volunteer studio volunteer weekend garden volunteer studio garden archive studio workshop theater volunteer kitchen bicycle archive library lantern music music river workshop river\u003c/p\u003e",
+      "category": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+      "code": "CLB037",
+      "district": 7,
+      "email_handle": "club037",
+      "id": "103b9699-95da-55de-94c0-e6dd0fcc9cf9",
+      "logo": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "name": "Theater bicycle theater 37",
+      "tags": [
+        "0253db67-48b2-5185-8ad0-3181e3409ae2",
+        "43c01956-96d0-5ec3-ab85-267f5d2c7190"
+      ],
+      "translations": [
+        75,
+        76
+      ]
+    },
+    {
+      "about": "\u003cp\u003eTheater music bicycle harbor archive market market festival workshop library theater music river weekend archive harbor weekend market kitchen studio lantern orchard market neighbors kitchen\u003c/p\u003e",
+      "category": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+      "code": "CLB046",
+      "district": 5,
+      "email_handle": "club046",
+      "id": "11d70423-6e33-5b2a-a413-546faefa937c",
+      "logo": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "name": "Lantern river craft 46",
+      "tags": [
+        "91d7ca91-dfbb-51d9-a65c-9333d983eb10"
+      ],
+      "translations": [
+        93,
+        94
+      ]
+    },
+    {
+      "about": "\u003cp\u003eTheater archive kitchen river festival river market library weekend studio print weekend archive market lantern neighbors archive theater orchard craft orchard festival studio print market\u003c/p\u003e",
+      "category": "df827632-476e-5808-81b6-b06dd15a3ed6",
+      "code": "CLB143",
+      "district": 10,
+      "email_handle": "",
+      "id": "11dd08b7-f990-503f-92a6-8c4ef68a6e00",
+      "logo": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "name": "Craft volunteer lantern 143",
+      "tags": [
+        "56032f8f-f801-594e-8324-7f443f024bda"
+      ],
+      "translations": [
+        287,
+        288
+      ]
+    },
+    {
+      "about": "\u003cp\u003eGarden volunteer music studio market weekend library bicycle volunteer river workshop library bicycle harbor garden studio print craft kitchen river kitchen orchard market volunteer festival\u003c/p\u003e",
+      "category": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+      "code": "CLB023",
+      "district": 1,
+      "email_handle": "club023",
+      "id": "12927d1a-df23-5b87-a009-2eead4e85e19",
+      "logo": "5f055614-e06c-579f-8146-c23de5b28e6e",
+      "name": "Music festival weekend 23",
+      "tags": [
+        "8eb592f9-4a04-5e85-93a8-4d050f609c31"
+      ],
+      "translations": [
+        47,
+        48
+      ]
+    },
+    {
+      "about": "\u003cp\u003eGarden volunteer print orchard river print print orchard workshop market theater kitchen lantern weekend studio studio orchard orchard library music garden lantern orchard weekend theater\u003c/p\u003e",
+      "category": "bc293f0b-f826-548f-9165-632c7648a25a",
+      "code": "CLB075",
+      "district": 5,
+      "email_handle": "club075",
+      "id": "131deb35-f65a-5d54-ac58-eb01a5ef79a4",
+      "logo": null,
+      "name": "Library river garden 75",
+      "tags": [
+        "20d542fa-ff7a-5b01-ba5e-377514985dcd",
+        "4c52e1a3-6bc7-5755-a491-d3df905c4784",
+        "9b80b4b6-b149-54c2-ac84-77cb44683b20"
+      ],
+      "translations": [
+        151,
+        152
+      ]
+    },
+    {
+      "about": "\u003cp\u003ePrint volunteer kitchen river theater music craft river lantern theater kitchen workshop river music harbor bicycle festival workshop orchard library studio archive river festival archive\u003c/p\u003e",
+      "category": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+      "code": "CLB018",
+      "district": 8,
+      "email_handle": "club018",
+      "id": "138f5671-913d-59c2-a877-5cd95be8ac31",
+      "logo": null,
+      "name": "Festival festival bicycle 18",
+      "tags": [
+        "6b39f63c-9b29-5563-88b9-f91c149b84fa",
+        "a5332a03-eeb9-51e8-a3aa-791cf268126c"
+      ],
+      "translations": [
+        37,
+        38
+      ]
+    },
+    {
+      "about": "\u003cp\u003eOrchard festival print archive theater workshop bicycle archive garden craft music volunteer weekend river craft weekend festival craft volunteer music music harbor bicycle library weekend\u003c/p\u003e",
+      "category": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+      "code": "CLB138",
+      "district": 8,
+      "email_handle": "club138",
+      "id": "152974d1-df72-5589-a283-fc63e80f1d5a",
+      "logo": null,
+      "name": "Volunteer theater weekend 138",
+      "tags": [
+        "5f056d0a-e251-52c7-ba01-27361664e44c",
+        "91857ad8-4f06-551a-8b3e-93f410e3bee9",
+        "b57025f7-137a-527f-a88d-c1ac2f02a366"
+      ],
+      "translations": [
+        277,
+        278
+      ]
+    },
+    {
+      "about": "\u003cp\u003eLibrary weekend print print weekend print archive music orchard craft volunteer music orchard workshop harbor festival market weekend bicycle orchard river theater orchard orchard orchard\u003c/p\u003e",
+      "category": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+      "code": "CLB158",
+      "district": 10,
+      "email_handle": "club158",
+      "id": "15c4d8ab-f28c-575f-a6ef-823c974d2cfe",
+      "logo": "4bfe0626-ad71-5862-8b60-1a7a6be566b3",
+      "name": "Craft workshop neighbors 158",
+      "tags": [
+        "7163de9b-8dc6-5b95-957d-cf8a33b1cffa",
+        "84e084ad-ce8f-5485-91c0-efa994ba1881"
+      ],
+      "translations": [
+        317,
+        318
+      ]
+    },
+    {
+      "about": "\u003cp\u003eKitchen craft neighbors library harbor lantern workshop orchard music bicycle harbor archive harbor kitchen music library print harbor lantern river festival neighbors workshop festival harbor\u003c/p\u003e",
+      "category": "df827632-476e-5808-81b6-b06dd15a3ed6",
+      "code": "CLB106",
+      "district": 7,
+      "email_handle": "club106",
+      "id": "19eb7cf3-0253-5a35-a6ce-9ae4e2709a88",
+      "logo": "70b28435-1fd8-5000-8191-7a45f30533ce",
+      "name": "Workshop archive theater 106",
+      "tags": [
+        "413ccf73-503d-5dfe-adca-92a32d8eec7f",
+        "660afd97-542f-5e60-88d1-ea389fe54ae3",
+        "bc20f336-3c6b-5f0c-b70f-cb0177ee7aec"
+      ],
+      "translations": [
+        213,
+        214
+      ]
+    },
+    {
+      "about": "\u003cp\u003eNeighbors weekend weekend music garden volunteer lantern music library theater workshop print neighbors print craft library weekend print volunteer craft harbor print orchard volunteer garden\u003c/p\u003e",
+      "category": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+      "code": "CLB082",
+      "district": 5,
+      "email_handle": "club082",
+      "id": "1aecb215-93d8-5e22-bb99-ccba453c064e",
+      "logo": "70b28435-1fd8-5000-8191-7a45f30533ce",
+      "name": "Theater archive garden 82",
+      "tags": [
+        "1e0438cc-6291-5f09-97b5-4cf4e62b6128",
+        "8a177c3a-43a6-531f-b3ab-7f288a6f4af6"
+      ],
+      "translations": [
+        165,
+        166
+      ]
+    }
+  ]
+}

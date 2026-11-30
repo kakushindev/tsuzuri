@@ -1,0 +1,10 @@
+{
+  "key": "bundles@anon",
+  "method": "GET",
+  "url": "/items/shop_bundles?fields=id%2Cname%2Cprice%2Citems.quantity%2Citems.variant.title%2Citems.variant.product.name\u0026sort=price",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "key": "clubs-meta-counts@shop",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026filter=%7B%22district%22%3A%7B%22_nnull%22%3Atrue%7D%7D\u0026limit=1\u0026meta=total_count%2Cfilter_count\u0026sort=id",
+  "as": "shop",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

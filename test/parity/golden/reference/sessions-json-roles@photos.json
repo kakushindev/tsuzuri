@@ -1,0 +1,10 @@
+{
+  "key": "sessions-json-roles@photos",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Croles\u0026filter=%7B%22roles%22%3A%7B%22_contains%22%3A%22host%22%7D%7D\u0026sort=id",
+  "as": "photos",
+  "status": 400,
+  "errorCodes": [
+    "INVALID_QUERY"
+  ]
+}

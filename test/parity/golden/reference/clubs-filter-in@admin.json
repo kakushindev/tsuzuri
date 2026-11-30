@@ -1,0 +1,21 @@
+{
+  "key": "clubs-filter-in@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Ccode\u0026filter=%7B%22code%22%3A%7B%22_in%22%3A%5B%22CLB001%22%2C%22CLB002%22%2C%22CLB150%22%5D%7D%7D\u0026sort=code",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "code": "CLB001",
+      "id": "dff7187a-7e24-5a7d-a473-16ba6bcd6462"
+    },
+    {
+      "code": "CLB002",
+      "id": "409115d7-55ac-5ff7-b78f-a5a959e4993c"
+    },
+    {
+      "code": "CLB150",
+      "id": "860f53d5-641f-5657-a424-2db12352b4c2"
+    }
+  ]
+}

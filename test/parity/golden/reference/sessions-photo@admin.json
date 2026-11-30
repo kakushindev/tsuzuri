@@ -1,0 +1,30 @@
+{
+  "key": "sessions-photo@admin",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Cphoto.id%2Cphoto.folder\u0026filter=%7B%22photo%22%3A%7B%22_nnull%22%3Atrue%7D%7D\u0026limit=3\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": 1,
+      "photo": {
+        "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+        "id": "7dc250c8-1561-508e-ad20-7cd40998deb8"
+      }
+    },
+    {
+      "id": 3,
+      "photo": {
+        "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+        "id": "cbd60db8-74cc-522d-8a45-3124cef361a6"
+      }
+    },
+    {
+      "id": 5,
+      "photo": {
+        "folder": "d787a5b5-8004-52be-8d51-7ad6b56ab377",
+        "id": "c20dbd66-8234-580f-8b1f-8cbd6a620e2f"
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "key": "clubs-search@anon",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cname\u0026limit=10\u0026meta=filter_count\u0026search=lantern\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+      "name": "River harbor river 113"
+    },
+    {
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345",
+      "name": "Bicycle studio music 96"
+    },
+    {
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+      "name": "Bicycle craft weekend 153"
+    },
+    {
+      "id": "08c03500-e61b-5a10-bdde-85197806e2ca",
+      "name": "Orchard river market 102"
+    },
+    {
+      "id": "090df141-f9c0-58fc-bd0a-72ee5ad8f29a",
+      "name": "Volunteer festival studio 43"
+    },
+    {
+      "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5",
+      "name": "Orchard market river 56"
+    },
+    {
+      "id": "0aae3513-325f-57fa-84f6-eb329c11f33f",
+      "name": "Lantern festival studio 88"
+    },
+    {
+      "id": "0b1a07be-ca91-5e94-9b7a-6506e00441b2",
+      "name": "Harbor volunteer workshop 132"
+    },
+    {
+      "id": "0c243b89-f680-5d79-ab89-172f310c7225",
+      "name": "Market market market 80"
+    },
+    {
+      "id": "0cb88ecf-6c4a-54e6-992c-32b91324dbe3",
+      "name": "Lantern neighbors neighbors 53"
+    }
+  ],
+  "meta": {
+    "filter_count": 147
+  }
+}

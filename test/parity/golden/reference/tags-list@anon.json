@@ -1,0 +1,261 @@
+{
+  "key": "tags-list@anon",
+  "method": "GET",
+  "url": "/items/club_tags?fields=id%2Cname%2Ctranslations.name%2Ctranslations.languages_code\u0026sort=name",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "0cac35ea-8548-5384-932a-d830cf6cec87",
+      "name": "Astronomy",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Astronomy"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Astronomy (ID)"
+        }
+      ]
+    },
+    {
+      "id": "71ec7c0b-66c2-50eb-abcd-e15e10814b26",
+      "name": "Birdwatching",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Birdwatching"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Birdwatching (ID)"
+        }
+      ]
+    },
+    {
+      "id": "d2cf5cab-2f35-5af1-a22c-16880461ba89",
+      "name": "Chess",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Chess"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Chess (ID)"
+        }
+      ]
+    },
+    {
+      "id": "81b00f6e-833d-5d5f-a76b-48f5e5ed5262",
+      "name": "Choir",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Choir"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Choir (ID)"
+        }
+      ]
+    },
+    {
+      "id": "20ccc3c9-4fdc-57ea-a229-578447275053",
+      "name": "Climbing",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Climbing"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Climbing (ID)"
+        }
+      ]
+    },
+    {
+      "id": "25357289-1f20-5f61-90e0-e0d0624da437",
+      "name": "Coding",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Coding"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Coding (ID)"
+        }
+      ]
+    },
+    {
+      "id": "5e82c66a-bb64-5fe8-bb24-75f5cc70bbdf",
+      "name": "Cooking",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Cooking"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Cooking (ID)"
+        }
+      ]
+    },
+    {
+      "id": "21143a38-e1ce-59ec-b4a5-200e3d18f618",
+      "name": "Cycling",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Cycling"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Cycling (ID)"
+        }
+      ]
+    },
+    {
+      "id": "6136acbc-ddf0-53e8-86c5-4f252b905068",
+      "name": "Debate",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Debate"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Debate (ID)"
+        }
+      ]
+    },
+    {
+      "id": "3af5429c-55bc-5fea-8dab-fc775cb9659c",
+      "name": "Film",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Film"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Film (ID)"
+        }
+      ]
+    },
+    {
+      "id": "9ee14cfb-0668-5c24-aa9f-535222057878",
+      "name": "Gardening",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Gardening"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Gardening (ID)"
+        }
+      ]
+    },
+    {
+      "id": "19cca05e-d195-5a17-93a2-18573bcd4af1",
+      "name": "Knitting",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Knitting"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Knitting (ID)"
+        }
+      ]
+    },
+    {
+      "id": "061db873-c75c-5670-ad72-695d9e89cc80",
+      "name": "Photography",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Photography"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Photography (ID)"
+        }
+      ]
+    },
+    {
+      "id": "7a607982-32c9-52a9-9adc-a37dfb3f2a88",
+      "name": "Pottery",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Pottery"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Pottery (ID)"
+        }
+      ]
+    },
+    {
+      "id": "f2525cde-c9e1-5f85-b4fd-96d0d64934e7",
+      "name": "Robotics",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Robotics"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Robotics (ID)"
+        }
+      ]
+    },
+    {
+      "id": "1af0826d-696a-599b-9f4e-ef79ea4eab11",
+      "name": "Running",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Running"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Running (ID)"
+        }
+      ]
+    },
+    {
+      "id": "adb9639a-6f4e-5ffc-b504-79e8ca4aa63a",
+      "name": "Theater",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Theater"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Theater (ID)"
+        }
+      ]
+    },
+    {
+      "id": "5c5a3de4-98ae-52aa-a630-d42d88b32fe7",
+      "name": "Volunteering",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "name": "Volunteering"
+        },
+        {
+          "languages_code": "id-ID",
+          "name": "Volunteering (ID)"
+        }
+      ]
+    }
+  ]
+}

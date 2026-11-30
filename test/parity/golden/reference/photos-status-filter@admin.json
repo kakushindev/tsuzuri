@@ -1,0 +1,22 @@
+{
+  "key": "photos-status-filter@admin",
+  "method": "GET",
+  "url": "/items/photo_entries?filter=%7B%22status%22%3A%7B%22_eq%22%3A%22pending%22%7D%7D\u0026limit=1\u0026meta=filter_count%2Ctotal_count",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "caption": "Weekend archive studio studio workshop kitchen lantern bicycle festival harbor",
+      "date_created": "\u003cvolatile\u003e",
+      "date_updated": null,
+      "id": "028099fe-060b-5bd2-b752-f661149f1741",
+      "photo": "ecc05950-c69a-5b00-9583-59eeb70def12",
+      "status": "pending",
+      "title": "Workshop weekend"
+    }
+  ],
+  "meta": {
+    "filter_count": 15,
+    "total_count": 60
+  }
+}

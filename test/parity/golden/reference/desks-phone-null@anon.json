@@ -1,0 +1,21 @@
+{
+  "key": "desks-phone-null@anon",
+  "method": "GET",
+  "url": "/items/contact_desks?fields=desk\u0026filter=%7B%22phone_number%22%3A%7B%22_null%22%3Atrue%7D%7D\u0026sort=desk",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "desk": "Front Desk"
+    },
+    {
+      "desk": "Gym"
+    },
+    {
+      "desk": "Studio"
+    },
+    {
+      "desk": "Workshop"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "key": "coupons@newsroom",
+  "method": "GET",
+  "url": "/items/shop_coupons?sort=code",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

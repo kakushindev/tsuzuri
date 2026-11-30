@@ -1,0 +1,23 @@
+{
+  "key": "gql-filter-variables@admin",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "clubs": [
+      {
+        "code": "CLB001",
+        "id": "dff7187a-7e24-5a7d-a473-16ba6bcd6462"
+      },
+      {
+        "code": "CLB002",
+        "id": "409115d7-55ac-5ff7-b78f-a5a959e4993c"
+      },
+      {
+        "code": "CLB150",
+        "id": "860f53d5-641f-5657-a424-2db12352b4c2"
+      }
+    ]
+  }
+}

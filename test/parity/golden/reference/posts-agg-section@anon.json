@@ -1,0 +1,37 @@
+{
+  "key": "posts-agg-section@anon",
+  "method": "GET",
+  "url": "/items/news_posts?aggregate%5Bcount%5D=%2A\u0026groupBy%5B%5D=section\u0026sort=section",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "count": "11",
+      "section": "announcements"
+    },
+    {
+      "count": "6",
+      "section": "field-trips"
+    },
+    {
+      "count": "8",
+      "section": "open-day"
+    },
+    {
+      "count": "8",
+      "section": "shop"
+    },
+    {
+      "count": "10",
+      "section": "volunteering"
+    },
+    {
+      "count": "12",
+      "section": "workshops"
+    },
+    {
+      "count": "10",
+      "section": null
+    }
+  ]
+}

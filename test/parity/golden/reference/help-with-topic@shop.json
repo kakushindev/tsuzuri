@@ -1,0 +1,10 @@
+{
+  "key": "help-with-topic@shop",
+  "method": "GET",
+  "url": "/items/help_articles?fields=id%2Ctopic.name%2Ctranslations.question%2Ctranslations.languages_code\u0026limit=10\u0026sort=id",
+  "as": "shop",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

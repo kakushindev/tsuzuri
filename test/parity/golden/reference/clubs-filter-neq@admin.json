@@ -1,0 +1,24 @@
+{
+  "key": "clubs-filter-neq@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026filter=%7B%22code%22%3A%7B%22_neq%22%3A%22CLB007%22%7D%7D\u0026limit=5\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe"
+    },
+    {
+      "id": "03635d10-27c0-5cb9-885f-73f5ab28279e"
+    },
+    {
+      "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0"
+    },
+    {
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345"
+    },
+    {
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe"
+    }
+  ]
+}

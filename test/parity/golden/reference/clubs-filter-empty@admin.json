@@ -1,0 +1,69 @@
+{
+  "key": "clubs-filter-empty@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026filter=%7B%22email_handle%22%3A%7B%22_empty%22%3Atrue%7D%7D\u0026meta=filter_count\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "0aae3513-325f-57fa-84f6-eb329c11f33f"
+    },
+    {
+      "id": "0b1a07be-ca91-5e94-9b7a-6506e00441b2"
+    },
+    {
+      "id": "11dd08b7-f990-503f-92a6-8c4ef68a6e00"
+    },
+    {
+      "id": "216943cb-e6e2-50be-9560-b4af80e92e2d"
+    },
+    {
+      "id": "247a5f7f-c758-572a-b57b-db8a689a97cb"
+    },
+    {
+      "id": "30a9c46b-4674-5a9d-b906-db1284319b31"
+    },
+    {
+      "id": "3d9e6aeb-3ecf-5217-8887-6f08bae2cf51"
+    },
+    {
+      "id": "3e13447d-ae22-5ad5-bbc2-9a47d865022f"
+    },
+    {
+      "id": "490ab793-1e25-50d2-9e1d-538801094254"
+    },
+    {
+      "id": "85313d5b-a253-5d06-9a0c-4f9406701352"
+    },
+    {
+      "id": "8a397c6c-3a9e-5408-9a25-a7c81546af82"
+    },
+    {
+      "id": "9ebaae71-6032-5148-98db-0254900d72d7"
+    },
+    {
+      "id": "a316fd69-b681-59ff-b779-13464074755b"
+    },
+    {
+      "id": "a706b322-4dca-5152-946f-21644e2220d5"
+    },
+    {
+      "id": "b9d51c7b-cea9-521e-969f-95964080702f"
+    },
+    {
+      "id": "bd4ee7f5-5b48-513e-85c8-d57762eaa0e0"
+    },
+    {
+      "id": "bf891707-00f4-5821-b112-d1c4fcb4ba73"
+    },
+    {
+      "id": "e96d1465-cc5a-5b97-a38f-050ee70c3f19"
+    },
+    {
+      "id": "ec019d7c-d1ae-5e0c-ac99-76e0af5a9f13"
+    }
+  ],
+  "meta": {
+    "filter_count": 19
+  }
+}

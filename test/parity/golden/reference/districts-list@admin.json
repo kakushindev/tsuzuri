@@ -1,0 +1,57 @@
+{
+  "key": "districts-list@admin",
+  "method": "GET",
+  "url": "/items/districts?sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": 1,
+      "name": "North Quay"
+    },
+    {
+      "id": 2,
+      "name": "East Market"
+    },
+    {
+      "id": 3,
+      "name": "Old Town"
+    },
+    {
+      "id": 4,
+      "name": "Riverside"
+    },
+    {
+      "id": 5,
+      "name": "Hillcrest"
+    },
+    {
+      "id": 6,
+      "name": "Westgate"
+    },
+    {
+      "id": 7,
+      "name": "Harborside"
+    },
+    {
+      "id": 8,
+      "name": "Lakeview"
+    },
+    {
+      "id": 9,
+      "name": "Southbank"
+    },
+    {
+      "id": 10,
+      "name": "Mill Lane"
+    },
+    {
+      "id": 11,
+      "name": "Station Row"
+    },
+    {
+      "id": 12,
+      "name": "Parkside"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "key": "templates-by-slug@anon",
+  "method": "GET",
+  "url": "/items/message_templates?fields=slug%2Cchannel%2Cbody\u0026filter=%7B%22slug%22%3A%7B%22_eq%22%3A%22invitation-approval%22%7D%7D",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "body": "*[Harbor]* Print garden market kitchen bicycle theater garden archive library garden river neighbors {{token}}",
+      "channel": "email",
+      "slug": "invitation-approval"
+    }
+  ]
+}

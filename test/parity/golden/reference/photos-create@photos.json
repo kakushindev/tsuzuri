@@ -1,0 +1,8 @@
+{
+  "key": "photos-create@photos",
+  "method": "POST",
+  "url": "/items/photo_entries?fields=title%2Ccaption%2Cstatus",
+  "as": "photos",
+  "status": 204,
+  "data": ""
+}

@@ -1,0 +1,41 @@
+{
+  "key": "sessions-datetime-range@photos",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Cstarts_at\u0026filter=%7B%22starts_at%22%3A%7B%22_between%22%3A%5B%222026-09-05T10%3A00%3A00%22%2C%222026-09-05T13%3A00%3A00%22%5D%7D%7D\u0026sort=starts_at%2Cid",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "id": 3,
+      "starts_at": "2026-09-05T10:30:00"
+    },
+    {
+      "id": 13,
+      "starts_at": "2026-09-05T10:30:00"
+    },
+    {
+      "id": 4,
+      "starts_at": "2026-09-05T11:15:00"
+    },
+    {
+      "id": 14,
+      "starts_at": "2026-09-05T11:15:00"
+    },
+    {
+      "id": 5,
+      "starts_at": "2026-09-05T12:00:00"
+    },
+    {
+      "id": 15,
+      "starts_at": "2026-09-05T12:00:00"
+    },
+    {
+      "id": 6,
+      "starts_at": "2026-09-05T12:45:00"
+    },
+    {
+      "id": 16,
+      "starts_at": "2026-09-05T12:45:00"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "key": "clubs-filter-icontains@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cname\u0026filter=%7B%22name%22%3A%7B%22_icontains%22%3A%22CRAFT%22%7D%7D\u0026limit=10\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+      "name": "Bicycle craft weekend 153"
+    },
+    {
+      "id": "0af913c5-f55f-53ca-b232-226a71bbebd8",
+      "name": "Workshop studio craft 30"
+    },
+    {
+      "id": "0e9334ff-167f-5ba3-a586-5c267e01d005",
+      "name": "Theater kitchen craft 181"
+    },
+    {
+      "id": "11d70423-6e33-5b2a-a413-546faefa937c",
+      "name": "Lantern river craft 46"
+    },
+    {
+      "id": "11dd08b7-f990-503f-92a6-8c4ef68a6e00",
+      "name": "Craft volunteer lantern 143"
+    },
+    {
+      "id": "15c4d8ab-f28c-575f-a6ef-823c974d2cfe",
+      "name": "Craft workshop neighbors 158"
+    },
+    {
+      "id": "1c941840-a6cf-5018-a7c4-5bf32777c049",
+      "name": "Music craft theater 8"
+    },
+    {
+      "id": "3e13447d-ae22-5ad5-bbc2-9a47d865022f",
+      "name": "Weekend library craft 22"
+    },
+    {
+      "id": "4b4926ef-16f8-56be-b500-b6ebcd852833",
+      "name": "Craft volunteer festival 170"
+    },
+    {
+      "id": "500536c7-6bf7-520c-9c0b-78b466c9ddba",
+      "name": "Orchard print craft 51"
+    }
+  ]
+}

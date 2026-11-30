@@ -1,0 +1,53 @@
+{
+  "key": "rooms-seats-gte@anon",
+  "method": "GET",
+  "url": "/items/venue_rooms?fields=code%2Cseats\u0026filter=%7B%22seats%22%3A%7B%22_gte%22%3A150%7D%7D\u0026sort=-seats%2Ccode",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "code": "R-009",
+      "seats": 195
+    },
+    {
+      "code": "R-025",
+      "seats": 195
+    },
+    {
+      "code": "R-023",
+      "seats": 193
+    },
+    {
+      "code": "R-015",
+      "seats": 189
+    },
+    {
+      "code": "R-020",
+      "seats": 185
+    },
+    {
+      "code": "R-029",
+      "seats": 168
+    },
+    {
+      "code": "R-003",
+      "seats": 165
+    },
+    {
+      "code": "R-001",
+      "seats": 162
+    },
+    {
+      "code": "R-022",
+      "seats": 160
+    },
+    {
+      "code": "R-002",
+      "seats": 152
+    },
+    {
+      "code": "R-014",
+      "seats": 152
+    }
+  ]
+}

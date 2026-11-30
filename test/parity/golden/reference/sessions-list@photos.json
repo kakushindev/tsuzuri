@@ -1,0 +1,549 @@
+{
+  "key": "sessions-list@photos",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Cstatus%2Csort%2Cday%2Cstage%2Ctitle%2Cstarts_at%2Cends_at%2Croles\u0026sort=sort",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T09:40:00",
+      "id": 1,
+      "roles": [
+        "performer"
+      ],
+      "sort": 1,
+      "stage": "main",
+      "starts_at": "2026-09-05T09:00:00",
+      "status": "published",
+      "title": "Neighbors archive"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T10:25:00",
+      "id": 2,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 2,
+      "stage": "garden",
+      "starts_at": "2026-09-05T09:45:00",
+      "status": "published",
+      "title": "Music garden"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T11:10:00",
+      "id": 3,
+      "roles": [
+        "performer"
+      ],
+      "sort": 3,
+      "stage": "loft",
+      "starts_at": "2026-09-05T10:30:00",
+      "status": "draft",
+      "title": "Lantern festival"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T11:55:00",
+      "id": 4,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 4,
+      "stage": "main",
+      "starts_at": "2026-09-05T11:15:00",
+      "status": "archived",
+      "title": "Market workshop"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T12:40:00",
+      "id": 5,
+      "roles": [
+        "performer"
+      ],
+      "sort": 5,
+      "stage": "garden",
+      "starts_at": "2026-09-05T12:00:00",
+      "status": "published",
+      "title": "Garden theater"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T13:25:00",
+      "id": 6,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 6,
+      "stage": "loft",
+      "starts_at": "2026-09-05T12:45:00",
+      "status": "published",
+      "title": "Music kitchen"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T14:10:00",
+      "id": 7,
+      "roles": [
+        "performer"
+      ],
+      "sort": 7,
+      "stage": "main",
+      "starts_at": "2026-09-05T13:30:00",
+      "status": "draft",
+      "title": "Lantern river"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T14:55:00",
+      "id": 8,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 8,
+      "stage": "garden",
+      "starts_at": "2026-09-05T14:15:00",
+      "status": "archived",
+      "title": "Bicycle archive"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T15:40:00",
+      "id": 9,
+      "roles": [
+        "performer"
+      ],
+      "sort": 9,
+      "stage": "loft",
+      "starts_at": "2026-09-05T15:00:00",
+      "status": "published",
+      "title": "Neighbors craft"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T16:25:00",
+      "id": 10,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 10,
+      "stage": "main",
+      "starts_at": "2026-09-05T15:45:00",
+      "status": "published",
+      "title": "Music workshop"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T09:40:00",
+      "id": 11,
+      "roles": [
+        "performer"
+      ],
+      "sort": 11,
+      "stage": "garden",
+      "starts_at": "2026-09-05T09:00:00",
+      "status": "draft",
+      "title": "Festival volunteer"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T10:25:00",
+      "id": 12,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 12,
+      "stage": "loft",
+      "starts_at": "2026-09-05T09:45:00",
+      "status": "archived",
+      "title": "Neighbors print"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T11:10:00",
+      "id": 13,
+      "roles": [
+        "performer"
+      ],
+      "sort": 13,
+      "stage": "main",
+      "starts_at": "2026-09-05T10:30:00",
+      "status": "published",
+      "title": "Craft river"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T11:55:00",
+      "id": 14,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 14,
+      "stage": "garden",
+      "starts_at": "2026-09-05T11:15:00",
+      "status": "published",
+      "title": "Festival studio"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T12:40:00",
+      "id": 15,
+      "roles": [
+        "performer"
+      ],
+      "sort": 15,
+      "stage": "loft",
+      "starts_at": "2026-09-05T12:00:00",
+      "status": "draft",
+      "title": "Neighbors festival"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T13:25:00",
+      "id": 16,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 16,
+      "stage": "main",
+      "starts_at": "2026-09-05T12:45:00",
+      "status": "archived",
+      "title": "Festival archive"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T14:10:00",
+      "id": 17,
+      "roles": [
+        "performer"
+      ],
+      "sort": 17,
+      "stage": "garden",
+      "starts_at": "2026-09-05T13:30:00",
+      "status": "published",
+      "title": "Neighbors market"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T14:55:00",
+      "id": 18,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 18,
+      "stage": "loft",
+      "starts_at": "2026-09-05T14:15:00",
+      "status": "published",
+      "title": "Orchard festival"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T15:40:00",
+      "id": 19,
+      "roles": [
+        "performer"
+      ],
+      "sort": 19,
+      "stage": "main",
+      "starts_at": "2026-09-05T15:00:00",
+      "status": "draft",
+      "title": "Neighbors weekend"
+    },
+    {
+      "day": "day_1",
+      "ends_at": "2026-09-05T16:25:00",
+      "id": 20,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 20,
+      "stage": "garden",
+      "starts_at": "2026-09-05T15:45:00",
+      "status": "archived",
+      "title": "Garden weekend"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T09:40:00",
+      "id": 21,
+      "roles": [
+        "performer"
+      ],
+      "sort": 21,
+      "stage": "loft",
+      "starts_at": "2026-09-06T09:00:00",
+      "status": "published",
+      "title": "Weekend market"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T10:25:00",
+      "id": 22,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 22,
+      "stage": "main",
+      "starts_at": "2026-09-06T09:45:00",
+      "status": "published",
+      "title": "Kitchen workshop"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T11:10:00",
+      "id": 23,
+      "roles": [
+        "performer"
+      ],
+      "sort": 23,
+      "stage": "garden",
+      "starts_at": "2026-09-06T10:30:00",
+      "status": "draft",
+      "title": "Craft studio"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T11:55:00",
+      "id": 24,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 24,
+      "stage": "loft",
+      "starts_at": "2026-09-06T11:15:00",
+      "status": "archived",
+      "title": "Neighbors theater"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T12:40:00",
+      "id": 25,
+      "roles": [
+        "performer"
+      ],
+      "sort": 25,
+      "stage": "main",
+      "starts_at": "2026-09-06T12:00:00",
+      "status": "published",
+      "title": "Bicycle festival"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T13:25:00",
+      "id": 26,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 26,
+      "stage": "garden",
+      "starts_at": "2026-09-06T12:45:00",
+      "status": "published",
+      "title": "Lantern music"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T14:10:00",
+      "id": 27,
+      "roles": [
+        "performer"
+      ],
+      "sort": 27,
+      "stage": "loft",
+      "starts_at": "2026-09-06T13:30:00",
+      "status": "draft",
+      "title": "Market library"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T14:55:00",
+      "id": 28,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 28,
+      "stage": "main",
+      "starts_at": "2026-09-06T14:15:00",
+      "status": "archived",
+      "title": "Weekend market"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T15:40:00",
+      "id": 29,
+      "roles": [
+        "performer"
+      ],
+      "sort": 29,
+      "stage": "garden",
+      "starts_at": "2026-09-06T15:00:00",
+      "status": "published",
+      "title": "Volunteer volunteer"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T16:25:00",
+      "id": 30,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 30,
+      "stage": "loft",
+      "starts_at": "2026-09-06T15:45:00",
+      "status": "published",
+      "title": "River music"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T09:40:00",
+      "id": 31,
+      "roles": [
+        "performer"
+      ],
+      "sort": 31,
+      "stage": "main",
+      "starts_at": "2026-09-06T09:00:00",
+      "status": "draft",
+      "title": "Bicycle studio"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T10:25:00",
+      "id": 32,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 32,
+      "stage": "garden",
+      "starts_at": "2026-09-06T09:45:00",
+      "status": "archived",
+      "title": "Theater weekend"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T11:10:00",
+      "id": 33,
+      "roles": [
+        "performer"
+      ],
+      "sort": 33,
+      "stage": "loft",
+      "starts_at": "2026-09-06T10:30:00",
+      "status": "published",
+      "title": "Harbor bicycle"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T11:55:00",
+      "id": 34,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 34,
+      "stage": "main",
+      "starts_at": "2026-09-06T11:15:00",
+      "status": "published",
+      "title": "River festival"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T12:40:00",
+      "id": 35,
+      "roles": [
+        "performer"
+      ],
+      "sort": 35,
+      "stage": "garden",
+      "starts_at": "2026-09-06T12:00:00",
+      "status": "draft",
+      "title": "River harbor"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T13:25:00",
+      "id": 36,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 36,
+      "stage": "loft",
+      "starts_at": "2026-09-06T12:45:00",
+      "status": "archived",
+      "title": "Market craft"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T14:10:00",
+      "id": 37,
+      "roles": [
+        "performer"
+      ],
+      "sort": 37,
+      "stage": "main",
+      "starts_at": "2026-09-06T13:30:00",
+      "status": "published",
+      "title": "Craft volunteer"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T14:55:00",
+      "id": 38,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 38,
+      "stage": "garden",
+      "starts_at": "2026-09-06T14:15:00",
+      "status": "published",
+      "title": "Archive kitchen"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T15:40:00",
+      "id": 39,
+      "roles": [
+        "performer"
+      ],
+      "sort": 39,
+      "stage": "loft",
+      "starts_at": "2026-09-06T15:00:00",
+      "status": "draft",
+      "title": "Volunteer lantern"
+    },
+    {
+      "day": "day_2",
+      "ends_at": "2026-09-06T16:25:00",
+      "id": 40,
+      "roles": [
+        "performer",
+        "host"
+      ],
+      "sort": 40,
+      "stage": "main",
+      "starts_at": "2026-09-06T15:45:00",
+      "status": "archived",
+      "title": "Archive music"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "key": "votes-agg@admin",
+  "method": "GET",
+  "url": "/items/poll_votes?aggregate%5Bcount%5D=%2A\u0026groupBy%5B%5D=option_name\u0026sort=option_name",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "count": "14",
+      "option_name": "Option 01"
+    },
+    {
+      "count": "6",
+      "option_name": "Option 02"
+    },
+    {
+      "count": "11",
+      "option_name": "Option 03"
+    },
+    {
+      "count": "6",
+      "option_name": "Option 04"
+    },
+    {
+      "count": "7",
+      "option_name": "Option 05"
+    },
+    {
+      "count": "9",
+      "option_name": "Option 06"
+    },
+    {
+      "count": "12",
+      "option_name": "Option 07"
+    },
+    {
+      "count": "8",
+      "option_name": "Option 08"
+    },
+    {
+      "count": "11",
+      "option_name": "Option 09"
+    },
+    {
+      "count": "7",
+      "option_name": "Option 10"
+    },
+    {
+      "count": "2",
+      "option_name": "Option 11"
+    },
+    {
+      "count": "7",
+      "option_name": "Option 12"
+    }
+  ]
+}

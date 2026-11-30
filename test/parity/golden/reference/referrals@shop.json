@@ -1,0 +1,84 @@
+{
+  "key": "referrals@shop",
+  "method": "GET",
+  "url": "/items/shop_referrals?fields=code%2Creferrer%2CMaxUses\u0026sort=code",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "MaxUses": -1,
+      "code": "REF000",
+      "referrer": "Music lantern"
+    },
+    {
+      "MaxUses": 5,
+      "code": "REF001",
+      "referrer": "Lantern archive"
+    },
+    {
+      "MaxUses": 20,
+      "code": "REF002",
+      "referrer": "Library archive"
+    },
+    {
+      "MaxUses": -1,
+      "code": "REF003",
+      "referrer": "Bicycle library"
+    },
+    {
+      "MaxUses": 5,
+      "code": "REF004",
+      "referrer": "Bicycle harbor"
+    },
+    {
+      "MaxUses": 20,
+      "code": "REF005",
+      "referrer": "Market theater"
+    },
+    {
+      "MaxUses": -1,
+      "code": "REF006",
+      "referrer": "River studio"
+    },
+    {
+      "MaxUses": 5,
+      "code": "REF007",
+      "referrer": "Festival volunteer"
+    },
+    {
+      "MaxUses": 20,
+      "code": "REF008",
+      "referrer": "Volunteer print"
+    },
+    {
+      "MaxUses": -1,
+      "code": "REF009",
+      "referrer": "Festival festival"
+    },
+    {
+      "MaxUses": 5,
+      "code": "REF010",
+      "referrer": "Orchard print"
+    },
+    {
+      "MaxUses": 20,
+      "code": "REF011",
+      "referrer": "Music library"
+    },
+    {
+      "MaxUses": -1,
+      "code": "REF012",
+      "referrer": "Library garden"
+    },
+    {
+      "MaxUses": 5,
+      "code": "REF013",
+      "referrer": "Neighbors market"
+    },
+    {
+      "MaxUses": 20,
+      "code": "REF014",
+      "referrer": "Garden kitchen"
+    }
+  ]
+}

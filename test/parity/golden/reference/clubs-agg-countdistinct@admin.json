@@ -1,0 +1,14 @@
+{
+  "key": "clubs-agg-countdistinct@admin",
+  "method": "GET",
+  "url": "/items/clubs?aggregate%5BcountDistinct%5D=category",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "countDistinct": {
+        "category": "6"
+      }
+    }
+  ]
+}

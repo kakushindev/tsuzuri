@@ -1,0 +1,13 @@
+{
+  "key": "clubs-filter-ends@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cname\u0026filter=%7B%22name%22%3A%7B%22_ends_with%22%3A%22+7%22%7D%7D\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "73b1f151-fc80-585c-bfc9-f061fa10da76",
+      "name": "Bicycle print library 7"
+    }
+  ]
+}

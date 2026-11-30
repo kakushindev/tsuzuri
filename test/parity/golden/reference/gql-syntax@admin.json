@@ -1,0 +1,10 @@
+{
+  "key": "gql-syntax@admin",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "admin",
+  "status": 400,
+  "errorCodes": [
+    "GRAPHQL_VALIDATION"
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "key": "clubs-o2m-tags@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Ctags.tag.name\u0026limit=10\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+      "tags": [
+        {
+          "tag": {
+            "name": "Coding"
+          }
+        }
+      ]
+    },
+    {
+      "id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+      "tags": [
+        {
+          "tag": {
+            "name": "Choir"
+          }
+        },
+        {
+          "tag": {
+            "name": "Pottery"
+          }
+        },
+        {
+          "tag": {
+            "name": "Chess"
+          }
+        }
+      ]
+    },
+    {
+      "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+      "tags": [
+        {
+          "tag": {
+            "name": "Cooking"
+          }
+        }
+      ]
+    },
+    {
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345",
+      "tags": [
+        {
+          "tag": {
+            "name": "Theater"
+          }
+        },
+        {
+          "tag": {
+            "name": "Film"
+          }
+        },
+        {
+          "tag": {
+            "name": "Running"
+          }
+        }
+      ]
+    },
+    {
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+      "tags": [
+        {
+          "tag": {
+            "name": "Theater"
+          }
+        },
+        {
+          "tag": {
+            "name": "Photography"
+          }
+        },
+        {
+          "tag": {
+            "name": "Cooking"
+          }
+        }
+      ]
+    },
+    {
+      "id": "08c03500-e61b-5a10-bdde-85197806e2ca",
+      "tags": [
+        {
+          "tag": {
+            "name": "Gardening"
+          }
+        },
+        {
+          "tag": {
+            "name": "Running"
+          }
+        }
+      ]
+    },
+    {
+      "id": "090df141-f9c0-58fc-bd0a-72ee5ad8f29a",
+      "tags": [
+        {
+          "tag": {
+            "name": "Theater"
+          }
+        },
+        {
+          "tag": {
+            "name": "Photography"
+          }
+        }
+      ]
+    },
+    {
+      "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5",
+      "tags": [
+        {
+          "tag": {
+            "name": "Running"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0aae3513-325f-57fa-84f6-eb329c11f33f",
+      "tags": [
+        {
+          "tag": {
+            "name": "Knitting"
+          }
+        },
+        {
+          "tag": {
+            "name": "Coding"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0af913c5-f55f-53ca-b232-226a71bbebd8",
+      "tags": [
+        {
+          "tag": {
+            "name": "Coding"
+          }
+        }
+      ]
+    }
+  ]
+}

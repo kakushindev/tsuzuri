@@ -1,0 +1,11 @@
+{
+  "key": "files-detail-root@photos",
+  "method": "GET",
+  "url": "/files/e0bb9fe4-b529-58ba-b1a8-a2c66403aaac?fields=id%2Ctype",
+  "as": "photos",
+  "status": 200,
+  "data": {
+    "id": "e0bb9fe4-b529-58ba-b1a8-a2c66403aaac",
+    "type": "application/octet-stream"
+  }
+}

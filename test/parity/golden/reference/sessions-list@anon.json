@@ -1,0 +1,10 @@
+{
+  "key": "sessions-list@anon",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Cstatus%2Csort%2Cday%2Cstage%2Ctitle%2Cstarts_at%2Cends_at%2Croles\u0026sort=sort",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

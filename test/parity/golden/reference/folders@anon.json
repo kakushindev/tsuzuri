@@ -1,0 +1,10 @@
+{
+  "key": "folders@anon",
+  "method": "GET",
+  "url": "/folders?fields=id%2Cname%2Cparent\u0026sort=name",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

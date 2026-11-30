@@ -1,0 +1,87 @@
+{
+  "key": "clubs-agg-group@admin",
+  "method": "GET",
+  "url": "/items/clubs?aggregate%5Bcount%5D=id\u0026groupBy%5B%5D=district\u0026sort=district",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "count": {
+        "id": "17"
+      },
+      "district": 1
+    },
+    {
+      "count": {
+        "id": "16"
+      },
+      "district": 2
+    },
+    {
+      "count": {
+        "id": "14"
+      },
+      "district": 3
+    },
+    {
+      "count": {
+        "id": "14"
+      },
+      "district": 4
+    },
+    {
+      "count": {
+        "id": "17"
+      },
+      "district": 5
+    },
+    {
+      "count": {
+        "id": "11"
+      },
+      "district": 6
+    },
+    {
+      "count": {
+        "id": "10"
+      },
+      "district": 7
+    },
+    {
+      "count": {
+        "id": "10"
+      },
+      "district": 8
+    },
+    {
+      "count": {
+        "id": "8"
+      },
+      "district": 9
+    },
+    {
+      "count": {
+        "id": "12"
+      },
+      "district": 10
+    },
+    {
+      "count": {
+        "id": "9"
+      },
+      "district": 11
+    },
+    {
+      "count": {
+        "id": "12"
+      },
+      "district": 12
+    },
+    {
+      "count": {
+        "id": "50"
+      },
+      "district": null
+    }
+  ]
+}

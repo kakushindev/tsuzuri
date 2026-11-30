@@ -1,0 +1,42 @@
+{
+  "key": "clubs-filter-null@anon",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026filter=%7B%22district%22%3A%7B%22_null%22%3Atrue%7D%7D\u0026limit=10\u0026meta=filter_count\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345"
+    },
+    {
+      "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5"
+    },
+    {
+      "id": "0aae3513-325f-57fa-84f6-eb329c11f33f"
+    },
+    {
+      "id": "0b1a07be-ca91-5e94-9b7a-6506e00441b2"
+    },
+    {
+      "id": "0c243b89-f680-5d79-ab89-172f310c7225"
+    },
+    {
+      "id": "0d099ff6-76aa-5e56-b3e9-3bd3d7c40e6f"
+    },
+    {
+      "id": "1c941840-a6cf-5018-a7c4-5bf32777c049"
+    },
+    {
+      "id": "371de457-20c8-59d7-9b55-2b287f4c907b"
+    },
+    {
+      "id": "396bd6bf-5a94-55ae-9c30-55857872be67"
+    },
+    {
+      "id": "3c0f18ce-1755-54a8-8617-5100d084109b"
+    }
+  ],
+  "meta": {
+    "filter_count": 50
+  }
+}

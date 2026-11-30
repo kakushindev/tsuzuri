@@ -1,0 +1,14 @@
+{
+  "key": "gql-club-by-id@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "clubs_by_id": {
+      "district": null,
+      "id": "bf891707-00f4-5821-b112-d1c4fcb4ba73",
+      "name": "Lantern market market 0"
+    }
+  }
+}

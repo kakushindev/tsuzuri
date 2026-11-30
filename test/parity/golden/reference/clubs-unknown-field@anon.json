@@ -1,0 +1,10 @@
+{
+  "key": "clubs-unknown-field@anon",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cdoes_not_exist",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

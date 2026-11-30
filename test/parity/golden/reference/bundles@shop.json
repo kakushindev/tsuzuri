@@ -1,0 +1,152 @@
+{
+  "key": "bundles@shop",
+  "method": "GET",
+  "url": "/items/shop_bundles?fields=id%2Cname%2Cprice%2Citems.quantity%2Citems.variant.title%2Citems.variant.product.name\u0026sort=price",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "id": "22c40004-9881-5ad0-a5ce-522b6fe0cc17",
+      "items": [
+        {
+          "quantity": 2,
+          "variant": {
+            "product": {
+              "name": "Orchard neighbors"
+            },
+            "title": "Orchard neighbors S"
+          }
+        },
+        {
+          "quantity": 1,
+          "variant": {
+            "product": {
+              "name": "Market theater"
+            },
+            "title": "Market theater M"
+          }
+        }
+      ],
+      "name": "Bundle Music music",
+      "price": 5000
+    },
+    {
+      "id": "43857b1b-800f-594b-af13-75a28c60521d",
+      "items": [
+        {
+          "quantity": 2,
+          "variant": {
+            "product": {
+              "name": "Bicycle library"
+            },
+            "title": "Bicycle library M"
+          }
+        },
+        {
+          "quantity": 3,
+          "variant": {
+            "product": {
+              "name": "Bicycle library"
+            },
+            "title": "Bicycle library S"
+          }
+        },
+        {
+          "quantity": 1,
+          "variant": {
+            "product": {
+              "name": "Theater festival"
+            },
+            "title": "Theater festival S"
+          }
+        }
+      ],
+      "name": "Bundle Bicycle market",
+      "price": 6000
+    },
+    {
+      "id": "4b91a539-fcd1-5f4f-8597-c1ca53697c27",
+      "items": [
+        {
+          "quantity": 2,
+          "variant": {
+            "product": {
+              "name": "Festival kitchen"
+            },
+            "title": "Festival kitchen S"
+          }
+        },
+        {
+          "quantity": 1,
+          "variant": {
+            "product": {
+              "name": "Workshop market"
+            },
+            "title": "Workshop market L"
+          }
+        }
+      ],
+      "name": "Bundle Lantern theater",
+      "price": 7000
+    },
+    {
+      "id": "16aa435d-b3aa-5f12-875e-820abee25a91",
+      "items": [
+        {
+          "quantity": 1,
+          "variant": {
+            "product": {
+              "name": "Market kitchen"
+            },
+            "title": "Market kitchen S"
+          }
+        },
+        {
+          "quantity": 3,
+          "variant": {
+            "product": {
+              "name": "Festival theater"
+            },
+            "title": "Festival theater S"
+          }
+        },
+        {
+          "quantity": 2,
+          "variant": {
+            "product": {
+              "name": "Festival river"
+            },
+            "title": "Festival river M"
+          }
+        }
+      ],
+      "name": "Bundle Weekend weekend",
+      "price": 8000
+    },
+    {
+      "id": "6015f1bc-e639-50d4-9c87-eb7a86f0afae",
+      "items": [
+        {
+          "quantity": 1,
+          "variant": {
+            "product": {
+              "name": "Workshop theater"
+            },
+            "title": "Workshop theater S"
+          }
+        },
+        {
+          "quantity": 2,
+          "variant": {
+            "product": {
+              "name": "Market market"
+            },
+            "title": "Market market M"
+          }
+        }
+      ],
+      "name": "Bundle Library volunteer",
+      "price": 9000
+    }
+  ]
+}

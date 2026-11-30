@@ -1,0 +1,41 @@
+{
+  "key": "gql-filter-relational@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "clubs": [
+      {
+        "category": {
+          "name": "Sports"
+        },
+        "id": "0aae3513-325f-57fa-84f6-eb329c11f33f"
+      },
+      {
+        "category": {
+          "name": "Sports"
+        },
+        "id": "0b1a07be-ca91-5e94-9b7a-6506e00441b2"
+      },
+      {
+        "category": {
+          "name": "Sports"
+        },
+        "id": "0e9334ff-167f-5ba3-a586-5c267e01d005"
+      },
+      {
+        "category": {
+          "name": "Sports"
+        },
+        "id": "1f2b4833-d432-5c68-a64e-9dffd4602a49"
+      },
+      {
+        "category": {
+          "name": "Sports"
+        },
+        "id": "33d3b58f-9875-58fe-aa83-acd2aff15c76"
+      }
+    ]
+  }
+}

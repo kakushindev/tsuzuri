@@ -1,0 +1,16 @@
+{
+  "key": "clubs-meta-counts@anon",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026filter=%7B%22district%22%3A%7B%22_nnull%22%3Atrue%7D%7D\u0026limit=1\u0026meta=total_count%2Cfilter_count\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe"
+    }
+  ],
+  "meta": {
+    "filter_count": 150,
+    "total_count": 200
+  }
+}

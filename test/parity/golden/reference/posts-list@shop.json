@@ -1,0 +1,10 @@
+{
+  "key": "posts-list@shop",
+  "method": "GET",
+  "url": "/items/news_posts?fields=id%2Cplace%2Csection%2Ccover\u0026limit=20\u0026sort=id",
+  "as": "shop",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

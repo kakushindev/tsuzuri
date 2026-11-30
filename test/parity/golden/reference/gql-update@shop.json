@@ -1,0 +1,13 @@
+{
+  "key": "gql-update@shop",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "update_shop_coupons_item": {
+      "code": "PARITY02",
+      "uses_left": 7
+    }
+  }
+}

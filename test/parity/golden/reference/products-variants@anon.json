@@ -1,0 +1,10 @@
+{
+  "key": "products-variants@anon",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id%2Cname%2Cvariants.title%2Cvariants.price%2Cvariants.stock\u0026limit=5\u0026sort=id",
+  "as": "anon",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

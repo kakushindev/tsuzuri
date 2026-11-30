@@ -1,0 +1,24 @@
+{
+  "key": "clubs-offset@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026limit=7\u0026offset=195\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "f9ee669c-84f3-5052-a525-c9449eca5119"
+    },
+    {
+      "id": "fa02f9a4-a062-5bfa-872d-5e97d9a4229b"
+    },
+    {
+      "id": "fa046889-d4e8-5507-abce-ad631de581dd"
+    },
+    {
+      "id": "fdb6770b-34a4-5d60-82e2-4e67ba487387"
+    },
+    {
+      "id": "ffdd7442-336b-5315-bdad-7e98898e480a"
+    }
+  ]
+}

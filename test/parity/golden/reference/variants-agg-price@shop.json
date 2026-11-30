@@ -1,0 +1,54 @@
+{
+  "key": "variants-agg-price@shop",
+  "method": "GET",
+  "url": "/items/shop_variants?aggregate%5Bavg%5D=price\u0026aggregate%5Bmax%5D=price\u0026groupBy%5B%5D=product\u0026limit=5\u0026sort=product",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "avg": {
+        "price": "7500.0000000000000000"
+      },
+      "max": {
+        "price": 9500
+      },
+      "product": "00c4889f-f34e-5751-b01a-6683559dfe54"
+    },
+    {
+      "avg": {
+        "price": "4833.3333333333333333"
+      },
+      "max": {
+        "price": 7500
+      },
+      "product": "018a5631-de33-599e-b51d-bd521816e63c"
+    },
+    {
+      "avg": {
+        "price": "5833.3333333333333333"
+      },
+      "max": {
+        "price": 8500
+      },
+      "product": "264677d5-4944-5a68-96da-3d0968e3b91c"
+    },
+    {
+      "avg": {
+        "price": "7333.3333333333333333"
+      },
+      "max": {
+        "price": 10500
+      },
+      "product": "2ad6014a-6f7d-5911-b0b4-88b0440aceeb"
+    },
+    {
+      "avg": {
+        "price": "3875.0000000000000000"
+      },
+      "max": {
+        "price": 7000
+      },
+      "product": "3c9707e9-7690-5535-bae2-c63feaf57f8c"
+    }
+  ]
+}

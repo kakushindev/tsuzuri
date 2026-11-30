@@ -1,0 +1,30 @@
+{
+  "key": "photos-photo@photos",
+  "method": "GET",
+  "url": "/items/photo_entries?fields=id%2Cphoto.type%2Cphoto.folder\u0026limit=3\u0026sort=id",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "id": "0645bda1-ef51-5e9f-8622-e79a8ee56f9d",
+      "photo": {
+        "folder": null,
+        "type": "application/octet-stream"
+      }
+    },
+    {
+      "id": "0e6ff443-aa04-58db-bc5a-346a6463d616",
+      "photo": {
+        "folder": null,
+        "type": "application/octet-stream"
+      }
+    },
+    {
+      "id": "14621213-f73c-533a-81bd-5fdd4ca3174a",
+      "photo": {
+        "folder": null,
+        "type": "application/octet-stream"
+      }
+    }
+  ]
+}

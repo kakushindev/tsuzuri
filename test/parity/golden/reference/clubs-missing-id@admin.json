@@ -1,0 +1,10 @@
+{
+  "key": "clubs-missing-id@admin",
+  "method": "GET",
+  "url": "/items/clubs/00000000-0000-5000-8000-000000000000",
+  "as": "admin",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

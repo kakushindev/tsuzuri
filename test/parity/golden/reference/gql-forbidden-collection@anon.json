@@ -1,0 +1,10 @@
+{
+  "key": "gql-forbidden-collection@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 400,
+  "errorCodes": [
+    "GRAPHQL_VALIDATION"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "key": "clubs-filter-between@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cdistrict\u0026filter=%7B%22district%22%3A%7B%22_between%22%3A%5B3%2C5%5D%7D%7D\u0026limit=10\u0026meta=filter_count\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "district": 5,
+      "id": "0af913c5-f55f-53ca-b232-226a71bbebd8"
+    },
+    {
+      "district": 3,
+      "id": "0cb88ecf-6c4a-54e6-992c-32b91324dbe3"
+    },
+    {
+      "district": 5,
+      "id": "11d70423-6e33-5b2a-a413-546faefa937c"
+    },
+    {
+      "district": 5,
+      "id": "131deb35-f65a-5d54-ac58-eb01a5ef79a4"
+    },
+    {
+      "district": 5,
+      "id": "1aecb215-93d8-5e22-bb99-ccba453c064e"
+    },
+    {
+      "district": 5,
+      "id": "1b2c22c8-30dc-5917-be70-5ef1230e6ee7"
+    },
+    {
+      "district": 4,
+      "id": "247a5f7f-c758-572a-b57b-db8a689a97cb"
+    },
+    {
+      "district": 5,
+      "id": "30a9c46b-4674-5a9d-b906-db1284319b31"
+    },
+    {
+      "district": 4,
+      "id": "3233a7e1-baea-5566-a81c-0801418a641b"
+    },
+    {
+      "district": 5,
+      "id": "33d3b58f-9875-58fe-aa83-acd2aff15c76"
+    }
+  ],
+  "meta": {
+    "filter_count": 45
+  }
+}

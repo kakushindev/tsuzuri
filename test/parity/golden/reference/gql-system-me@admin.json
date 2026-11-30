@@ -1,0 +1,16 @@
+{
+  "key": "gql-system-me@admin",
+  "method": "POST",
+  "url": "/graphql/system",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "users_me": {
+      "email": "parity-admin@example.com",
+      "first_name": "Admin",
+      "role": {
+        "name": "Administrator"
+      }
+    }
+  }
+}

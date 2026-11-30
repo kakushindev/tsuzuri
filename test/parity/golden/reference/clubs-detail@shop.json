@@ -1,0 +1,10 @@
+{
+  "key": "clubs-detail@shop",
+  "method": "GET",
+  "url": "/items/clubs/bf891707-00f4-5821-b112-d1c4fcb4ba73",
+  "as": "shop",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

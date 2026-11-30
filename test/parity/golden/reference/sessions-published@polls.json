@@ -1,0 +1,10 @@
+{
+  "key": "sessions-published@polls",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Ctitle%2Cstage\u0026filter=%7B%22status%22%3A%7B%22_eq%22%3A%22published%22%7D%7D\u0026meta=filter_count\u0026sort=sort",
+  "as": "polls",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

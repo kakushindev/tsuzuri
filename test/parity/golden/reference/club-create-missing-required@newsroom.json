@@ -1,0 +1,10 @@
+{
+  "key": "club-create-missing-required@newsroom",
+  "method": "POST",
+  "url": "/items/clubs",
+  "as": "newsroom",
+  "status": 400,
+  "errorCodes": [
+    "FAILED_VALIDATION"
+  ]
+}

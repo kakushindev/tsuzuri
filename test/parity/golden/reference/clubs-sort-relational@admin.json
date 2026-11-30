@@ -1,0 +1,69 @@
+{
+  "key": "clubs-sort-relational@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Ccategory.name\u0026limit=10\u0026sort=category.name%2Cid",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "090df141-f9c0-58fc-bd0a-72ee5ad8f29a"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "131deb35-f65a-5d54-ac58-eb01a5ef79a4"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "216943cb-e6e2-50be-9560-b4af80e92e2d"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "30a9c46b-4674-5a9d-b906-db1284319b31"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "371de457-20c8-59d7-9b55-2b287f4c907b"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "3c0f18ce-1755-54a8-8617-5100d084109b"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "3d9e6aeb-3ecf-5217-8887-6f08bae2cf51"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "id": "490ab793-1e25-50d2-9e1d-538801094254"
+    }
+  ]
+}

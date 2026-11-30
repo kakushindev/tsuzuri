@@ -1,0 +1,99 @@
+{
+  "key": "help-topics@anon",
+  "method": "GET",
+  "url": "/items/help_topics?fields=id%2Cname%2Ctranslations.%2A\u0026sort=name",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "6188bcda-6900-534b-93dc-dba797a85149",
+      "name": "Topic 1",
+      "translations": [
+        {
+          "help_topics_id": "6188bcda-6900-534b-93dc-dba797a85149",
+          "id": 1,
+          "label": "[en-US] Topic 1",
+          "languages_code": "en-US"
+        },
+        {
+          "help_topics_id": "6188bcda-6900-534b-93dc-dba797a85149",
+          "id": 2,
+          "label": "[id-ID] Topic 1",
+          "languages_code": "id-ID"
+        }
+      ]
+    },
+    {
+      "id": "3fbd9cd5-77b3-5cd0-bd3c-84b7adf8710d",
+      "name": "Topic 2",
+      "translations": [
+        {
+          "help_topics_id": "3fbd9cd5-77b3-5cd0-bd3c-84b7adf8710d",
+          "id": 3,
+          "label": "[en-US] Topic 2",
+          "languages_code": "en-US"
+        },
+        {
+          "help_topics_id": "3fbd9cd5-77b3-5cd0-bd3c-84b7adf8710d",
+          "id": 4,
+          "label": "[id-ID] Topic 2",
+          "languages_code": "id-ID"
+        }
+      ]
+    },
+    {
+      "id": "490b6e51-9f0e-5bf8-8b3b-848fa7fd093d",
+      "name": "Topic 3",
+      "translations": [
+        {
+          "help_topics_id": "490b6e51-9f0e-5bf8-8b3b-848fa7fd093d",
+          "id": 5,
+          "label": "[en-US] Topic 3",
+          "languages_code": "en-US"
+        },
+        {
+          "help_topics_id": "490b6e51-9f0e-5bf8-8b3b-848fa7fd093d",
+          "id": 6,
+          "label": "[id-ID] Topic 3",
+          "languages_code": "id-ID"
+        }
+      ]
+    },
+    {
+      "id": "dbb079dc-f857-5957-a4b7-8dfbb871fc49",
+      "name": "Topic 4",
+      "translations": [
+        {
+          "help_topics_id": "dbb079dc-f857-5957-a4b7-8dfbb871fc49",
+          "id": 7,
+          "label": "[en-US] Topic 4",
+          "languages_code": "en-US"
+        },
+        {
+          "help_topics_id": "dbb079dc-f857-5957-a4b7-8dfbb871fc49",
+          "id": 8,
+          "label": "[id-ID] Topic 4",
+          "languages_code": "id-ID"
+        }
+      ]
+    },
+    {
+      "id": "25509d2f-0f31-5f06-942d-9d66145c9ea2",
+      "name": "Topic 5",
+      "translations": [
+        {
+          "help_topics_id": "25509d2f-0f31-5f06-942d-9d66145c9ea2",
+          "id": 9,
+          "label": "[en-US] Topic 5",
+          "languages_code": "en-US"
+        },
+        {
+          "help_topics_id": "25509d2f-0f31-5f06-942d-9d66145c9ea2",
+          "id": 10,
+          "label": "[id-ID] Topic 5",
+          "languages_code": "id-ID"
+        }
+      ]
+    }
+  ]
+}

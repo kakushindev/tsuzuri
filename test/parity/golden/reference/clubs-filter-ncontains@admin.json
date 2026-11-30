@@ -1,0 +1,105 @@
+{
+  "key": "clubs-filter-ncontains@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id\u0026filter=%7B%22name%22%3A%7B%22_ncontains%22%3A%22a%22%7D%7D\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345"
+    },
+    {
+      "id": "30a9c46b-4674-5a9d-b906-db1284319b31"
+    },
+    {
+      "id": "396918a1-b230-5896-8c59-a6ab88e25c33"
+    },
+    {
+      "id": "42c763ba-1396-5989-90fa-b5043df3e1d4"
+    },
+    {
+      "id": "4e6dd220-4b8b-5108-ad94-28ed334aa6af"
+    },
+    {
+      "id": "53ab5c4a-f29f-561e-a253-a81956a494b5"
+    },
+    {
+      "id": "549f7bba-5a55-5917-a850-5fd315f63cb5"
+    },
+    {
+      "id": "572496d4-1823-5f50-815c-beff10fcc94e"
+    },
+    {
+      "id": "6d16ceb0-4865-5f2b-a88c-e2ae3999e481"
+    },
+    {
+      "id": "6ea1378e-9ffd-56e4-ab05-e43e34a05934"
+    },
+    {
+      "id": "6f0f63ae-8caf-5520-bce9-14eb8903582e"
+    },
+    {
+      "id": "78115ab2-99d2-5fc6-b662-06131444f019"
+    },
+    {
+      "id": "8469f19a-0bbd-552c-94f3-bd6356e39a75"
+    },
+    {
+      "id": "885937e4-701b-55d6-8733-08c8b71884bb"
+    },
+    {
+      "id": "89d5883e-07ae-546c-9ca7-47b05c912200"
+    },
+    {
+      "id": "9c16b0f0-c2bd-5b97-8773-2c5976d03bb4"
+    },
+    {
+      "id": "9c3fb8ae-6e44-5e77-9dc4-ec98fcb6657d"
+    },
+    {
+      "id": "a3f4199a-3bdc-5af2-8818-eb34e8cdf878"
+    },
+    {
+      "id": "a5a201db-c545-57b5-b500-f55d319fd4d8"
+    },
+    {
+      "id": "a966682e-ba2c-5330-bd6d-d45dc1f1e67d"
+    },
+    {
+      "id": "acba4aef-db20-59ee-a1b1-dc0420018391"
+    },
+    {
+      "id": "b164e677-296a-5225-8d18-eed8597a6e1f"
+    },
+    {
+      "id": "b52c0a6c-4ca6-5af8-bee4-b4b4b9be3617"
+    },
+    {
+      "id": "c8d85e14-cd45-5def-a1e2-67287c1b9024"
+    },
+    {
+      "id": "cb52f2c2-fb3b-57f0-af93-c49a875c7988"
+    },
+    {
+      "id": "cbce150b-c3d0-5337-a5f7-168b27f7b7b3"
+    },
+    {
+      "id": "ccc1d861-fb25-5492-8108-66f417e16f3f"
+    },
+    {
+      "id": "d7644590-1a6b-5e2d-aa19-fb6c0f7d440a"
+    },
+    {
+      "id": "d806b04a-7fc6-583e-b0c6-1585ff9d1f75"
+    },
+    {
+      "id": "db8450f0-f754-524c-b1c0-85423cc4b51e"
+    },
+    {
+      "id": "f0481dbb-c765-56d5-9207-e4bb5e367f7e"
+    },
+    {
+      "id": "f6724208-1e9c-51e7-a078-839c65ebd680"
+    }
+  ]
+}

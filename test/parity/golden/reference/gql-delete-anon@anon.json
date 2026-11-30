@@ -1,0 +1,10 @@
+{
+  "key": "gql-delete-anon@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "errorCodes": [
+    "INTERNAL_SERVER_ERROR"
+  ]
+}

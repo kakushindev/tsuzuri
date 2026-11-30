@@ -1,0 +1,12 @@
+{
+  "key": "photos-status-filter@photos",
+  "method": "GET",
+  "url": "/items/photo_entries?filter=%7B%22status%22%3A%7B%22_eq%22%3A%22pending%22%7D%7D\u0026limit=1\u0026meta=filter_count%2Ctotal_count",
+  "as": "photos",
+  "status": 200,
+  "data": [],
+  "meta": {
+    "filter_count": 0,
+    "total_count": 30
+  }
+}

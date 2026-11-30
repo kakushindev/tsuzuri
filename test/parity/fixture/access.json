@@ -1,0 +1,81 @@
+{
+  "source": "Harbor Commons, the synthetic reference project for the parity harness. Folder IDs are derived with paritykit.ID(\"folder\", name); file fields in schema.snapshot.json and permission rules reference them.",
+  "folders": [
+    {"id": "14ff8b17-679d-588c-b129-3fcfd20c0885", "name": "Shop", "parent": null},
+    {"id": "9708f912-3e2e-5cee-a9e5-312a50a726ca", "name": "Products", "parent": "14ff8b17-679d-588c-b129-3fcfd20c0885"},
+    {"id": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d", "name": "Categories", "parent": "14ff8b17-679d-588c-b129-3fcfd20c0885"},
+    {"id": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b", "name": "News Images", "parent": null},
+    {"id": "1f88a92f-a238-5965-be05-6cf89c2f0734", "name": "Club Logos", "parent": null},
+    {"id": "0a6b90d1-1e76-57d7-bf28-e6f8f209cc01", "name": "Events", "parent": null},
+    {"id": "d787a5b5-8004-52be-8d51-7ad6b56ab377", "name": "Sessions", "parent": "0a6b90d1-1e76-57d7-bf28-e6f8f209cc01"}
+  ],
+  "roles": [
+    {"name": "Administrator", "icon": "verified", "description": "$t:admin_description", "parent": null},
+    {"name": "Shop Staff", "icon": "storefront", "description": null, "parent": null},
+    {"name": "Newsroom", "icon": "newspaper", "description": "Edits the community site through the API", "parent": null}
+  ],
+  "policies": [
+    {"name": "Administrator", "icon": "verified", "description": "$t:admin_description", "admin_access": true, "app_access": true, "enforce_tfa": false, "ip_access": null, "roles": ["Administrator"]},
+    {"name": "$t:public_label", "public": true, "icon": "public", "description": "$t:public_description", "admin_access": false, "app_access": false, "enforce_tfa": false, "ip_access": null, "roles": []},
+    {"name": "Shop Desk", "icon": "storefront", "description": null, "admin_access": false, "app_access": true, "enforce_tfa": false, "ip_access": null, "roles": ["Shop Staff"]},
+    {"name": "Newsroom Editors", "icon": "edit_note", "description": null, "admin_access": false, "app_access": false, "enforce_tfa": false, "ip_access": null, "roles": ["Newsroom"]},
+    {"name": "Photo Intake API", "icon": "photo_camera", "description": "Service account for the photo wall", "admin_access": false, "app_access": false, "enforce_tfa": false, "ip_access": null, "roles": []},
+    {"name": "Poll Ballots API", "icon": "how_to_vote", "description": "Service account for the voting kiosk", "admin_access": false, "app_access": false, "enforce_tfa": false, "ip_access": null, "roles": []}
+  ],
+  "notes": [
+    "Each rule below is one reference permission row. 'actions' expands to one row per action with the same fields/permissions/validation/presets.",
+    "Shop Desk has app access, so the reference CMS adds its built-in minimum rules on its system collections; they are not listed here.",
+    "Newsroom Editors has app access off: its members can use the API but not the studio.",
+    "Photo Intake API and Poll Ballots API are attached directly to service-account users, not to roles."
+  ],
+  "permissions": [
+    {"policy": "$t:public_label", "collection": "clubs", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "clubs_translations", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "districts", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "club_categories", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "club_categories_translations", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "club_tags", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "club_tags_translations", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "club_tag_links", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "news_posts", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "news_posts_translations", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "contact_desks", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "help_topics", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "help_topics_translations", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "help_articles", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "help_articles_translations", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "venue_contacts", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "venue_rooms", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "venue_buildings", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "message_templates", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "directus_users", "actions": ["read"], "fields": ["first_name", "last_name", "id"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "$t:public_label", "collection": "directus_files", "actions": ["read"], "fields": ["id", "width", "height", "type", "storage", "filename_disk", "folder"],
+      "permissions": {"_and": [{"_or": [
+        {"folder": {"id": {"_eq": "9708f912-3e2e-5cee-a9e5-312a50a726ca"}}},
+        {"folder": {"id": {"_eq": "8e5069e6-b60e-5954-ac14-0bd6f7f1576d"}}},
+        {"folder": {"id": {"_eq": "cc41f330-a26d-5f2a-987a-2d2cb2d1973b"}}},
+        {"folder": {"id": {"_eq": "1f88a92f-a238-5965-be05-6cf89c2f0734"}}}
+      ]}]}, "validation": null, "presets": null},
+    {"policy": "Newsroom Editors", "collection": "news_posts", "actions": ["create", "read", "update", "delete"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Newsroom Editors", "collection": "contact_desks", "actions": ["create", "read", "update", "delete"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Newsroom Editors", "collection": "help_articles", "actions": ["create", "read", "update", "delete"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Newsroom Editors", "collection": "clubs", "actions": ["create", "read", "update", "delete"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_products", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_categories", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_products_shop_categories", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_variants", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_bundles", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_bundle_items", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_coupons", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "shop_referrals", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "directus_files", "actions": ["create", "read", "update", "delete", "share"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Shop Desk", "collection": "directus_folders", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Photo Intake API", "collection": "photo_entries", "actions": ["create"], "fields": ["title", "caption", "photo"], "permissions": null, "validation": null, "presets": {"status": "pending"}},
+    {"policy": "Photo Intake API", "collection": "photo_entries", "actions": ["read"], "fields": ["id", "status", "date_created", "title", "caption", "photo"], "permissions": {"_and": [{"status": {"_eq": "approved"}}]}, "validation": null, "presets": null},
+    {"policy": "Photo Intake API", "collection": "directus_files", "actions": ["create", "read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Photo Intake API", "collection": "directus_folders", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Photo Intake API", "collection": "event_sessions", "actions": ["read"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Photo Intake API", "collection": "poll_votes", "actions": ["create"], "fields": ["*"], "permissions": null, "validation": null, "presets": null},
+    {"policy": "Poll Ballots API", "collection": "poll_votes", "actions": ["create"], "fields": ["*"], "permissions": null, "validation": null, "presets": null}
+  ]
+}

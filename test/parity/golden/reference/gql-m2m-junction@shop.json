@@ -1,0 +1,51 @@
+{
+  "key": "gql-m2m-junction@shop",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "shop_products": [
+      {
+        "categories": [
+          {
+            "shop_categories_id": {
+              "title": "Sticker"
+            }
+          },
+          {
+            "shop_categories_id": {
+              "title": "Totebag"
+            }
+          }
+        ],
+        "id": "00c4889f-f34e-5751-b01a-6683559dfe54"
+      },
+      {
+        "categories": [
+          {
+            "shop_categories_id": {
+              "title": "Totebag"
+            }
+          }
+        ],
+        "id": "018a5631-de33-599e-b51d-bd521816e63c"
+      },
+      {
+        "categories": [
+          {
+            "shop_categories_id": {
+              "title": "Tumbler"
+            }
+          },
+          {
+            "shop_categories_id": {
+              "title": "Totebag"
+            }
+          }
+        ],
+        "id": "264677d5-4944-5a68-96da-3d0968e3b91c"
+      }
+    ]
+  }
+}

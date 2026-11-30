@@ -1,0 +1,11 @@
+{
+  "key": "districts-detail-int@anon",
+  "method": "GET",
+  "url": "/items/districts/3",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "id": 3,
+    "name": "Old Town"
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "key": "clubs-m2o@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cname%2Ccategory.name%2Cdistrict.name\u0026limit=10\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "category": {
+        "name": "Culture"
+      },
+      "district": {
+        "name": "Southbank"
+      },
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+      "name": "River harbor river 113"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": {
+        "name": "Westgate"
+      },
+      "id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+      "name": "Volunteer garden orchard 147"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": {
+        "name": "Westgate"
+      },
+      "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+      "name": "Festival archive workshop 94"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "district": null,
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345",
+      "name": "Bicycle studio music 96"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": {
+        "name": "Station Row"
+      },
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+      "name": "Bicycle craft weekend 153"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": {
+        "name": "Lakeview"
+      },
+      "id": "08c03500-e61b-5a10-bdde-85197806e2ca",
+      "name": "Orchard river market 102"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "district": {
+        "name": "Parkside"
+      },
+      "id": "090df141-f9c0-58fc-bd0a-72ee5ad8f29a",
+      "name": "Volunteer festival studio 43"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "district": null,
+      "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5",
+      "name": "Orchard market river 56"
+    },
+    {
+      "category": {
+        "name": "Sports"
+      },
+      "district": null,
+      "id": "0aae3513-325f-57fa-84f6-eb329c11f33f",
+      "name": "Lantern festival studio 88"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": {
+        "name": "Hillcrest"
+      },
+      "id": "0af913c5-f55f-53ca-b232-226a71bbebd8",
+      "name": "Workshop studio craft 30"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "key": "desks@shop",
+  "method": "GET",
+  "url": "/items/contact_desks?sort=desk",
+  "as": "shop",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "key": "products-deep-variants@shop",
+  "method": "GET",
+  "url": "/items/shop_products?deep=%7B%22variants%22%3A%7B%22_sort%22%3A%5B%22-price%22%5D%2C%22_limit%22%3A2%7D%7D\u0026fields=id%2Cvariants.title%2Cvariants.price\u0026limit=5\u0026sort=id",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "id": "00c4889f-f34e-5751-b01a-6683559dfe54",
+      "variants": [
+        {
+          "price": 9500,
+          "title": "Library studio M"
+        },
+        {
+          "price": 5500,
+          "title": "Library studio S"
+        }
+      ]
+    },
+    {
+      "id": "018a5631-de33-599e-b51d-bd521816e63c",
+      "variants": [
+        {
+          "price": 7500,
+          "title": "Archive kitchen M"
+        },
+        {
+          "price": 5000,
+          "title": "Archive kitchen L"
+        }
+      ]
+    },
+    {
+      "id": "264677d5-4944-5a68-96da-3d0968e3b91c",
+      "variants": [
+        {
+          "price": 8500,
+          "title": "Kitchen weekend L"
+        },
+        {
+          "price": 7500,
+          "title": "Kitchen weekend S"
+        }
+      ]
+    },
+    {
+      "id": "2ad6014a-6f7d-5911-b0b4-88b0440aceeb",
+      "variants": [
+        {
+          "price": 10500,
+          "title": "Neighbors craft S"
+        },
+        {
+          "price": 7500,
+          "title": "Neighbors craft L"
+        }
+      ]
+    },
+    {
+      "id": "3c9707e9-7690-5535-bae2-c63feaf57f8c",
+      "variants": [
+        {
+          "price": 7000,
+          "title": "Workshop theater M"
+        },
+        {
+          "price": 4500,
+          "title": "Workshop theater S"
+        }
+      ]
+    }
+  ]
+}

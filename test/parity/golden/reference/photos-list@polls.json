@@ -1,0 +1,10 @@
+{
+  "key": "photos-list@polls",
+  "method": "GET",
+  "url": "/items/photo_entries?sort=title%2Cid",
+  "as": "polls",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "key": "votes-read@admin",
+  "method": "GET",
+  "url": "/items/poll_votes?limit=3",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "date_created": "\u003cvolatile\u003e",
+      "id": 1,
+      "option_name": "Option 12"
+    },
+    {
+      "date_created": "\u003cvolatile\u003e",
+      "id": 2,
+      "option_name": "Option 03"
+    },
+    {
+      "date_created": "\u003cvolatile\u003e",
+      "id": 3,
+      "option_name": "Option 03"
+    }
+  ]
+}

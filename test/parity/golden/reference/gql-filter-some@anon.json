@@ -1,0 +1,26 @@
+{
+  "key": "gql-filter-some@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "clubs": [
+      {
+        "id": "152974d1-df72-5589-a283-fc63e80f1d5a"
+      },
+      {
+        "id": "19eb7cf3-0253-5a35-a6ce-9ae4e2709a88"
+      },
+      {
+        "id": "1aecb215-93d8-5e22-bb99-ccba453c064e"
+      },
+      {
+        "id": "1f2b4833-d432-5c68-a64e-9dffd4602a49"
+      },
+      {
+        "id": "25510d66-682d-53c1-b358-c0cd6efaad07"
+      }
+    ]
+  }
+}

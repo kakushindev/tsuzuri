@@ -1,0 +1,31 @@
+{
+  "key": "gql-search-page@admin",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "clubs": [
+      {
+        "id": "09f4bf4b-3d81-5d17-b75f-96daf23d16c5",
+        "name": "Orchard market river 56"
+      },
+      {
+        "id": "0aae3513-325f-57fa-84f6-eb329c11f33f",
+        "name": "Lantern festival studio 88"
+      },
+      {
+        "id": "0b1a07be-ca91-5e94-9b7a-6506e00441b2",
+        "name": "Harbor volunteer workshop 132"
+      },
+      {
+        "id": "0c243b89-f680-5d79-ab89-172f310c7225",
+        "name": "Market market market 80"
+      },
+      {
+        "id": "0cb88ecf-6c4a-54e6-992c-32b91324dbe3",
+        "name": "Lantern neighbors neighbors 53"
+      }
+    ]
+  }
+}

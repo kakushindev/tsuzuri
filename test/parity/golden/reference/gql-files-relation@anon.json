@@ -1,0 +1,27 @@
+{
+  "key": "gql-files-relation@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "news_posts": [
+      {
+        "cover": {
+          "id": "4fe33715-11db-59d9-a60e-d5b6a2800e28",
+          "type": "application/octet-stream",
+          "width": null
+        },
+        "id": "0a7abebc-c547-535a-947f-fdf8929c66e9"
+      },
+      {
+        "cover": {
+          "id": "505ae8f5-6849-52d5-9296-a9902b8bdce8",
+          "type": "application/octet-stream",
+          "width": null
+        },
+        "id": "0fd00188-e84a-57c4-b807-7c3b0d6cb884"
+      }
+    ]
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "key": "clubs-filter-and-or@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cdistrict%2Ccategory.name\u0026filter=%7B%22_and%22%3A%5B%7B%22_or%22%3A%5B%7B%22district%22%3A%7B%22_eq%22%3A1%7D%7D%2C%7B%22district%22%3A%7B%22_eq%22%3A2%7D%7D%5D%7D%2C%7B%22category%22%3A%7B%22name%22%3A%7B%22_neq%22%3A%22Culture%22%7D%7D%7D%5D%7D\u0026sort=id",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "category": {
+        "name": "Science"
+      },
+      "district": 1,
+      "id": "12927d1a-df23-5b87-a009-2eead4e85e19"
+    },
+    {
+      "category": {
+        "name": "Science"
+      },
+      "district": 1,
+      "id": "20b177c7-dfd2-5d34-ab60-e60fec8ca6a1"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 1,
+      "id": "25510d66-682d-53c1-b358-c0cd6efaad07"
+    },
+    {
+      "category": {
+        "name": "Sports"
+      },
+      "district": 2,
+      "id": "409115d7-55ac-5ff7-b78f-a5a959e4993c"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 2,
+      "id": "5fbe9710-c974-562c-8a52-176e2ed60b46"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "district": 1,
+      "id": "6f0f63ae-8caf-5520-bce9-14eb8903582e"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 2,
+      "id": "751ed59e-8868-5f2b-b31c-5be132b3fddd"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "district": 1,
+      "id": "7fd1825f-c646-51fa-a95f-f7645164f33f"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "district": 1,
+      "id": "8363d24c-8cc3-515a-86c5-8141be7d6a43"
+    },
+    {
+      "category": {
+        "name": "Science"
+      },
+      "district": 2,
+      "id": "90d28fd6-b007-59f3-8b1a-4b8a577f7d47"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": 1,
+      "id": "9f454c05-9f0b-5876-9e92-0d63f6d293e2"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 2,
+      "id": "a0752a61-1d59-5f08-b1b0-3e71529392aa"
+    },
+    {
+      "category": {
+        "name": "Sports"
+      },
+      "district": 2,
+      "id": "a316fd69-b681-59ff-b779-13464074755b"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": 1,
+      "id": "a665ad1e-d07a-5720-8469-3c7d3411b528"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": 2,
+      "id": "a706b322-4dca-5152-946f-21644e2220d5"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 1,
+      "id": "a966682e-ba2c-5330-bd6d-d45dc1f1e67d"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": 1,
+      "id": "b1ddf9d2-6651-5e55-a1be-5303e963cb12"
+    },
+    {
+      "category": {
+        "name": "Arts"
+      },
+      "district": 2,
+      "id": "b2cee7e9-9d45-565f-83e7-611c03f34bc7"
+    },
+    {
+      "category": {
+        "name": "Sports"
+      },
+      "district": 2,
+      "id": "bca77d40-5269-5a02-b213-629baab16652"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": 2,
+      "id": "c757abdb-3fa3-5897-9741-d4705cf79db9"
+    },
+    {
+      "category": {
+        "name": "Sports"
+      },
+      "district": 2,
+      "id": "ca8cd647-262c-5620-aa04-b7f93ab6dfb5"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 2,
+      "id": "d018b880-6eed-5c96-a428-e05a2b95c447"
+    },
+    {
+      "category": {
+        "name": "Science"
+      },
+      "district": 2,
+      "id": "d2628f6c-d108-5e85-9800-892716218473"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 1,
+      "id": "e96d1465-cc5a-5b97-a38f-050ee70c3f19"
+    },
+    {
+      "category": {
+        "name": "Outdoors"
+      },
+      "district": 1,
+      "id": "ef20a169-0cde-53d6-8401-5d311ff893ef"
+    },
+    {
+      "category": {
+        "name": "Service"
+      },
+      "district": 1,
+      "id": "f6724208-1e9c-51e7-a078-839c65ebd680"
+    },
+    {
+      "category": {
+        "name": "Science"
+      },
+      "district": 1,
+      "id": "ffdd7442-336b-5315-bdad-7e98898e480a"
+    }
+  ]
+}

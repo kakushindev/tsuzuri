@@ -1,0 +1,10 @@
+{
+  "key": "districts-list@newsroom",
+  "method": "GET",
+  "url": "/items/districts?sort=id",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

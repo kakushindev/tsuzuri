@@ -1,0 +1,10 @@
+{
+  "key": "tags-list@newsroom",
+  "method": "GET",
+  "url": "/items/club_tags?fields=id%2Cname%2Ctranslations.name%2Ctranslations.languages_code\u0026sort=name",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "key": "gql-date-func@shop",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "shop_products": [
+      {
+        "available_from": "2026-08-14T00:00:00.000Z",
+        "available_from_func": {
+          "day": 14,
+          "month": 8,
+          "year": 2026
+        },
+        "id": "00c4889f-f34e-5751-b01a-6683559dfe54"
+      },
+      {
+        "available_from": "2026-08-06T00:00:00.000Z",
+        "available_from_func": {
+          "day": 6,
+          "month": 8,
+          "year": 2026
+        },
+        "id": "018a5631-de33-599e-b51d-bd521816e63c"
+      },
+      {
+        "available_from": "2026-08-20T00:00:00.000Z",
+        "available_from_func": {
+          "day": 20,
+          "month": 8,
+          "year": 2026
+        },
+        "id": "264677d5-4944-5a68-96da-3d0968e3b91c"
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "key": "posts-by-slug@anon",
+  "method": "GET",
+  "url": "/items/news_posts?fields=id%2Ctranslations.%2A\u0026filter=%7B%22translations%22%3A%7B%22slug%22%3A%7B%22_eq%22%3A%22music-studio-0-en%22%7D%7D%7D",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "27fc03f2-5072-56c1-8c89-c77bd9d031ac",
+      "translations": [
+        {
+          "body": "\u003cp\u003eArchive archive theater garden weekend lantern garden volunteer river weekend festival workshop volunteer kitchen theater harbor weekend harbor archive river studio workshop studio bicycle garden harbor harbor craft lantern volunteer festival harbor workshop bicycle neighbors archive market neighbors music studio music bicycle workshop orchard craft studio theater kitchen library theater volunteer harbor market orchard library kitchen volunteer workshop neighbors volunteer\u003c/p\u003e",
+          "id": 1,
+          "languages_code": "en-US",
+          "news_posts_id": "27fc03f2-5072-56c1-8c89-c77bd9d031ac",
+          "slug": "music-studio-0-en",
+          "summary": "Craft workshop lantern archive craft archive theater lantern music lantern library craft volunteer harbor weekend lantern craft market",
+          "title": "[en-US] Music neighbors market lantern studio"
+        },
+        {
+          "body": "\u003cp\u003eFestival kitchen harbor studio river music music workshop library market harbor market lantern library print orchard orchard theater theater river market theater archive orchard lantern garden orchard weekend orchard neighbors kitchen river garden theater archive harbor theater print river weekend garden studio volunteer orchard market print garden volunteer workshop workshop festival studio music music kitchen theater neighbors library music festival\u003c/p\u003e",
+          "id": 2,
+          "languages_code": "id-ID",
+          "news_posts_id": "27fc03f2-5072-56c1-8c89-c77bd9d031ac",
+          "slug": "music-studio-0-id",
+          "summary": "Archive kitchen print weekend bicycle river orchard bicycle craft theater print weekend bicycle lantern river studio archive workshop",
+          "title": "[id-ID] Music neighbors market lantern studio"
+        }
+      ]
+    }
+  ]
+}

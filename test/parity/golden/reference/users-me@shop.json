@@ -1,0 +1,14 @@
+{
+  "key": "users-me@shop",
+  "method": "GET",
+  "url": "/users/me?fields=email%2Cfirst_name%2Crole.name",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "email": "shop-staff@example.com",
+    "first_name": "Shop",
+    "role": {
+      "name": "Shop Staff"
+    }
+  }
+}

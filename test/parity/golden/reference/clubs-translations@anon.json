@@ -1,0 +1,79 @@
+{
+  "key": "clubs-translations@anon",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cname%2Ctranslations.languages_code%2Ctranslations.summary\u0026limit=5\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+      "name": "River harbor river 113",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "summary": "\u003cp\u003e[en-US] Studio neighbors print market print garden print music volunteer volunteer volunteer weekend festival river craft festival music bicycle weekend library\u003c/p\u003e"
+        },
+        {
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Music kitchen bicycle print kitchen archive harbor weekend harbor library kitchen workshop theater lantern weekend festival workshop studio garden theater\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+      "name": "Volunteer garden orchard 147",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "summary": "\u003cp\u003e[en-US] Music library lantern music market lantern archive festival print print theater festival music river studio harbor volunteer theater music library\u003c/p\u003e"
+        },
+        {
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] River weekend river orchard archive print river garden orchard garden kitchen neighbors kitchen orchard print bicycle festival festival market kitchen\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+      "name": "Festival archive workshop 94",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "summary": "\u003cp\u003e[en-US] Garden market neighbors lantern print archive bicycle harbor orchard kitchen weekend archive bicycle garden craft archive festival weekend weekend festival\u003c/p\u003e"
+        },
+        {
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Archive river music river craft volunteer market market garden weekend lantern kitchen orchard workshop market neighbors weekend print garden print\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "05dcdc74-bd34-57c7-8393-678ec9198345",
+      "name": "Bicycle studio music 96",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "summary": "\u003cp\u003e[en-US] Orchard studio print river orchard kitchen studio garden studio weekend bicycle music print volunteer workshop neighbors library kitchen garden market\u003c/p\u003e"
+        },
+        {
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Weekend market weekend library market festival archive harbor theater craft festival lantern studio archive festival harbor print studio bicycle craft\u003c/p\u003e"
+        }
+      ]
+    },
+    {
+      "id": "082007ed-e3bc-57bf-aa55-d6e5e9a893fe",
+      "name": "Bicycle craft weekend 153",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "summary": "\u003cp\u003e[en-US] Kitchen theater bicycle volunteer harbor market harbor garden library neighbors volunteer archive festival river weekend market workshop garden orchard neighbors\u003c/p\u003e"
+        },
+        {
+          "languages_code": "id-ID",
+          "summary": "\u003cp\u003e[id-ID] Kitchen bicycle lantern music studio river theater neighbors workshop library studio festival neighbors neighbors kitchen festival volunteer orchard orchard kitchen\u003c/p\u003e"
+        }
+      ]
+    }
+  ]
+}

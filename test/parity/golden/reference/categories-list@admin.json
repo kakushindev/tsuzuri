@@ -1,0 +1,117 @@
+{
+  "key": "categories-list@admin",
+  "method": "GET",
+  "url": "/items/club_categories?fields=%2A%2Ctranslations.%2A\u0026sort=name",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "id": "bc293f0b-f826-548f-9165-632c7648a25a",
+      "name": "Arts",
+      "translations": [
+        {
+          "club_categories_id": "bc293f0b-f826-548f-9165-632c7648a25a",
+          "id": 1,
+          "languages_code": "en-US",
+          "name": "Arts"
+        },
+        {
+          "club_categories_id": "bc293f0b-f826-548f-9165-632c7648a25a",
+          "id": 2,
+          "languages_code": "id-ID",
+          "name": "Arts (ID)"
+        }
+      ]
+    },
+    {
+      "id": "9dd94cbf-71a8-5bc3-ae2a-c03b5894124e",
+      "name": "Culture",
+      "translations": [
+        {
+          "club_categories_id": "9dd94cbf-71a8-5bc3-ae2a-c03b5894124e",
+          "id": 9,
+          "languages_code": "en-US",
+          "name": "Culture"
+        },
+        {
+          "club_categories_id": "9dd94cbf-71a8-5bc3-ae2a-c03b5894124e",
+          "id": 10,
+          "languages_code": "id-ID",
+          "name": "Culture (ID)"
+        }
+      ]
+    },
+    {
+      "id": "df827632-476e-5808-81b6-b06dd15a3ed6",
+      "name": "Outdoors",
+      "translations": [
+        {
+          "club_categories_id": "df827632-476e-5808-81b6-b06dd15a3ed6",
+          "id": 11,
+          "languages_code": "en-US",
+          "name": "Outdoors"
+        },
+        {
+          "club_categories_id": "df827632-476e-5808-81b6-b06dd15a3ed6",
+          "id": 12,
+          "languages_code": "id-ID",
+          "name": "Outdoors (ID)"
+        }
+      ]
+    },
+    {
+      "id": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+      "name": "Science",
+      "translations": [
+        {
+          "club_categories_id": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+          "id": 5,
+          "languages_code": "en-US",
+          "name": "Science"
+        },
+        {
+          "club_categories_id": "1a74f9df-72b0-557e-aa88-02b3ab5bb9ef",
+          "id": 6,
+          "languages_code": "id-ID",
+          "name": "Science (ID)"
+        }
+      ]
+    },
+    {
+      "id": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+      "name": "Service",
+      "translations": [
+        {
+          "club_categories_id": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+          "id": 7,
+          "languages_code": "en-US",
+          "name": "Service"
+        },
+        {
+          "club_categories_id": "e0fb08d9-e7db-56fd-86de-2160a82e2f6e",
+          "id": 8,
+          "languages_code": "id-ID",
+          "name": "Service (ID)"
+        }
+      ]
+    },
+    {
+      "id": "83a477b7-3fb0-583f-af63-6354933990d3",
+      "name": "Sports",
+      "translations": [
+        {
+          "club_categories_id": "83a477b7-3fb0-583f-af63-6354933990d3",
+          "id": 3,
+          "languages_code": "en-US",
+          "name": "Sports"
+        },
+        {
+          "club_categories_id": "83a477b7-3fb0-583f-af63-6354933990d3",
+          "id": 4,
+          "languages_code": "id-ID",
+          "name": "Sports (ID)"
+        }
+      ]
+    }
+  ]
+}

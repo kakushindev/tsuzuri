@@ -1,0 +1,84 @@
+{
+  "key": "posts-translations@anon",
+  "method": "GET",
+  "url": "/items/news_posts?fields=id%2Ctranslations.title%2Ctranslations.slug%2Ctranslations.languages_code\u0026limit=5\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "0a7abebc-c547-535a-947f-fdf8929c66e9",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "slug": "weekend-harbor-12-en",
+          "title": "[en-US] Weekend library music print harbor"
+        },
+        {
+          "languages_code": "id-ID",
+          "slug": "weekend-harbor-12-id",
+          "title": "[id-ID] Weekend library music print harbor"
+        }
+      ]
+    },
+    {
+      "id": "0fd00188-e84a-57c4-b807-7c3b0d6cb884",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "slug": "neighbors-library-60-en",
+          "title": "[en-US] Neighbors bicycle workshop orchard library"
+        },
+        {
+          "languages_code": "id-ID",
+          "slug": "neighbors-library-60-id",
+          "title": "[id-ID] Neighbors bicycle workshop orchard library"
+        }
+      ]
+    },
+    {
+      "id": "12214773-96c8-57a8-8dee-49bfeafa9a44",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "slug": "archive-harbor-10-en",
+          "title": "[en-US] Archive orchard print harbor harbor"
+        },
+        {
+          "languages_code": "id-ID",
+          "slug": "archive-harbor-10-id",
+          "title": "[id-ID] Archive orchard print harbor harbor"
+        }
+      ]
+    },
+    {
+      "id": "16d687d4-8400-5b47-ab6f-afd890a2f4b6",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "slug": "festival-music-31-en",
+          "title": "[en-US] Festival orchard workshop harbor music"
+        },
+        {
+          "languages_code": "id-ID",
+          "slug": "festival-music-31-id",
+          "title": "[id-ID] Festival orchard workshop harbor music"
+        }
+      ]
+    },
+    {
+      "id": "1b600ca4-fa25-5de2-8e03-787f94f3ca47",
+      "translations": [
+        {
+          "languages_code": "en-US",
+          "slug": "volunteer-archive-59-en",
+          "title": "[en-US] Volunteer neighbors archive archive archive"
+        },
+        {
+          "languages_code": "id-ID",
+          "slug": "volunteer-archive-59-id",
+          "title": "[id-ID] Volunteer neighbors archive archive archive"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "key": "contacts@anon",
+  "method": "GET",
+  "url": "/items/venue_contacts?sort=name",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "1b18ced0-ce43-5f9b-adbe-09e5f0856321",
+      "name": "Contact 0",
+      "role": "Coordinator"
+    },
+    {
+      "id": "165d48be-888e-57c0-b135-9ff283a777a8",
+      "name": "Contact 1",
+      "role": "Venue lead"
+    },
+    {
+      "id": "ab5a3c71-516e-5d38-bb43-b4a3edad070b",
+      "name": "Contact 2",
+      "role": "Venue lead"
+    },
+    {
+      "id": "f3a61608-8a13-5643-b425-4caaa4a593a0",
+      "name": "Contact 3",
+      "role": "Coordinator"
+    },
+    {
+      "id": "24ef08bb-ae06-5aa7-8214-f3802200773e",
+      "name": "Contact 4",
+      "role": "Caretaker"
+    },
+    {
+      "id": "ce18327c-f5e3-5f91-9909-d52df71045aa",
+      "name": "Contact 5",
+      "role": "Venue lead"
+    },
+    {
+      "id": "d6d4f04d-d632-5ff0-9f0a-9560fe8ae606",
+      "name": "Contact 6",
+      "role": "Caretaker"
+    },
+    {
+      "id": "04ee9e2a-ca96-5f68-9d6b-acc5fe12ad1b",
+      "name": "Contact 7",
+      "role": "Caretaker"
+    },
+    {
+      "id": "fecb1c17-77a1-5fbb-8843-263412b36c7c",
+      "name": "Contact 8",
+      "role": "Venue lead"
+    },
+    {
+      "id": "a940538f-7fe2-5ab7-b5ad-5fbaac634d0a",
+      "name": "Contact 9",
+      "role": "Coordinator"
+    }
+  ]
+}

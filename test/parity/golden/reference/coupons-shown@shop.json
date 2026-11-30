@@ -1,0 +1,44 @@
+{
+  "key": "coupons-shown@shop",
+  "method": "GET",
+  "url": "/items/shop_coupons?fields=code%2Ckind%2Camount\u0026filter=%7B%22visible%22%3A%7B%22_eq%22%3Atrue%7D%7D\u0026sort=code",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "amount": "5.5",
+      "code": "PARITY00",
+      "kind": "percentage"
+    },
+    {
+      "amount": "800",
+      "code": "PARITY03",
+      "kind": "flat"
+    },
+    {
+      "amount": "11.5",
+      "code": "PARITY06",
+      "kind": "percentage"
+    },
+    {
+      "amount": "1400",
+      "code": "PARITY09",
+      "kind": "flat"
+    },
+    {
+      "amount": "17.5",
+      "code": "PARITY12",
+      "kind": "percentage"
+    },
+    {
+      "amount": "2000",
+      "code": "PARITY15",
+      "kind": "flat"
+    },
+    {
+      "amount": "23.5",
+      "code": "PARITY18",
+      "kind": "percentage"
+    }
+  ]
+}

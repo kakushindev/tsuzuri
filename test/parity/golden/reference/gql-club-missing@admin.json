@@ -1,0 +1,10 @@
+{
+  "key": "gql-club-missing@admin",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "admin",
+  "status": 200,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

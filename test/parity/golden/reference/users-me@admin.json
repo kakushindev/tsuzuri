@@ -1,0 +1,14 @@
+{
+  "key": "users-me@admin",
+  "method": "GET",
+  "url": "/users/me?fields=email%2Cfirst_name%2Crole.name",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "email": "parity-admin@example.com",
+    "first_name": "Admin",
+    "role": {
+      "name": "Administrator"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "key": "products-group-month@shop",
+  "method": "GET",
+  "url": "/items/shop_products?aggregate%5Bcount%5D=id\u0026groupBy%5B%5D=month%28available_from%29",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "available_from_month": "8",
+      "count": {
+        "id": "30"
+      }
+    }
+  ]
+}

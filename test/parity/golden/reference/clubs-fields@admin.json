@@ -1,0 +1,59 @@
+{
+  "key": "clubs-fields@admin",
+  "method": "GET",
+  "url": "/items/clubs?fields=id%2Cname%2Ccode\u0026limit=10\u0026sort=name",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "code": "CLB093",
+      "id": "db8450f0-f754-524c-b1c0-85423cc4b51e",
+      "name": "Archive bicycle workshop 93"
+    },
+    {
+      "code": "CLB124",
+      "id": "b7d2a18a-7174-5839-af31-f6571eadcb43",
+      "name": "Archive festival market 124"
+    },
+    {
+      "code": "CLB193",
+      "id": "7167e44c-9584-59de-a171-288b5118efbb",
+      "name": "Archive harbor theater 193"
+    },
+    {
+      "code": "CLB110",
+      "id": "9ebaae71-6032-5148-98db-0254900d72d7",
+      "name": "Archive kitchen lantern 110"
+    },
+    {
+      "code": "CLB004",
+      "id": "704a11f8-a393-5c2f-968c-9203ae2e740c",
+      "name": "Archive lantern festival 4"
+    },
+    {
+      "code": "CLB003",
+      "id": "2acd89d2-20ab-5900-9239-03b6b67f354a",
+      "name": "Archive lantern garden 3"
+    },
+    {
+      "code": "CLB073",
+      "id": "1b2c22c8-30dc-5917-be70-5ef1230e6ee7",
+      "name": "Archive library harbor 73"
+    },
+    {
+      "code": "CLB042",
+      "id": "574d4ba7-78f5-5c8f-8e34-1d37a37cd75c",
+      "name": "Archive library theater 42"
+    },
+    {
+      "code": "CLB057",
+      "id": "c598c332-04a2-58c5-bc21-2b966b603eeb",
+      "name": "Archive market bicycle 57"
+    },
+    {
+      "code": "CLB020",
+      "id": "42c763ba-1396-5989-90fa-b5043df3e1d4",
+      "name": "Archive print volunteer 20"
+    }
+  ]
+}

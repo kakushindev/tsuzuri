@@ -1,0 +1,39 @@
+{
+  "key": "posts-section-null@anon",
+  "method": "GET",
+  "url": "/items/news_posts?fields=id\u0026filter=%7B%22section%22%3A%7B%22_null%22%3Atrue%7D%7D\u0026sort=id",
+  "as": "anon",
+  "status": 200,
+  "data": [
+    {
+      "id": "27fc03f2-5072-56c1-8c89-c77bd9d031ac"
+    },
+    {
+      "id": "34519c23-7d1d-5e0e-ac70-cdd42b88bd9e"
+    },
+    {
+      "id": "5006da3e-5543-56a4-9a7a-7ef7f4f5b3b6"
+    },
+    {
+      "id": "60b2a918-ced8-5876-97cb-fd916c3c84ca"
+    },
+    {
+      "id": "6b94ccfc-c03a-5f87-93d0-bd5a1bb7e024"
+    },
+    {
+      "id": "864fe241-1fac-5349-9ac0-b37240971044"
+    },
+    {
+      "id": "99dabf40-3789-5adb-bfc6-5c4f71d1eae5"
+    },
+    {
+      "id": "9ad669b3-5ea9-53a8-ab2e-243839332529"
+    },
+    {
+      "id": "ad498b22-8891-5a5a-a627-6221b20a1f91"
+    },
+    {
+      "id": "b56dad2a-2419-589c-b9e7-424a61242530"
+    }
+  ]
+}

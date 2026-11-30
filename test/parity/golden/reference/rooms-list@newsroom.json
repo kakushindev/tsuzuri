@@ -1,0 +1,10 @@
+{
+  "key": "rooms-list@newsroom",
+  "method": "GET",
+  "url": "/items/venue_rooms?fields=id%2Ccode%2Cseats%2Cbuilding.name%2Ccontact.name\u0026limit=10\u0026sort=code",
+  "as": "newsroom",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

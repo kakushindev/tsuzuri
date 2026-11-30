@@ -1,0 +1,51 @@
+{
+  "key": "sessions-hour-func@photos",
+  "method": "GET",
+  "url": "/items/event_sessions?aggregate%5Bcount%5D=id\u0026groupBy%5B%5D=hour%28starts_at%29\u0026sort=hour%28starts_at%29",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "count": {
+        "id": "8"
+      },
+      "starts_at_hour": "9"
+    },
+    {
+      "count": {
+        "id": "4"
+      },
+      "starts_at_hour": "10"
+    },
+    {
+      "count": {
+        "id": "4"
+      },
+      "starts_at_hour": "11"
+    },
+    {
+      "count": {
+        "id": "8"
+      },
+      "starts_at_hour": "12"
+    },
+    {
+      "count": {
+        "id": "4"
+      },
+      "starts_at_hour": "13"
+    },
+    {
+      "count": {
+        "id": "4"
+      },
+      "starts_at_hour": "14"
+    },
+    {
+      "count": {
+        "id": "8"
+      },
+      "starts_at_hour": "15"
+    }
+  ]
+}

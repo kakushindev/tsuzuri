@@ -1,0 +1,57 @@
+{
+  "key": "shop-categories@shop",
+  "method": "GET",
+  "url": "/items/shop_categories?fields=id%2Ctitle%2Cchannel%2Cicon.type\u0026sort=title",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "channel": "online",
+      "icon": {
+        "type": "application/octet-stream"
+      },
+      "id": "1f1192d3-527c-55a8-a9e9-d7f9a45ec771",
+      "title": "Hoodie"
+    },
+    {
+      "channel": "pop-up",
+      "icon": {
+        "type": "application/octet-stream"
+      },
+      "id": "680a1e97-e2da-5b45-8a47-df9020d04dab",
+      "title": "Lanyard"
+    },
+    {
+      "channel": "wholesale",
+      "icon": {
+        "type": "application/octet-stream"
+      },
+      "id": "841307fe-6d0d-5523-ba61-78db344ccafd",
+      "title": "Sticker"
+    },
+    {
+      "channel": "front-desk",
+      "icon": {
+        "type": "application/octet-stream"
+      },
+      "id": "f60248d5-acda-5621-b03c-9c4824f42381",
+      "title": "Totebag"
+    },
+    {
+      "channel": "online",
+      "icon": {
+        "type": "application/octet-stream"
+      },
+      "id": "d277c969-d89c-5b6e-8f4e-bf490ce412c0",
+      "title": "T-Shirt"
+    },
+    {
+      "channel": "pop-up",
+      "icon": {
+        "type": "application/octet-stream"
+      },
+      "id": "e5af5655-5c19-5a89-85de-281adcd8f5fe",
+      "title": "Tumbler"
+    }
+  ]
+}

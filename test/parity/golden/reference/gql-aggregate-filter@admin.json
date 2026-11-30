@@ -1,0 +1,19 @@
+{
+  "key": "gql-aggregate-filter@admin",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "admin",
+  "status": 200,
+  "data": {
+    "clubs_aggregated": [
+      {
+        "count": {
+          "id": 33
+        },
+        "countDistinct": {
+          "category": 6
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "key": "gql-system-files@shop",
+  "method": "POST",
+  "url": "/graphql/system",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "files": [
+      {
+        "folder": {
+          "name": "Shop"
+        },
+        "id": "0688d236-b333-5270-811d-7b4208984ce3",
+        "type": "application/octet-stream"
+      },
+      {
+        "folder": {
+          "name": "Events"
+        },
+        "id": "1225a588-93f9-58dc-9c03-d820846bca9c",
+        "type": "application/octet-stream"
+      },
+      {
+        "folder": {
+          "name": "News Images"
+        },
+        "id": "12cf3452-2fe2-551a-b75b-668b42b64b0f",
+        "type": "application/octet-stream"
+      }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "key": "variants-stock@shop",
+  "method": "GET",
+  "url": "/items/shop_variants?fields=id%2Ctitle%2Cstock%2Cproduct.name\u0026filter=%7B%22stock%22%3A%7B%22_lte%22%3A0%7D%7D\u0026limit=10\u0026sort=title",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "id": "fbbf2ef9-3846-53da-8eff-d077fe1d3a76",
+      "product": {
+        "name": "Archive orchard"
+      },
+      "stock": -1,
+      "title": "Archive orchard S"
+    },
+    {
+      "id": "922bc6a1-37cd-5d27-8711-f4ebe0b022f2",
+      "product": {
+        "name": "Bicycle library"
+      },
+      "stock": -1,
+      "title": "Bicycle library M"
+    },
+    {
+      "id": "9826ba99-609a-5510-8bb6-905b290253fe",
+      "product": {
+        "name": "Bicycle library"
+      },
+      "stock": -1,
+      "title": "Bicycle library S"
+    },
+    {
+      "id": "449e2ecf-bb3f-5d38-b709-5820b7acb3e0",
+      "product": {
+        "name": "Bicycle neighbors"
+      },
+      "stock": -1,
+      "title": "Bicycle neighbors M"
+    },
+    {
+      "id": "53bdab3c-3c9a-5a7d-a198-af5df4c8dfd2",
+      "product": {
+        "name": "Festival print"
+      },
+      "stock": 0,
+      "title": "Festival print L"
+    },
+    {
+      "id": "c359fc33-56f7-5433-ad92-59b89eb23786",
+      "product": {
+        "name": "Festival river"
+      },
+      "stock": 0,
+      "title": "Festival river S"
+    },
+    {
+      "id": "a79889a2-015b-5329-98b0-80784809a44f",
+      "product": {
+        "name": "Festival theater"
+      },
+      "stock": -1,
+      "title": "Festival theater S"
+    },
+    {
+      "id": "b5e03543-3e5e-55ac-a3de-cf556df60ff2",
+      "product": {
+        "name": "Kitchen weekend"
+      },
+      "stock": 0,
+      "title": "Kitchen weekend L"
+    },
+    {
+      "id": "10a22d48-a4cb-5c0d-bc05-e6a48a399ea1",
+      "product": {
+        "name": "Kitchen weekend"
+      },
+      "stock": -1,
+      "title": "Kitchen weekend S"
+    },
+    {
+      "id": "c249c280-7353-5546-afbc-f6108fff3979",
+      "product": {
+        "name": "Library library"
+      },
+      "stock": 0,
+      "title": "Library library M"
+    }
+  ]
+}

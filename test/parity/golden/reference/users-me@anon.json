@@ -1,0 +1,10 @@
+{
+  "key": "users-me@anon",
+  "method": "GET",
+  "url": "/users/me?fields=email%2Cfirst_name%2Crole.name",
+  "as": "anon",
+  "status": 401,
+  "errorCodes": [
+    "INVALID_CREDENTIALS"
+  ]
+}

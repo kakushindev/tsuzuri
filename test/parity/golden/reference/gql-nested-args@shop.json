@@ -1,0 +1,50 @@
+{
+  "key": "gql-nested-args@shop",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "shop_products": [
+      {
+        "id": "00c4889f-f34e-5751-b01a-6683559dfe54",
+        "variants": [
+          {
+            "price": 9500,
+            "title": "Library studio M"
+          },
+          {
+            "price": 5500,
+            "title": "Library studio S"
+          }
+        ]
+      },
+      {
+        "id": "018a5631-de33-599e-b51d-bd521816e63c",
+        "variants": [
+          {
+            "price": 7500,
+            "title": "Archive kitchen M"
+          },
+          {
+            "price": 5000,
+            "title": "Archive kitchen L"
+          }
+        ]
+      },
+      {
+        "id": "264677d5-4944-5a68-96da-3d0968e3b91c",
+        "variants": [
+          {
+            "price": 8500,
+            "title": "Kitchen weekend L"
+          },
+          {
+            "price": 7500,
+            "title": "Kitchen weekend S"
+          }
+        ]
+      }
+    ]
+  }
+}

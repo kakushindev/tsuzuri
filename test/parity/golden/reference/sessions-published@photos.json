@@ -1,0 +1,112 @@
+{
+  "key": "sessions-published@photos",
+  "method": "GET",
+  "url": "/items/event_sessions?fields=id%2Ctitle%2Cstage\u0026filter=%7B%22status%22%3A%7B%22_eq%22%3A%22published%22%7D%7D\u0026meta=filter_count\u0026sort=sort",
+  "as": "photos",
+  "status": 200,
+  "data": [
+    {
+      "id": 1,
+      "stage": "main",
+      "title": "Neighbors archive"
+    },
+    {
+      "id": 2,
+      "stage": "garden",
+      "title": "Music garden"
+    },
+    {
+      "id": 5,
+      "stage": "garden",
+      "title": "Garden theater"
+    },
+    {
+      "id": 6,
+      "stage": "loft",
+      "title": "Music kitchen"
+    },
+    {
+      "id": 9,
+      "stage": "loft",
+      "title": "Neighbors craft"
+    },
+    {
+      "id": 10,
+      "stage": "main",
+      "title": "Music workshop"
+    },
+    {
+      "id": 13,
+      "stage": "main",
+      "title": "Craft river"
+    },
+    {
+      "id": 14,
+      "stage": "garden",
+      "title": "Festival studio"
+    },
+    {
+      "id": 17,
+      "stage": "garden",
+      "title": "Neighbors market"
+    },
+    {
+      "id": 18,
+      "stage": "loft",
+      "title": "Orchard festival"
+    },
+    {
+      "id": 21,
+      "stage": "loft",
+      "title": "Weekend market"
+    },
+    {
+      "id": 22,
+      "stage": "main",
+      "title": "Kitchen workshop"
+    },
+    {
+      "id": 25,
+      "stage": "main",
+      "title": "Bicycle festival"
+    },
+    {
+      "id": 26,
+      "stage": "garden",
+      "title": "Lantern music"
+    },
+    {
+      "id": 29,
+      "stage": "garden",
+      "title": "Volunteer volunteer"
+    },
+    {
+      "id": 30,
+      "stage": "loft",
+      "title": "River music"
+    },
+    {
+      "id": 33,
+      "stage": "loft",
+      "title": "Harbor bicycle"
+    },
+    {
+      "id": 34,
+      "stage": "main",
+      "title": "River festival"
+    },
+    {
+      "id": 37,
+      "stage": "main",
+      "title": "Craft volunteer"
+    },
+    {
+      "id": 38,
+      "stage": "garden",
+      "title": "Archive kitchen"
+    }
+  ],
+  "meta": {
+    "filter_count": 20
+  }
+}

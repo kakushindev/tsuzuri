@@ -1,0 +1,119 @@
+{
+  "key": "rooms-list@admin",
+  "method": "GET",
+  "url": "/items/venue_rooms?fields=id%2Ccode%2Cseats%2Cbuilding.name%2Ccontact.name\u0026limit=10\u0026sort=code",
+  "as": "admin",
+  "status": 200,
+  "data": [
+    {
+      "building": {
+        "name": "Building B"
+      },
+      "code": "R-000",
+      "contact": {
+        "name": "Contact 8"
+      },
+      "id": "cc4f7456-6c24-559a-ab58-cbf664b029ba",
+      "seats": 82
+    },
+    {
+      "building": {
+        "name": "Building A"
+      },
+      "code": "R-001",
+      "contact": {
+        "name": "Contact 6"
+      },
+      "id": "9bceabf6-ad2a-505e-a08c-2978036f2913",
+      "seats": 162
+    },
+    {
+      "building": {
+        "name": "Building D"
+      },
+      "code": "R-002",
+      "contact": {
+        "name": "Contact 0"
+      },
+      "id": "49d474b5-ba94-5104-b81e-f240b8372085",
+      "seats": 152
+    },
+    {
+      "building": {
+        "name": "Building B"
+      },
+      "code": "R-003",
+      "contact": {
+        "name": "Contact 1"
+      },
+      "id": "eb02e01e-c759-5549-b9f7-cd789dbc2cd4",
+      "seats": 165
+    },
+    {
+      "building": {
+        "name": "Building A"
+      },
+      "code": "R-004",
+      "contact": {
+        "name": "Contact 6"
+      },
+      "id": "09022444-e770-5981-97f3-a2881e57295d",
+      "seats": 133
+    },
+    {
+      "building": {
+        "name": "Building E"
+      },
+      "code": "R-005",
+      "contact": {
+        "name": "Contact 8"
+      },
+      "id": "d216ba8e-4748-5009-abfa-aeeecc22a566",
+      "seats": 107
+    },
+    {
+      "building": {
+        "name": "Building D"
+      },
+      "code": "R-006",
+      "contact": {
+        "name": "Contact 6"
+      },
+      "id": "4ab9335f-64f1-51f2-a7cc-995ab7de4e4d",
+      "seats": 141
+    },
+    {
+      "building": {
+        "name": "Building E"
+      },
+      "code": "R-007",
+      "contact": {
+        "name": "Contact 6"
+      },
+      "id": "c433260b-b242-55a4-a584-a02596f8db3e",
+      "seats": 31
+    },
+    {
+      "building": {
+        "name": "Building E"
+      },
+      "code": "R-008",
+      "contact": {
+        "name": "Contact 2"
+      },
+      "id": "4a0849e6-27a9-59fe-8d35-37e7a30e3f76",
+      "seats": 94
+    },
+    {
+      "building": {
+        "name": "Building A"
+      },
+      "code": "R-009",
+      "contact": {
+        "name": "Contact 3"
+      },
+      "id": "ae7ff498-b579-5aad-80fd-a7f3d6898ac9",
+      "seats": 195
+    }
+  ]
+}

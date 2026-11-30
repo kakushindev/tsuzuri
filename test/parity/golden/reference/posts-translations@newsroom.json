@@ -1,0 +1,24 @@
+{
+  "key": "posts-translations@newsroom",
+  "method": "GET",
+  "url": "/items/news_posts?fields=id%2Ctranslations.title%2Ctranslations.slug%2Ctranslations.languages_code\u0026limit=5\u0026sort=id",
+  "as": "newsroom",
+  "status": 200,
+  "data": [
+    {
+      "id": "0a7abebc-c547-535a-947f-fdf8929c66e9"
+    },
+    {
+      "id": "0fd00188-e84a-57c4-b807-7c3b0d6cb884"
+    },
+    {
+      "id": "12214773-96c8-57a8-8dee-49bfeafa9a44"
+    },
+    {
+      "id": "16d687d4-8400-5b47-ab6f-afd890a2f4b6"
+    },
+    {
+      "id": "1b600ca4-fa25-5de2-8e03-787f94f3ca47"
+    }
+  ]
+}

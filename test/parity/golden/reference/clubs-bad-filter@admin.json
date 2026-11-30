@@ -1,0 +1,10 @@
+{
+  "key": "clubs-bad-filter@admin",
+  "method": "GET",
+  "url": "/items/clubs?filter=%7B%22name%22%3A%7B%22_nope%22%3A1%7D%7D",
+  "as": "admin",
+  "status": 400,
+  "errorCodes": [
+    "INVALID_QUERY"
+  ]
+}

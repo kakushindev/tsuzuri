@@ -1,0 +1,19 @@
+{
+  "key": "gql-update-batch@shop",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "update_shop_coupons_items": [
+      {
+        "code": "PARITY04",
+        "uses_left": 3
+      },
+      {
+        "code": "PARITY03",
+        "uses_left": 3
+      }
+    ]
+  }
+}

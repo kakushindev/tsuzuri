@@ -1,0 +1,119 @@
+{
+  "key": "products-m2m-categories@shop",
+  "method": "GET",
+  "url": "/items/shop_products?fields=id%2Ccategories.shop_categories_id.title\u0026limit=8\u0026sort=id",
+  "as": "shop",
+  "status": 200,
+  "data": [
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "Sticker"
+          }
+        },
+        {
+          "shop_categories_id": {
+            "title": "Totebag"
+          }
+        }
+      ],
+      "id": "00c4889f-f34e-5751-b01a-6683559dfe54"
+    },
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "Totebag"
+          }
+        }
+      ],
+      "id": "018a5631-de33-599e-b51d-bd521816e63c"
+    },
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "Tumbler"
+          }
+        },
+        {
+          "shop_categories_id": {
+            "title": "Totebag"
+          }
+        }
+      ],
+      "id": "264677d5-4944-5a68-96da-3d0968e3b91c"
+    },
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "Sticker"
+          }
+        },
+        {
+          "shop_categories_id": {
+            "title": "Tumbler"
+          }
+        }
+      ],
+      "id": "2ad6014a-6f7d-5911-b0b4-88b0440aceeb"
+    },
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "Tumbler"
+          }
+        },
+        {
+          "shop_categories_id": {
+            "title": "Lanyard"
+          }
+        }
+      ],
+      "id": "3c9707e9-7690-5535-bae2-c63feaf57f8c"
+    },
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "Hoodie"
+          }
+        }
+      ],
+      "id": "3d00ce9c-9259-55bf-a321-9c9c1fb3845b"
+    },
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "T-Shirt"
+          }
+        },
+        {
+          "shop_categories_id": {
+            "title": "Hoodie"
+          }
+        }
+      ],
+      "id": "421f3a07-7cc0-5531-a882-0e09be24c819"
+    },
+    {
+      "categories": [
+        {
+          "shop_categories_id": {
+            "title": "Totebag"
+          }
+        },
+        {
+          "shop_categories_id": {
+            "title": "Hoodie"
+          }
+        }
+      ],
+      "id": "5878af9f-f5ff-5ac8-bd1b-67285f859fb1"
+    }
+  ]
+}

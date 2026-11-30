@@ -1,0 +1,67 @@
+{
+  "key": "gql-aggregate-group@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "news_posts_aggregated": [
+      {
+        "count": {
+          "id": 11
+        },
+        "group": {
+          "section": "announcements"
+        }
+      },
+      {
+        "count": {
+          "id": 6
+        },
+        "group": {
+          "section": "field-trips"
+        }
+      },
+      {
+        "count": {
+          "id": 8
+        },
+        "group": {
+          "section": "open-day"
+        }
+      },
+      {
+        "count": {
+          "id": 8
+        },
+        "group": {
+          "section": "shop"
+        }
+      },
+      {
+        "count": {
+          "id": 10
+        },
+        "group": {
+          "section": "volunteering"
+        }
+      },
+      {
+        "count": {
+          "id": 12
+        },
+        "group": {
+          "section": "workshops"
+        }
+      },
+      {
+        "count": {
+          "id": 10
+        },
+        "group": {
+          "section": null
+        }
+      }
+    ]
+  }
+}

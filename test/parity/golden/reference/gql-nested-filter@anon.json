@@ -1,0 +1,38 @@
+{
+  "key": "gql-nested-filter@anon",
+  "method": "POST",
+  "url": "/graphql",
+  "as": "anon",
+  "status": 200,
+  "data": {
+    "clubs": [
+      {
+        "id": "02858ed3-08ef-50e9-8e95-19c9ad1a1abe",
+        "translations": [
+          {
+            "languages_code": "id-ID",
+            "summary": "\u003cp\u003e[id-ID] Music kitchen bicycle print kitchen archive harbor weekend harbor library kitchen workshop theater lantern weekend festival workshop studio garden theater\u003c/p\u003e"
+          }
+        ]
+      },
+      {
+        "id": "03635d10-27c0-5cb9-885f-73f5ab28279e",
+        "translations": [
+          {
+            "languages_code": "id-ID",
+            "summary": "\u003cp\u003e[id-ID] River weekend river orchard archive print river garden orchard garden kitchen neighbors kitchen orchard print bicycle festival festival market kitchen\u003c/p\u003e"
+          }
+        ]
+      },
+      {
+        "id": "05613d43-6ef1-5ad3-857d-b5ddc19dbff0",
+        "translations": [
+          {
+            "languages_code": "id-ID",
+            "summary": "\u003cp\u003e[id-ID] Archive river music river craft volunteer market market garden weekend lantern kitchen orchard workshop market neighbors weekend print garden print\u003c/p\u003e"
+          }
+        ]
+      }
+    ]
+  }
+}

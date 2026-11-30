@@ -1,0 +1,16 @@
+{
+  "key": "gql-system-me@shop",
+  "method": "POST",
+  "url": "/graphql/system",
+  "as": "shop",
+  "status": 200,
+  "data": {
+    "users_me": {
+      "email": "shop-staff@example.com",
+      "first_name": "Shop",
+      "role": {
+        "name": "Shop Staff"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "key": "unknown-collection@admin",
+  "method": "GET",
+  "url": "/items/does_not_exist",
+  "as": "admin",
+  "status": 403,
+  "errorCodes": [
+    "FORBIDDEN"
+  ]
+}

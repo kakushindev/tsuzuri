@@ -1,0 +1,108 @@
+{
+  "key": "desks@newsroom",
+  "method": "GET",
+  "url": "/items/contact_desks?sort=desk",
+  "as": "newsroom",
+  "status": 200,
+  "data": [
+    {
+      "chat_handle": "@archive",
+      "color": "#A05060",
+      "desk": "Archive",
+      "id": "fd11f4a7-3f44-5495-9471-47252aabca48",
+      "name": "Archive desk",
+      "phone_number": "+15550000008",
+      "social": "@harborarchive"
+    },
+    {
+      "chat_handle": "@frontdesk",
+      "color": "#2850A0",
+      "desk": "Front Desk",
+      "id": "3902c39f-b4a6-5a17-9503-4e6f9cddf3b5",
+      "name": "Front Desk desk",
+      "phone_number": null,
+      "social": "@harborfrontdesk"
+    },
+    {
+      "chat_handle": "@gallery",
+      "color": "#BE5050",
+      "desk": "Gallery",
+      "id": "2ab52bd9-3929-55be-8e37-bc67d9b281f1",
+      "name": "Gallery desk",
+      "phone_number": "+15550000010",
+      "social": "@harborgallery"
+    },
+    {
+      "chat_handle": "@garden",
+      "color": "#645080",
+      "desk": "Garden",
+      "id": "25743b4f-c302-5388-bf17-3696626108e2",
+      "name": "Garden desk",
+      "phone_number": "+15550000004",
+      "social": "@harborgarden"
+    },
+    {
+      "chat_handle": "@gym",
+      "color": "#825070",
+      "desk": "Gym",
+      "id": "e6b12fc0-ce3d-53dd-adec-84621c511eff",
+      "name": "Gym desk",
+      "phone_number": null,
+      "social": "@harborgym"
+    },
+    {
+      "chat_handle": "@kitchen",
+      "color": "#735078",
+      "desk": "Kitchen",
+      "id": "d7cda2b6-c9f4-53bc-bb82-52a85a3a7294",
+      "name": "Kitchen desk",
+      "phone_number": "+15550000005",
+      "social": "@harborkitchen"
+    },
+    {
+      "chat_handle": "@library",
+      "color": "#375098",
+      "desk": "Library",
+      "id": "83b37a17-a06f-53e5-a094-ac64893f023b",
+      "name": "Library desk",
+      "phone_number": "+15550000001",
+      "social": "@harborlibrary"
+    },
+    {
+      "chat_handle": "@makerspace",
+      "color": "#465090",
+      "desk": "Makerspace",
+      "id": "142c3b4d-37e4-50e9-acde-9bf472ff5f19",
+      "name": "Makerspace desk",
+      "phone_number": "+15550000002",
+      "social": "@harbormakerspace"
+    },
+    {
+      "chat_handle": "@medialab",
+      "color": "#915068",
+      "desk": "Media Lab",
+      "id": "b5defce4-89ad-5948-b68f-4b353580222a",
+      "name": "Media Lab desk",
+      "phone_number": "+15550000007",
+      "social": "@harbormedialab"
+    },
+    {
+      "chat_handle": "@studio",
+      "color": "#555088",
+      "desk": "Studio",
+      "id": "5e5f1182-887d-52d0-80bf-2bd750d6d72b",
+      "name": "Studio desk",
+      "phone_number": null,
+      "social": "@harborstudio"
+    },
+    {
+      "chat_handle": "@workshop",
+      "color": "#AF5058",
+      "desk": "Workshop",
+      "id": "377fa01f-fe53-5c2c-b699-079d0277c712",
+      "name": "Workshop desk",
+      "phone_number": null,
+      "social": "@harborworkshop"
+    }
+  ]
+}
