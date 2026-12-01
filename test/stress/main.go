@@ -11,6 +11,7 @@
 //	go run ./test/stress -url https://cms.example.com -images ~/Pictures/test upload
 //	go run ./test/stress -url https://cms.example.com -items 50000 seed
 //	go run ./test/stress -url https://cms.example.com -stages 10,25,50,100 -stage 2m -report stress.md run
+//	go run ./test/stress -url https://cms.example.com cleanup
 package main
 
 import (
@@ -58,7 +59,7 @@ var (
 
 func main() {
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: stress [flags] setup|upload|seed|run")
+		fmt.Fprintln(os.Stderr, "usage: stress [flags] setup|upload|seed|run|cleanup")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -84,6 +85,8 @@ func main() {
 		seed()
 	case "run":
 		run()
+	case "cleanup":
+		cleanup()
 	default:
 		flag.Usage()
 		os.Exit(2)
@@ -253,7 +256,8 @@ func upload() {
 	}
 	folder := folderID()
 	if folder == "" {
-		log.Fatal("run setup first")
+		must(call("POST", "/folders", obj{"name": "stress"}, nil), "create folder")
+		folder = folderID()
 	}
 	entries, err := os.ReadDir(*images)
 	must(err, "read images")
@@ -571,6 +575,7 @@ type sample struct {
 	d        time.Duration
 	status   int // 0: transport error
 	cache    string
+	detail   string // failures: server header and the start of the body
 }
 
 type stageResult struct {
@@ -663,10 +668,16 @@ func stage(users int, list []scenario, total int) stageResult {
 				res, err := client.Do(req.WithContext(context.Background()))
 				smp := sample{scenario: s.name}
 				if err == nil {
+					if res.StatusCode >= 400 {
+						b, _ := io.ReadAll(io.LimitReader(res.Body, 400))
+						smp.detail = "server=" + res.Header.Get("Server") + " " + strings.Join(strings.Fields(string(b)), " ")
+					}
 					_, _ = io.Copy(io.Discard, res.Body)
 					res.Body.Close()
 					smp.status = res.StatusCode
 					smp.cache = res.Header.Get("Cf-Cache-Status")
+				} else {
+					smp.detail = err.Error()
 				}
 				smp.d = time.Since(t0)
 				if ctx.Err() == nil {
@@ -772,6 +783,18 @@ func markdown(results []stageResult, w world) string {
 				ms(pct(ds, .5)), ms(pct(ds, .95)), ms(pct(ds, .99)), ms(pct(ds, 1)), counts(statuses), counts(caches))
 		}
 	}
+	b.WriteString("\n## Failure samples\n\nThe first response of each scenario and status, per stage.\n\n")
+	for _, r := range results {
+		seen := map[string]bool{}
+		for _, s := range r.samples {
+			key := s.scenario + strconv.Itoa(s.status)
+			if !failed(s) || seen[key] {
+				continue
+			}
+			seen[key] = true
+			fmt.Fprintf(&b, "- %d users, %s, %d after %s: `%s`\n", r.users, s.scenario, s.status, ms(s.d), truncate(s.detail, 300))
+		}
+	}
 	return b.String()
 }
 
@@ -786,4 +809,30 @@ func counts(m map[string]int) string {
 		parts = append(parts, fmt.Sprintf("%s×%d", k, m[k]))
 	}
 	return strings.Join(parts, " ")
+}
+
+// ---------------------------------------------------------------- cleanup
+
+// cleanup removes what setup, upload and seed created: the stress_
+// collections (tables and data), the files in the stress folder, and the
+// folder.
+func cleanup() {
+	for _, c := range []string{"stress_articles_tags", "stress_articles", "stress_tags", "stress_authors", "stress_categories", "stress"} {
+		if exists("/collections/" + c) {
+			must(call("DELETE", "/collections/"+c, nil, nil), "delete collection "+c)
+			log.Printf("deleted collection %s", c)
+		}
+	}
+	folder := folderID()
+	if folder == "" {
+		return
+	}
+	var files []struct{ ID string }
+	must(call("GET", "/files?limit=-1&fields=id&filter[folder][_eq]="+folder, nil, &files), "list files")
+	for _, f := range files {
+		must(call("DELETE", "/files/"+f.ID, nil, nil), "delete file "+f.ID)
+	}
+	log.Printf("deleted %d files", len(files))
+	must(call("DELETE", "/folders/"+folder, nil, nil), "delete folder")
+	log.Print("deleted folder stress")
 }
