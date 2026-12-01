@@ -182,22 +182,31 @@ func (e *Engine) buildSelect(b *builder, c *Collection, q *Query, id *string) (s
 			sel += ", (" + k.expr + ")::text"
 		}
 	}
-	sql := fmt.Sprintf("SELECT %s FROM %s %s", sel, table(c.Name), ta)
-	if len(where) > 0 {
-		sql += " WHERE " + strings.Join(where, " AND ")
-	}
-	sql += " ORDER BY " + order
+	page := ""
 	if q.Limit >= 0 {
 		limit := q.Limit
 		if q.WantCursor {
 			limit++ // one extra row tells whether another page exists
 		}
-		sql += fmt.Sprintf(" LIMIT %d", limit)
+		page += fmt.Sprintf(" LIMIT %d", limit)
 	}
 	if q.Offset > 0 {
-		sql += fmt.Sprintf(" OFFSET %d", q.Offset)
+		page += fmt.Sprintf(" OFFSET %d", q.Offset)
 	}
-	return sql, keys, nil
+	cond := ""
+	if len(where) > 0 {
+		cond = " WHERE " + strings.Join(where, " AND ")
+	}
+	if id != nil {
+		// One item: the revision needs the physical row (tableoid, ctid).
+		return fmt.Sprintf("SELECT %s FROM %s %s%s ORDER BY %s%s", sel, table(c.Name), ta, cond, order, page), keys, nil
+	}
+	// A page of items: choose the rows first, then build each row's JSON.
+	// With the JSON (and its relational subqueries) in the same SELECT as
+	// OFFSET, PostgreSQL builds it for every skipped row too: offset 40 000
+	// with a few relations took 5.5 s instead of 0.2 s.
+	return fmt.Sprintf("SELECT %s FROM (SELECT %s.* FROM %s %s%s ORDER BY %s%s) %s ORDER BY %s",
+		sel, ta, table(c.Name), ta, cond, order, page, ta, order), keys, nil
 }
 
 // RowRevision identifies a PostgreSQL tuple version, including the physical
