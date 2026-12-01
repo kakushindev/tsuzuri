@@ -1,11 +1,16 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -59,5 +64,49 @@ func TestNewLocations(t *testing.T) {
 	l, err := New(t.TempDir(), func(string) string { return "" })
 	if err != nil || l.Default != "local" {
 		t.Fatalf("%v %v", l, err)
+	}
+}
+
+// fakeS3 answers the multipart upload calls minio-go makes for a stream of
+// unknown length, and keeps the uploaded bytes.
+func fakeS3(t *testing.T) (*httptest.Server, *bytes.Buffer) {
+	var got bytes.Buffer
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		switch {
+		case r.Method == http.MethodPost && q.Has("uploads"):
+			fmt.Fprint(w, `<InitiateMultipartUploadResult><UploadId>u1</UploadId></InitiateMultipartUploadResult>`)
+		case r.Method == http.MethodPut && q.Has("partNumber"):
+			_, _ = io.Copy(&got, r.Body)
+			w.Header().Set("ETag", `"part"`)
+		case r.Method == http.MethodPost && q.Has("uploadId"):
+			fmt.Fprint(w, `<CompleteMultipartUploadResult><Bucket>bucket</Bucket><Key>abc</Key><ETag>"done"</ETag></CompleteMultipartUploadResult>`)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &got
+}
+
+// A small upload of unknown length must not allocate a huge part buffer:
+// minio-go sizes it for a 5 TiB object (~537 MiB) unless told otherwise.
+func TestS3PutMemory(t *testing.T) {
+	srv, got := fakeS3(t)
+	s3, err := NewS3(S3Config{Endpoint: srv.URL, Bucket: "bucket", Region: "us-east-1", AccessKey: "k", SecretKey: "s", Insecure: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := strings.Repeat("tsuzuri ", 6000)
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	n, sum, err := s3.Put(context.Background(), "abc", strings.NewReader(body))
+	runtime.ReadMemStats(&after)
+	want := sha256.Sum256([]byte(body))
+	if err != nil || n != int64(len(body)) || sum != hex.EncodeToString(want[:]) || !strings.Contains(got.String(), body) {
+		t.Fatalf("put: %d %s %v (%d bytes stored)", n, sum, err, got.Len())
+	}
+	if alloc := after.TotalAlloc - before.TotalAlloc; alloc > 64<<20 {
+		t.Errorf("a %d-byte upload allocated %d MiB", len(body), alloc>>20)
 	}
 }

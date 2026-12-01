@@ -215,12 +215,18 @@ func NewS3(cfg S3Config) (*S3, error) {
 	return &S3{c: c, bucket: cfg.Bucket, prefix: prefix}, nil
 }
 
+const s3PartSize = 16 << 20
+
 func (s *S3) Put(ctx context.Context, key string, r io.Reader) (int64, string, error) {
 	if err := validKey(key); err != nil {
 		return 0, "", err
 	}
 	h := sha256.New()
-	info, err := s.c.PutObject(ctx, s.bucket, s.prefix+key, io.TeeReader(r, h), -1, minio.PutObjectOptions{ContentType: "application/octet-stream"})
+	// The length isn't known up front. Without a part size the client
+	// buffers ~537 MiB per upload (sized for a 5 TiB object), which runs a
+	// small container out of memory; 16 MiB parts still allow 160 GB.
+	info, err := s.c.PutObject(ctx, s.bucket, s.prefix+key, io.TeeReader(r, h), -1,
+		minio.PutObjectOptions{ContentType: "application/octet-stream", PartSize: s3PartSize})
 	if err != nil {
 		return 0, "", err
 	}
