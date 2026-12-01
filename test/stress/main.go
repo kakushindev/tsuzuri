@@ -48,6 +48,9 @@ var (
 	maxErr    = flag.Float64("max-errors", 0.05, "run: stop after a stage whose error rate is above this")
 	maxP95    = flag.Duration("max-p95", 3*time.Second, "run: stop after a stage whose overall p95 is above this")
 	report    = flag.String("report", "", "run: also write the Markdown report here")
+	anonAsset = flag.Bool("anon-assets", false, "run: request /assets without the token, as public visitors do (the files must be public); measures the CDN")
+	freshSize = flag.Bool("random-sizes", false, "run: transform to a random width (100-2000 px) so most requests render a new image instead of hitting a cache")
+	only      = flag.String("scenarios", "", "run: comma-separated words; keep only scenarios whose name contains one of them (e.g. asset or filter,search)")
 )
 
 var (
@@ -459,6 +462,7 @@ type scenario struct {
 	name   string
 	weight int
 	do     func(r *rand.Rand) (*http.Request, error)
+	asset  bool // sent without the token with -anon-assets
 }
 
 type world struct {
@@ -494,11 +498,11 @@ func randomDate(r *rand.Rand) string {
 func scenarios(w world) []scenario {
 	const items = "/api/v1/items/stress_articles"
 	list := []scenario{
-		{"list: published, newest first", 18, func(r *rand.Rand) (*http.Request, error) {
+		{name: "list: published, newest first", weight: 18, do: func(r *rand.Rand) (*http.Request, error) {
 			return get(items, url.Values{"limit": {"25"}, "sort": {"-published_at"}, "filter[status][_eq]": {"published"},
 				"fields": {"id,title,published_at,views"}})
 		}},
-		{"filter: nested and/or + m2o country + count", 15, func(r *rand.Rand) (*http.Request, error) {
+		{name: "filter: nested and/or + m2o country + count", weight: 15, do: func(r *rand.Rand) (*http.Request, error) {
 			f := obj{"_and": []obj{
 				{"status": obj{"_in": []string{"published", "archived"}}},
 				{"_or": []obj{{"views": obj{"_gte": 50_000 + r.IntN(40_000)}}, {"rating": obj{"_between": []float64{3.5, 5}}}}},
@@ -508,45 +512,45 @@ func scenarios(w world) []scenario {
 			return get(items, url.Values{"filter": {jsonParam(f)}, "limit": {"25"}, "sort": {"-views"}, "meta": {"filter_count"},
 				"fields": {"id,title,views,rating,author.name,author.country,category.name"}})
 		}},
-		{"filter: m2m tag (_some) + category parent", 8, func(r *rand.Rand) (*http.Request, error) {
+		{name: "filter: m2m tag (_some) + category parent", weight: 8, do: func(r *rand.Rand) (*http.Request, error) {
 			f := obj{"_and": []obj{
 				{"tags": obj{"_some": obj{"stress_tags_id": obj{"name": obj{"_eq": w.tags[r.IntN(len(w.tags))]}}}}},
 				{"category": obj{"parent": obj{"name": obj{"_eq": "Section " + strconv.Itoa(1+r.IntN(10))}}}},
 			}}
 			return get(items, url.Values{"filter": {jsonParam(f)}, "limit": {"25"}, "fields": {"id,title,category.name,tags.stress_tags_id.name"}})
 		}},
-		{"filter: json field + contains", 5, func(r *rand.Rand) (*http.Request, error) {
+		{name: "filter: json field + contains", weight: 5, do: func(r *rand.Rand) (*http.Request, error) {
 			f := obj{"_and": []obj{{"title": obj{"_icontains": words[r.IntN(len(words))]}}, {"price": obj{"_lt": 100 + r.IntN(300)}}}}
 			return get(items, url.Values{"filter": {jsonParam(f)}, "limit": {"25"}, "fields": {"id,title,price,metadata"}})
 		}},
-		{"search", 8, func(r *rand.Rand) (*http.Request, error) {
+		{name: "search", weight: 8, do: func(r *rand.Rand) (*http.Request, error) {
 			return get(items, url.Values{"search": {words[r.IntN(len(words))]}, "limit": {"25"}, "fields": {"id,title"}})
 		}},
-		{"deep fields: m2o, m2m, file", 10, func(r *rand.Rand) (*http.Request, error) {
+		{name: "deep fields: m2o, m2m, file", weight: 10, do: func(r *rand.Rand) (*http.Request, error) {
 			return get(items, url.Values{"limit": {"20"}, "offset": {strconv.Itoa(r.IntN(max(1, w.maxID-20)))},
 				"fields": {"*,author.name,author.country,category.name,category.parent.name,tags.stress_tags_id.name,cover.id,cover.width,cover.height"},
 				"deep":   {jsonParam(obj{"tags": obj{"_limit": 3}})}})
 		}},
-		{"aggregate: count/avg group by status", 3, func(r *rand.Rand) (*http.Request, error) {
+		{name: "aggregate: count/avg group by status", weight: 3, do: func(r *rand.Rand) (*http.Request, error) {
 			return get(items, url.Values{"aggregate[count]": {"*"}, "aggregate[avg]": {"views"}, "groupBy[]": {"status"}})
 		}},
-		{"aggregate: sum group by category (filtered)", 3, func(r *rand.Rand) (*http.Request, error) {
+		{name: "aggregate: sum group by category (filtered)", weight: 3, do: func(r *rand.Rand) (*http.Request, error) {
 			return get(items, url.Values{"aggregate[sum]": {"views"}, "groupBy[]": {"category"}, "filter[published_at][_gte]": {randomDate(r)}})
 		}},
-		{"pagination: deep offset", 4, func(r *rand.Rand) (*http.Request, error) {
+		{name: "pagination: deep offset", weight: 4, do: func(r *rand.Rand) (*http.Request, error) {
 			return get(items, url.Values{"limit": {"25"}, "sort": {"id"}, "offset": {strconv.Itoa(r.IntN(max(1, w.maxID-25)))}, "fields": {"id,title"}})
 		}},
-		{"item by id", 12, func(r *rand.Rand) (*http.Request, error) {
+		{name: "item by id", weight: 12, do: func(r *rand.Rand) (*http.Request, error) {
 			return get(items+"/"+strconv.Itoa(1+r.IntN(w.maxID)), url.Values{"fields": {"*,author.*,category.name,tags.stress_tags_id.name"}})
 		}},
-		{"graphql: filtered list with relations", 6, func(r *rand.Rand) (*http.Request, error) {
+		{name: "graphql: filtered list with relations", weight: 6, do: func(r *rand.Rand) (*http.Request, error) {
 			q := fmt.Sprintf(`{ stress_articles(filter: {status: {_eq: "published"}, views: {_gte: %d}}, sort: ["-published_at"], limit: 20) { id title views author { name country } category { name } } }`, r.IntN(90_000))
 			return jsonReq("POST", "/api/v1/graphql", obj{"query": q})
 		}},
-		{"write: update views", 4, func(r *rand.Rand) (*http.Request, error) {
+		{name: "write: update views", weight: 4, do: func(r *rand.Rand) (*http.Request, error) {
 			return jsonReq("PATCH", items+"/"+strconv.Itoa(1+r.IntN(w.maxID))+"?fields=id", obj{"views": r.IntN(100_000)})
 		}},
-		{"write: create article", 1, func(r *rand.Rand) (*http.Request, error) {
+		{name: "write: create article", weight: 1, do: func(r *rand.Rand) (*http.Request, error) {
 			return jsonReq("POST", items+"?fields=id", obj{"status": "draft", "title": "stress " + sentence(r, 4), "body": sentence(r, 80),
 				"views": 0, "author": w.authors[r.IntN(len(w.authors))], "tags": []obj{{"stress_tags_id": 1 + r.IntN(200)}}})
 		}},
@@ -554,15 +558,25 @@ func scenarios(w world) []scenario {
 	if len(w.files) > 0 {
 		sizes := []string{"160", "320", "640", "1024"}
 		formats := []string{"webp", "jpg", "avif"}
+		width := func(r *rand.Rand, fixed string) string {
+			if *freshSize {
+				return strconv.Itoa(100 + r.IntN(1901))
+			}
+			return fixed
+		}
+		fixedName, avifName := "asset: transform (fixed set, cacheable)", "asset: transform (avif, crop)"
+		if *freshSize {
+			fixedName, avifName = "asset: transform (random width)", "asset: transform (avif, crop, random width)"
+		}
 		list = append(list,
-			scenario{"asset: transform (fixed set, cacheable)", 12, func(r *rand.Rand) (*http.Request, error) {
-				return get("/assets/"+w.files[r.IntN(len(w.files))], url.Values{"width": {sizes[r.IntN(len(sizes))]},
+			scenario{name: fixedName, weight: 12, asset: true, do: func(r *rand.Rand) (*http.Request, error) {
+				return get("/assets/"+w.files[r.IntN(len(w.files))], url.Values{"width": {width(r, sizes[r.IntN(len(sizes))])},
 					"format": {formats[r.IntN(2)]}, "quality": {"80"}})
 			}},
-			scenario{"asset: transform (avif, crop)", 2, func(r *rand.Rand) (*http.Request, error) {
-				return get("/assets/"+w.files[r.IntN(len(w.files))], url.Values{"width": {"400"}, "height": {"300"}, "fit": {"cover"}, "format": {formats[2]}})
+			scenario{name: avifName, weight: 2, asset: true, do: func(r *rand.Rand) (*http.Request, error) {
+				return get("/assets/"+w.files[r.IntN(len(w.files))], url.Values{"width": {width(r, "400")}, "height": {"300"}, "fit": {"cover"}, "format": {formats[2]}})
 			}},
-			scenario{"asset: original", 3, func(r *rand.Rand) (*http.Request, error) {
+			scenario{name: "asset: original", weight: 3, asset: true, do: func(r *rand.Rand) (*http.Request, error) {
 				return get("/assets/"+w.files[r.IntN(len(w.files))], nil)
 			}},
 		)
@@ -608,11 +622,27 @@ func run() {
 	w.authors = ids[string]("stress_authors")
 	w.files = fileIDs()
 	list := scenarios(w)
+	if *only != "" {
+		var kept []scenario
+		for _, s := range list {
+			for _, word := range strings.Split(*only, ",") {
+				if word = strings.TrimSpace(word); word != "" && strings.Contains(s.name, word) {
+					kept = append(kept, s)
+					break
+				}
+			}
+		}
+		if len(kept) == 0 {
+			log.Fatalf("-scenarios %q matches no scenario", *only)
+		}
+		list = kept
+	}
 	total := 0
 	for _, s := range list {
 		total += s.weight
 	}
-	log.Printf("run: %d articles, %d images, stages %v × %s, think %s", w.maxID, len(w.files), stages, *stageLen, *think)
+	log.Printf("run: %d articles, %d images, %d scenarios, stages %v × %s, think %s, anonymous assets %v, random sizes %v",
+		w.maxID, len(w.files), len(list), stages, *stageLen, *think, *anonAsset, *freshSize)
 
 	var results []stageResult
 	for _, users := range stages {
@@ -663,7 +693,9 @@ func stage(users int, list []scenario, total int) stageResult {
 				if err != nil {
 					log.Fatalf("%s: %v", s.name, err)
 				}
-				req.Header.Set("Authorization", "Bearer "+token)
+				if !(s.asset && *anonAsset) {
+					req.Header.Set("Authorization", "Bearer "+token)
+				}
 				t0 := time.Now()
 				res, err := client.Do(req.WithContext(context.Background()))
 				smp := sample{scenario: s.name}
@@ -734,8 +766,8 @@ func ms(d time.Duration) string {
 func markdown(results []stageResult, w world) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Stress test: %s\n\n", *base)
-	fmt.Fprintf(&b, "%s. %d articles, %d images. Each user pauses %s ±50%% between requests; stages last %s.\n\n",
-		time.Now().UTC().Format("2006-01-02 15:04 UTC"), w.maxID, len(w.files), *think, *stageLen)
+	fmt.Fprintf(&b, "%s. %d articles, %d images. Each user pauses %s ±50%% between requests; stages last %s. Anonymous assets: %v; random transform sizes: %v.\n\n",
+		time.Now().UTC().Format("2006-01-02 15:04 UTC"), w.maxID, len(w.files), *think, *stageLen, *anonAsset, *freshSize)
 	b.WriteString("| Users | Requests | Req/s | Errors | p50 | p95 | p99 |\n|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, r := range results {
 		var ds []time.Duration
