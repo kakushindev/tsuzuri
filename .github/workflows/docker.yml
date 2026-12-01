@@ -3,9 +3,8 @@ name: Build & Push Docker Image to container image registry
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       NO_CACHE:
@@ -50,26 +49,26 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract tag name
-        id: tags
-        if: ${{ github.event_name == 'release' }}
-        run: echo "name=${GITHUB_REF##*/}" >> "$GITHUB_OUTPUT"
+      - name: Get current unix timestamp
+        id: timestamp
+        run: echo "timestamp=$(date +%s)" >> "$GITHUB_OUTPUT"
 
-      - name: Extract flavor
-        id: flavor
-        run: if [ "${{ github.event_name }}" = "release" ]; then echo "name=" >> "$GITHUB_OUTPUT"; else echo "name=-dev" >> "$GITHUB_OUTPUT"; fi
-
+      # main-<unix time> tags sort by build time; semver tags come from v* tags.
       - name: Generate Docker image metadata
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: img_meta
         with:
           flavor: |
             latest=auto
-            suffix=${{ steps.flavor.outputs.name }}
           images: ghcr.io/${{ github.repository }}
           tags: |
-            ${{ steps.tags.outputs.name }}
-            latest
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=ref,event=branch
+            type=ref,event=branch,suffix=-${{ steps.timestamp.outputs.timestamp }}
+            type=sha,prefix=,suffix=,format=short
+            type=sha,prefix=,suffix=,format=long
 
       - name: Build and push
         id: docker_build
