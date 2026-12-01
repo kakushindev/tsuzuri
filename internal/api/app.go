@@ -87,11 +87,47 @@ func (a *App) Handler() http.Handler {
 	// activity rows. Failures are left to the route (public routes and
 	// clear 401s).
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if c, err := a.caller(r); err == nil {
+		c, err := a.caller(r)
+		if err != nil && staleSession(r, err) {
+			// A session cookie that no longer resolves (signed out
+			// elsewhere, expired, revoked, or a recreated database) is
+			// dropped, so the browser reaches the sign-in page instead of
+			// every request failing. Bearer tokens still get their 401.
+			http.SetCookie(w, a.cookie(SessionCookie, "", -1))
+			r = withoutCookie(r, SessionCookie)
+			c, err = a.caller(r)
+		}
+		if err == nil {
 			r = withActor(r.WithContext(context.WithValue(r.Context(), callerKey{}, c)), c)
 		}
 		inner.ServeHTTP(w, r)
 	})
+}
+
+// staleSession reports whether err came from a session cookie alone: no
+// bearer token in the header or query.
+func staleSession(r *http.Request, err error) bool {
+	var e *Error
+	if !errors.As(err, &e) || e.Code != "invalid_token" {
+		return false
+	}
+	if r.Header.Get("Authorization") != "" || r.URL.Query().Get("access_token") != "" {
+		return false
+	}
+	_, ckErr := r.Cookie(SessionCookie)
+	return ckErr == nil
+}
+
+// withoutCookie returns a copy of r without the named cookie.
+func withoutCookie(r *http.Request, name string) *http.Request {
+	r2 := r.Clone(r.Context())
+	r2.Header.Del("Cookie")
+	for _, ck := range r.Cookies() {
+		if ck.Name != name {
+			r2.AddCookie(ck)
+		}
+	}
+	return r2
 }
 
 // Engine returns the query engine for the current schema, reloading it
