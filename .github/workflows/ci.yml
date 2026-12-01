@@ -25,12 +25,15 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      # Ubuntu ships libheif's codecs as plugins: aomenc/aomdec for AVIF,
+      # libde265 for HEIC. Debian bookworm (the image base) builds them in.
       - name: Install libvips and PostgreSQL 17
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y --no-install-recommends libvips-dev postgresql-17
+          sudo apt-get install -y --no-install-recommends libvips-dev \
+            libheif-plugin-aomenc libheif-plugin-aomdec libheif-plugin-libde265 postgresql-17
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - run: go vet ./...
       - run: go test ./...
