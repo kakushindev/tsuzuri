@@ -50,7 +50,7 @@ printf '%s\n' "$ADMIN_PASSWORD" | docker compose run --rm -T migrate auth bootst
 
 Studio strings are English literals in the code; after adding one, run `npm run i18n` in `studio/` and translate the new entries in `src/locales/id.json` (the build fails while catalogs are stale).
 
-Files: uploads go to local disk under `STORAGE_DIR` unless S3-compatible storage is configured with `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY`, `STORAGE_S3_SECRET_KEY` and optionally `STORAGE_S3_PREFIX`; `STORAGE_DEFAULT=s3` sends new uploads there. `FILES_MAX_UPLOAD_MB` (default 100) bounds each upload. Asset transforms, presets and the MIME allow-list are project settings.
+Files: uploads go to local disk under `STORAGE_DIR` unless S3-compatible storage is configured with `STORAGE_S3_BUCKET`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY`, `STORAGE_S3_SECRET_KEY` and optionally `STORAGE_S3_PREFIX`; `STORAGE_DEFAULT=s3` sends new uploads there. `FILES_MAX_UPLOAD_MB` (default 100) bounds each upload; `ASSETS_TRANSFORM_CONCURRENCY` bounds image transforms per process (default `GOMAXPROCS`). Asset transforms, presets and the MIME allow-list are project settings.
 
 Email (password reset, invitations, mentions): `EMAIL_TRANSPORT=smtp` with `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT` (587 STARTTLS or 465 TLS), `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD` and `EMAIL_FROM`. The default `log` transport only records subjects. `file` with `EMAIL_FILE_DIR` writes messages to a folder for development. Links in emails use `PUBLIC_ORIGIN`.
 

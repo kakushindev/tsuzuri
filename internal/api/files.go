@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -32,6 +33,9 @@ type FilesConfig struct {
 	MaxUpload          int64 // bytes per file
 	ImportAllowPrivate bool  // tests only: let URL imports reach private addresses
 	ImportTimeout      time.Duration
+	// TransformConcurrency bounds image transforms running at once in this
+	// process; 0 means GOMAXPROCS, which follows the container's CPU limit.
+	TransformConcurrency int
 }
 
 func (a *App) filesConfig() FilesConfig {
@@ -41,6 +45,9 @@ func (a *App) filesConfig() FilesConfig {
 	}
 	if c.ImportTimeout == 0 {
 		c.ImportTimeout = 30 * time.Second
+	}
+	if c.TransformConcurrency <= 0 {
+		c.TransformConcurrency = runtime.GOMAXPROCS(0)
 	}
 	return c
 }

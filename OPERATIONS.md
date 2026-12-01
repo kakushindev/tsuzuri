@@ -92,6 +92,8 @@ Uploads go to `STORAGE_DIR/private` on local disk, or to S3-compatible storage w
 
 `STORAGE_DIR` must be outside `STUDIO_DIR`, and `private` must be a real directory, not a link.
 
+Image transforms run in libvips, whose memory isn't bounded by Go's `GOMEMLIMIT`. Each process runs at most `GOMAXPROCS` transforms at once, which follows the container's CPU limit; `ASSETS_TRANSFORM_CONCURRENCY` sets another bound. Large originals (several thousand pixels, AVIF output) can take a few hundred MB per transform, so leave the container memory for that on top of the API's own. To serve public images from a CDN, give the Public policy read access to their folder, set `CACHE_CONTROL_RULES='{"/assets":"public, max-age=2592000"}'` (it applies to anonymous 200 responses only), and make `/assets/` cacheable at the CDN.
+
 ## Backup and restore
 
 `deploy/backup.sh` writes a backup directory: the database (`pg_dump` custom format), local storage (without the transform cache and unfinished uploads), checksums and the migration version.

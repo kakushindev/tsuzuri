@@ -14,7 +14,6 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -310,7 +309,14 @@ type preset struct {
 var risky = map[string]bool{"text/html": true, "image/svg+xml": true, "application/xhtml+xml": true, "text/xml": true,
 	"application/xml": true, "application/javascript": true, "text/javascript": true}
 
-var transformSlots = make(chan struct{}, max(1, runtime.NumCPU()))
+// transformSlots bounds concurrent transforms. libvips memory lives outside
+// the Go heap, so this is what keeps a burst of transforms inside the
+// container's memory limit. It used to follow runtime.NumCPU, the node's
+// cores: 32 transforms at once in a 0.5 CPU, 512 MiB pod.
+func (a *App) transformSlots() chan struct{} {
+	a.slotsOnce.Do(func() { a.slots = make(chan struct{}, a.filesConfig().TransformConcurrency) })
+	return a.slots
+}
 
 type fileRow struct {
 	ID, Storage, Key, Type, Filename, Checksum string
@@ -495,6 +501,15 @@ func (a *App) transformed(ctx context.Context, d storage.Driver, f fileRow, p im
 			return b, string(t), nil
 		}
 	}
+	// Wait for a slot before reading the original, so queued requests don't
+	// each hold a full copy of it.
+	slots := a.transformSlots()
+	select {
+	case slots <- struct{}{}:
+	case <-ctx.Done():
+		return nil, "", ctx.Err()
+	}
+	defer func() { <-slots }()
 	obj, _, err := d.Open(ctx, f.Key)
 	if err != nil {
 		return nil, "", &Error{Status: 404, Code: "not_found", Message: "the file's bytes are missing"}
@@ -504,13 +519,7 @@ func (a *App) transformed(ctx context.Context, d storage.Driver, f fileRow, p im
 	if err != nil {
 		return nil, "", err
 	}
-	select {
-	case transformSlots <- struct{}{}:
-	case <-ctx.Done():
-		return nil, "", ctx.Err()
-	}
 	out, t, err := imaging.Transform(src, p)
-	<-transformSlots
 	if err != nil {
 		return nil, "", BadRequest("invalid_query", "The image couldn't be transformed: "+err.Error(), nil)
 	}

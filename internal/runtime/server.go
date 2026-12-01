@@ -78,6 +78,13 @@ func startV2API(lc fx.Lifecycle, c config, d *dependencies, pool *pgxpool.Pool, 
 			app.Files.MaxUpload = int64(mb) << 20
 		}
 		app.Files.ImportAllowPrivate = os.Getenv("FILES_IMPORT_ALLOW_PRIVATE") == "true"
+		if v := os.Getenv("ASSETS_TRANSFORM_CONCURRENCY"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 {
+				return fmt.Errorf("ASSETS_TRANSFORM_CONCURRENCY must be a positive number")
+			}
+			app.Files.TransformConcurrency = n
+		}
 		imaging.Start()
 		sender, err := mail.FromEnv(os.Getenv, func(m mail.Message) {
 			l.Info("email", zap.String("subject", m.Subject)) // never the recipient or the link

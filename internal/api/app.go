@@ -28,6 +28,9 @@ import (
 
 // App is the v2 REST API (PRD API-1, API-5, API-8).
 type App struct {
+	slotsOnce sync.Once
+	slots     chan struct{}
+
 	DB      *pgxpool.Pool
 	Auth    *auth.Service
 	Items   *items.Service
