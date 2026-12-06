@@ -5,7 +5,8 @@ import type { OptionDef } from "../catalogue/catalogue.ts";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { OptionsForm, SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { HeaderActions } from "../components/HeaderActions.tsx";
 import { API, ApiError, get, request } from "../lib/api.ts";
 import { lang, t } from "../lib/i18n.ts";
 import { BASE, navigate } from "../lib/router.ts";
@@ -31,7 +32,7 @@ const triggers = (): Array<{ value: Trigger; text: string; icon: string; hint: s
   { value: "event", text: t("Event hook"), icon: "bolt", hint: t("Runs when items are created, updated or deleted.") },
   { value: "webhook", text: t("Webhook"), icon: "webhook", hint: t("Runs when a URL is called.") },
   { value: "schedule", text: t("Schedule"), icon: "schedule", hint: t("Runs on a cron schedule.") },
-  { value: "operation", text: t("Another flow"), icon: "account_tree", hint: t("Runs when another flow triggers it.") },
+  { value: "operation", text: t("Another automation"), icon: "account_tree", hint: t("Runs when another automation triggers it.") },
   { value: "manual", text: t("Manual"), icon: "touch_app", hint: t("Runs from a button on items.") },
 ];
 
@@ -46,7 +47,7 @@ const opTypes = (): Array<{ value: OpType; text: string; icon: string }> => [
   { value: "notification", text: t("Send notification"), icon: "notifications" },
   { value: "request", text: t("Webhook / request URL"), icon: "cloud_upload" },
   { value: "transform", text: t("Transform payload"), icon: "transform" },
-  { value: "trigger", text: t("Trigger flow"), icon: "bolt" },
+  { value: "trigger", text: t("Trigger automation"), icon: "bolt" },
   { value: "sleep", text: t("Sleep"), icon: "hourglass_empty" },
   { value: "log", text: t("Log to console"), icon: "terminal" },
   { value: "json-web-token", text: t("JSON web token"), icon: "key" },
@@ -94,9 +95,9 @@ function triggerDefs(trigger: Trigger | null): OptionDef[] {
 const permissionDef = (): OptionDef => ({ field: "permissions", name: () => t("Permissions"), type: "select", width: "half", choices: [
   { value: "$trigger", text: () => t("From the trigger") }, { value: "$full", text: () => t("Full access") }, { value: "$public", text: () => t("Public") }],
   hint: () => t("Whose permissions the operation uses.") });
-const emitDef = (): OptionDef => ({ field: "emitEvents", name: () => t("Start other flows' event hooks"), type: "boolean" });
+const emitDef = (): OptionDef => ({ field: "emitEvents", name: () => t("Start other automations' event hooks"), type: "boolean" });
 const collectionDef = (): OptionDef => ({ field: "collection", name: () => t("Collection"), type: "select", width: "half",
-  choices: [{ value: "", text: () => "--" }, ...collectionChoices()] });
+  choices: [{ value: "", text: () => "—" }, ...collectionChoices()] });
 
 function opDefs(type: OpType): OptionDef[] {
   switch (type) {
@@ -132,7 +133,7 @@ function opDefs(type: OpType): OptionDef[] {
     case "transform":
       return [{ field: "json", name: () => t("JSON"), type: "json", hint: templateHint }];
     case "trigger":
-      return [{ field: "flow", name: () => t("Flow ID"), type: "string", width: "half" },
+      return [{ field: "flow", name: () => t("Automation ID"), type: "string", width: "half" },
         { field: "iterationMode", name: () => t("For a list payload"), type: "select", width: "half", choices: [
           { value: "serial", text: () => t("One at a time") }, { value: "batch", text: () => t("In batches") }, { value: "parallel", text: () => t("All at once") }] },
         { field: "batchSize", name: () => t("Batch size"), type: "number", width: "half" },
@@ -170,15 +171,16 @@ export function FlowsList() {
   }
   onSettled(() => { void load(); });
   return (
-    <div class="grid gap-6 max-w-[1000px]">
-      <div class="flex"><span class="flex-1" />
-        <button type="button" class="btn btn-primary" onClick={() => setCreating(true)}><Icon name="add" />{t("Create flow")}</button></div>
+    <div class="settings wide">
+      <HeaderActions>
+        <button type="button" class="btn btn-primary btn-round btn-labelled" aria-label={t("Create automation")} onClick={() => setCreating(true)}><Icon name="add" /><span class="btn-label">{t("Create automation")}</span></button>
+      </HeaderActions>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={list()} fallback={<Show when={!error()}><div class="skeleton h-48" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div></Show>}>
-        <Show when={list()!.length} fallback={<EmptyState icon="bolt" title={t("No flows yet")}>{t("Flows run operations when something happens: an item changes, a URL is called, a schedule fires or someone presses a button.")}</EmptyState>}>
+      <Show when={list()} fallback={<Show when={!error()}><Loading /></Show>}>
+        <Show when={list()!.length} fallback={<EmptyState icon="bolt" title={t("No automations yet")}>{t("Automations run operations when something happens: an item changes, a URL is called, a schedule fires or someone presses a button.")}</EmptyState>}>
           <div class="overflow-x-auto card">
             <table class="w-full border-collapse">
-              <caption class="sr-only">{t("Flows")}</caption>
+              <caption class="sr-only">{t("Automations")}</caption>
               <thead><tr class="border-b border-line">
                 <For each={[t("Name"), t("Trigger"), t("Status")]}>{h => <th scope="col" class="text-start p-3 text-fg-accent">{h}</th>}</For>
               </tr></thead>
@@ -224,7 +226,7 @@ function FlowDrawer(props: { flow?: Flow; onClose: () => void; onSaved: (f: Flow
     } catch (e) { setError(errorText(e)); }
   }
   return (
-    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={f ? t("Flow settings") : t("Create flow")} crumb={t("Flows")} onConfirm={() => void save()}>
+    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={f ? t("Automation settings") : t("Create automation")} crumb={t("Automations")} onConfirm={() => void save()}>
       <div class="grid gap-8 max-w-[792px]">
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
         <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
@@ -330,7 +332,7 @@ export function FlowPage(props: { id: string }) {
   }
 
   return (
-    <Show when={flow()} fallback={<Show when={error()} fallback={<div class="skeleton h-96" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div>}>
+    <Show when={flow()} fallback={<Show when={error()} fallback={<Loading />}>
       {m => <Notice kind="danger" live>{m()}</Notice>}</Show>}>
       {f => (
         <div class="grid gap-6">
@@ -340,15 +342,15 @@ export function FlowPage(props: { id: string }) {
             <label class="flex items-center gap-2">
               <input type="checkbox" role="switch" class="size-5" checked={f().status === "active"} onChange={() => void toggle()} />{t("Active")}
             </label>
-            <button type="button" class="btn btn-secondary" onClick={() => setSettings(true)}><Icon name="tune" />{t("Flow settings")}</button>
-            <button type="button" class="btn-icon" aria-label={t("Delete flow")} onClick={() => setConfirmDelete(true)}><Icon name="delete" /></button>
+            <button type="button" class="btn btn-secondary" onClick={() => setSettings(true)}><Icon name="tune" />{t("Automation settings")}</button>
+            <button type="button" class="btn-icon" aria-label={t("Delete automation")} onClick={() => setConfirmDelete(true)}><Icon name="delete" /></button>
           </div>
           <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
           <Show when={f().trigger === "webhook" || f().trigger === "manual"}>
-            <p class="m-0 text-fg-subdued">{f().trigger === "webhook" ? t("Call this URL to run the flow:") : t("The studio runs this flow from item pages. Its URL:")}{" "}
+            <p class="m-0 text-fg-subdued">{f().trigger === "webhook" ? t("Call this URL to run the automation:") : t("The studio runs this automation from item pages. Its URL:")}{" "}
               <code>{`${location.origin}${API}/flows/trigger/${f().id}`}</code></p>
           </Show>
-          <div class="card overflow-auto" role="region" aria-label={t("Flow canvas")} tabindex="0">
+          <div class="card overflow-auto" role="region" aria-label={t("Automation canvas")} tabindex="0">
             <div class="relative" style={{ width: `${size().w}px`, height: `${size().h}px`, "background-image": "radial-gradient(var(--theme--border-color-subdued) 1px, transparent 1px)",
               "background-size": `${GRID}px ${GRID}px` }} onPointerMove={onPointerMove} onPointerUp={() => void onPointerUp()}>
               <svg class="absolute inset-0 pointer-events-none" width={size().w} height={size().h} aria-hidden="true">
@@ -422,7 +424,7 @@ export function FlowPage(props: { id: string }) {
           )}</Show>
           <Show when={run()} keyed>{r => <RunDrawer run={r} onClose={() => setRun(undefined)} />}</Show>
           <Confirm open={confirmDelete()} onOpenChange={setConfirmDelete} title={t("Delete {name}?", { name: f().name })}
-            body={t("The flow, its operations and its run logs are deleted. This can't be undone.")} action={t("Delete flow")}
+            body={t("The automation, its operations and its run logs are deleted. This can't be undone.")} action={t("Delete automation")}
             onConfirm={() => { setConfirmDelete(false); void request(`/flows/${f().id}`, { method: "DELETE" }).then(() => navigate(`${BASE}/settings/flows`), e => setError(errorText(e))); }} />
         </div>
       )}
@@ -505,7 +507,7 @@ function RunDrawer(props: { run: Run; onClose: () => void }) {
           <Show when={r.finished_at}><dt class="font-semibold">{t("Finished")}</dt><dd class="m-0">{when(r.finished_at!)}</dd></Show>
           <Show when={r.error}><dt class="font-semibold">{t("Error")}</dt><dd class="m-0 text-danger">{r.error}</dd></Show>
         </dl>
-        <Show when={r.trigger !== null && r.trigger !== undefined} fallback={<p class="m-0 text-fg-subdued">{t("This flow logs runs without their data.")}</p>}>
+        <Show when={r.trigger !== null && r.trigger !== undefined} fallback={<p class="m-0 text-fg-subdued">{t("This automation logs runs without their data.")}</p>}>
           <section><h3 class="mt-0">{t("Trigger")}</h3><pre class="card p-3 overflow-auto text-xs m-0">{json(r.trigger)}</pre></section>
           <ol class="m-0 p-0 list-none grid gap-3" aria-label={t("Steps")}>
             <For each={r.steps ?? []}>{s => (
@@ -551,19 +553,19 @@ export function ManualFlows(props: { collection: string; keys: () => string[]; o
   }
   return (
     <div class="grid gap-3">
-      <Show when={list().length} fallback={<p class="m-0 text-fg-subdued">{t("No flows run from here.")}</p>}>
+      <Show when={list().length} fallback={<p class="m-0 text-fg-subdued">{t("No automations run from here.")}</p>}>
         <For each={list()}>{f => (
           <button type="button" class="btn btn-secondary justify-start" aria-disabled={busy() || !props.keys().length ? "true" : undefined}
             onClick={() => { if (busy() || !props.keys().length) return; if (f.options?.requireConfirmation) setConfirming(f); else void run(f); }}>
             <Icon name={busy() === f.id ? "hourglass_empty" : f.icon || "bolt"} />{f.name}</button>
         )}</For>
-        <Show when={!props.keys().length}><p class="m-0 text-fg-subdued text-sm">{t("Select items to run a flow on them.")}</p></Show>
+        <Show when={!props.keys().length}><p class="m-0 text-fg-subdued text-sm">{t("Select items to run an automation on them.")}</p></Show>
       </Show>
       <div role="status" aria-live="polite">
         <Show when={status()}>{s => <span class={s().kind === "ok" ? "text-success" : "text-danger"}>{s().text}</span>}</Show>
       </div>
       <Confirm open={!!confirming()} onOpenChange={o => { if (!o) setConfirming(undefined); }} title={t("Run {name}?", { name: confirming()?.name ?? "" })}
-        body={t("It runs on the selected items ({n}).", { n: props.keys().length })} action={t("Run flow")} onConfirm={() => void run(confirming()!)} />
+        body={t("It runs on the selected items ({n}).", { n: props.keys().length })} action={t("Run automation")} onConfirm={() => void run(confirming()!)} />
     </div>
   );
 }

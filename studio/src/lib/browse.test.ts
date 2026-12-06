@@ -32,7 +32,7 @@ test("default view skips hidden fields and aliases", () => {
 });
 
 test("relational columns request their template fields", () => {
-  assert.deepEqual(columnPaths(schema, "posts", "brand"), ["brand.name"]);
+  assert.deepEqual(columnPaths(schema, "posts", "brand"), ["brand.name", "brand.id"]);
   assert.deepEqual(columnPaths(schema, "posts", "tags"), ["tags.tags_id.name"]);
 });
 
@@ -40,7 +40,7 @@ test("list query: fields, archive filter, sort tiebreaker, search", () => {
   const posts = schema.collections[0];
   const v = { ...defaultView(schema, "posts"), fields: ["title", "brand"], sort: ["-title"], search: " hood ", filter: { title: { _nnull: true } } };
   const q = listQuery(schema, posts, v);
-  assert.equal(q.fields, "id,title,brand.name,sort,status");
+  assert.equal(q.fields, "id,title,brand.name,brand.id,sort,status");
   assert.equal(q.sort, "-title,id");
   assert.equal(q.search, "hood");
   assert.deepEqual(JSON.parse(q.filter as string), { _and: [{ title: { _nnull: true } }, { status: { _neq: "archived" } }] });

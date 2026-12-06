@@ -6,6 +6,8 @@ import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Checkbox, SelectField, TextField } from "../components/Inputs.tsx";
 import { EmptyState, Notice } from "../components/Notice.tsx";
+import { SaveBar, useDirty } from "../components/SaveBar.tsx";
+import { toast } from "../components/Toast.tsx";
 import { ApiError, get, patch, request } from "../lib/api.ts";
 import { loadAIStatus } from "../lib/ai.ts";
 import { t } from "../lib/i18n.ts";
@@ -31,7 +33,7 @@ export function AISettings() {
   const [editing, setEditing] = createSignal<Provider | "new" | undefined>();
   const [removing, setRemoving] = createSignal<Provider | undefined>();
   const [error, setError] = createSignal<string | undefined>();
-  const [saved, setSaved] = createSignal("");
+  const form = useDirty();
   async function load() {
     try {
       setProviders(await get<Provider[]>("/ai/providers"));
@@ -40,11 +42,12 @@ export function AISettings() {
     } catch (e) { setError(errorText(e)); }
   }
   onSettled(() => { void load(); });
-  const set = (v: Partial<Settings>) => setS(x => x && { ...x, ...v });
+  const set = (v: Partial<Settings>) => { form.touch(); setS(x => x && { ...x, ...v }); };
   async function save() {
+    if (!form.dirty()) return;
     const v = s()!;
     const body = Object.fromEntries(settingKeys.map(k => [k, v[k]]));
-    try { setS(await patch<Settings>("/settings", body)); setSaved(t("Saved.")); void loadAIStatus(); } catch (e) { setError(errorText(e)); }
+    try { setS(await patch<Settings>("/settings", body)); form.reset(); toast(t("Saved.")); void loadAIStatus(); } catch (e) { setError(errorText(e)); }
   }
   const providerOptions = () => [{ value: "", text: t("None") }, ...providers().map(p => ({ value: p.id, text: p.name }))];
   const modelOptions = (id: string | null) => {
@@ -56,11 +59,11 @@ export function AISettings() {
   const share = (name: string, on: boolean) => set({ ai_blocked_collections: on ? s()!.ai_blocked_collections.filter(x => x !== name) : [...s()!.ai_blocked_collections, name] });
 
   return (
-    <div class="grid gap-10 max-w-[1000px]">
+    <div class="settings wide">
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <section class="grid gap-3" aria-labelledby="ai-providers">
-        <div class="flex items-center gap-3"><h2 id="ai-providers" class="m-0 text-lg">{t("Providers")}</h2><span class="flex-1" />
-          <button type="button" class="btn btn-primary" onClick={() => setEditing("new")}><Icon name="add" />{t("Add provider")}</button></div>
+      <section class="settings-section" aria-labelledby="ai-providers">
+        <div class="section-head"><h2 id="ai-providers">{t("Providers")}</h2>
+          <button type="button" class="btn btn-secondary" onClick={() => setEditing("new")}><Icon name="add" />{t("Add provider")}</button></div>
         <Show when={providers().length} fallback={<EmptyState icon="smart_toy" title={t("No providers yet")}>{t("Add Anthropic, OpenAI, Google or an OpenAI-compatible endpoint, then choose which features use it.")}</EmptyState>}>
           <ul class="list-none m-0 p-0 grid gap-2" aria-label={t("Providers")}>
             <For each={providers()}>{p => (
@@ -79,9 +82,9 @@ export function AISettings() {
       </section>
 
       <Show when={s()}>{v => (
-        <form class="grid gap-10" onSubmit={e => { e.preventDefault(); void save(); }}>
-          <section class="grid gap-4 max-w-[792px]" aria-labelledby="ai-assistant">
-            <h2 id="ai-assistant" class="m-0 text-lg">{t("Assistant")}</h2>
+        <form id="page-form" class="settings wide" onSubmit={e => { e.preventDefault(); void save(); }}>
+          <section class="settings-section" aria-labelledby="ai-assistant">
+            <h2 id="ai-assistant">{t("Assistant")}</h2>
             <Checkbox label={t("Turn on the assistant")} checked={v().ai_assistant_enabled} onChange={x => set({ ai_assistant_enabled: x })}
               hint={t("A chat in the studio that works through the same tools as MCP, with each user's permissions. It asks before every change.")} />
             <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
@@ -89,8 +92,8 @@ export function AISettings() {
               <SelectField label={t("Assistant model")} value={v().ai_assistant_model ?? ""} onChange={x => set({ ai_assistant_model: x || null })} options={modelOptions(v().ai_assistant_provider)} />
             </div>
           </section>
-          <section class="grid gap-4 max-w-[792px]" aria-labelledby="ai-translation">
-            <h2 id="ai-translation" class="m-0 text-lg">{t("Translation")}</h2>
+          <section class="settings-section" aria-labelledby="ai-translation">
+            <h2 id="ai-translation">{t("Translation")}</h2>
             <Checkbox label={t("Turn on machine translation")} checked={v().ai_translation_enabled} onChange={x => set({ ai_translation_enabled: x })}
               hint={t("Fills empty languages in translations fields. Editors review the text; nothing is saved until they save.")} />
             <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
@@ -100,8 +103,8 @@ export function AISettings() {
             <TextField multiline label={t("Glossary and style guide")} value={v().ai_translation_style ?? ""} onInput={x => set({ ai_translation_style: x || null })}
               hint={t("Terms to keep or translate a certain way, and the tone to use.")} />
           </section>
-          <section class="grid gap-4" aria-labelledby="ai-data">
-            <h2 id="ai-data" class="m-0 text-lg">{t("Data sent to providers")}</h2>
+          <section class="settings-section" aria-labelledby="ai-data">
+            <h2 id="ai-data">{t("Data sent to providers")}</h2>
             <p class="m-0 text-fg-subdued max-w-[792px]">{t("Only checked collections may be read by the assistant and MCP clients or sent for translation. Leave collections with personal data unchecked.")}</p>
             <fieldset class="border-0 p-0 m-0">
               <legend class="sr-only">{t("Collections shared with AI")}</legend>
@@ -112,15 +115,12 @@ export function AISettings() {
             <TextField class="max-w-[360px]" type="number" label={t("Monthly tokens per user")} value={v().ai_monthly_token_budget === null ? "" : String(v().ai_monthly_token_budget)}
               onInput={x => set({ ai_monthly_token_budget: x === "" ? null : Number(x) })} hint={t("Leave empty for no limit.")} />
           </section>
-          <div class="flex items-center gap-4">
-            <button type="submit" class="btn btn-primary">{t("Save")}</button>
-            <span role="status" class="text-success">{saved()}</span>
-          </div>
+          <SaveBar dirty={form.dirty()} />
         </form>
       )}</Show>
 
-      <section class="grid gap-3" aria-labelledby="ai-usage">
-        <h2 id="ai-usage" class="m-0 text-lg">{t("Usage this month")}</h2>
+      <section class="settings-section" aria-labelledby="ai-usage">
+        <h2 id="ai-usage">{t("Usage this month")}</h2>
         <Show when={usage().length} fallback={<p class="m-0 text-fg-subdued">{t("No usage yet.")}</p>}>
           <div class="overflow-x-auto card" tabindex="0" role="region" aria-label={t("Usage this month")}>
             <table class="w-full border-collapse">

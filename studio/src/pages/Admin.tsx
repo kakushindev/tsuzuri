@@ -2,7 +2,8 @@
 import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { HeaderActions } from "../components/HeaderActions.tsx";
 import { API, ApiError, get } from "../lib/api.ts";
 import { lang, t } from "../lib/i18n.ts";
 
@@ -27,7 +28,7 @@ export function ActivityLog() {
   onSettled(() => { void load(); });
   const who = (a: Activity) => (a.user ? [a.user.first_name, a.user.last_name].filter(Boolean).join(" ") || a.user.email : t("System"));
   return (
-    <div class="grid gap-4 max-w-[1000px]">
+    <div class="settings wide">
       <form class="flex flex-wrap gap-3 items-end" onSubmit={e => { e.preventDefault(); void load(); }}>
         <SelectField label={t("Action")} value={action()} onChange={setAction} options={[{ value: "", text: t("Any action") },
           ...["create", "update", "delete", "comment", "login"].map(a => ({ value: a, text: a }))]} />
@@ -35,7 +36,7 @@ export function ActivityLog() {
         <button type="submit" class="btn btn-secondary"><Icon name="filter_list" />{t("Apply filters")}</button>
       </form>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={rows()} fallback={<div class="skeleton h-64" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div>}>
+      <Show when={rows()} fallback={<Loading />}>
         <Show when={rows()!.length} fallback={<EmptyState icon="history" title={t("No activity")} />}>
           <div class="overflow-x-auto card" tabindex="0" role="region" aria-label={t("Activity")}>
             <table class="w-full border-collapse">
@@ -80,16 +81,16 @@ export function SystemLogs() {
     onCleanup(() => es.close());
   });
   return (
-    <div class="grid gap-4">
+    <div class="settings wide">
       <div class="flex items-center gap-3">
         <span role="status" class="flex items-center gap-2"><Icon name={state() === "live" ? "sensors" : "sensors_off"} />
           {state() === "live" ? t("Live") : state() === "connecting" ? t("Connecting…") : t("Disconnected")}</span>
-        <span class="flex-1" />
-        <button type="button" class="btn btn-secondary" aria-pressed={paused() ? "true" : "false"} onClick={() => setPaused(p => !p)}>
-          <Icon name={paused() ? "play_arrow" : "pause"} />{paused() ? t("Resume") : t("Pause")}</button>
-        <button type="button" class="btn btn-outline" onClick={() => setLines([])}>{t("Clear")}</button>
+        <HeaderActions>
+          <button type="button" class="btn btn-secondary btn-round btn-labelled" aria-label={paused() ? t("Resume") : t("Pause")} aria-pressed={paused() ? "true" : "false"} onClick={() => setPaused(p => !p)}>
+            <Icon name={paused() ? "play_arrow" : "pause"} /><span class="btn-label">{paused() ? t("Resume") : t("Pause")}</span></button>
+          <button type="button" class="btn btn-secondary btn-round btn-labelled" aria-label={t("Clear")} onClick={() => setLines([])}><Icon name="delete_sweep" /><span class="btn-label">{t("Clear")}</span></button>
+        </HeaderActions>
       </div>
-      <p class="m-0 text-fg-subdued">{t("Request logs show route templates, status and timing. Paths, query strings, tokens and content are never logged.")}</p>
       <div class="card overflow-auto max-h-[60vh]" role="log" aria-live="off" aria-label={t("Server logs")} tabindex="0">
         <table class="w-full border-collapse mono text-xs">
           <tbody>

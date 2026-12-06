@@ -1,6 +1,7 @@
 // Public pages (BRAND.md §9): the share viewer, password reset and
 // invitation acceptance. They work without a session.
 import type { JSX } from "@solidjs/web";
+import { Logo } from "../components/Logo.tsx";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { Notice } from "../components/Notice.tsx";
@@ -17,7 +18,7 @@ export function PublicFrame(props: { title: string; children: JSX.Element }) {
     <div class="min-h-full grid place-items-center p-4 bg-bg-normal">
       <main id="main" class="card w-full max-w-[560px] p-8 grid gap-6 max-[600px]:p-4">
         <div class="public-logo">
-          <span class="tile" aria-hidden="true">{name().slice(0, 1).toUpperCase()}</span>
+          <Logo size={32} />
           <div><strong>{name()}</strong></div>
         </div>
         <h1 class="text-xl font-bold font-display m-0">{props.title}</h1>
@@ -62,7 +63,7 @@ export function SharedView(props: { id: string }) {
           <For each={v().fields.filter(f => f.field in v().item)}>{f => (
             <div class="grid gap-1">
               <dt class="field-label">{label(f.field)}</dt>
-              <dd class="m-0 whitespace-pre-wrap break-words">{(() => { const x = v().item[f.field]; return x === null || x === undefined || x === "" ? "--" : typeof x === "object" ? JSON.stringify(x) : String(x); })()}</dd>
+              <dd class="m-0 whitespace-pre-wrap break-words">{(() => { const x = v().item[f.field]; return x === null || x === undefined || x === "" ? "—" : typeof x === "object" ? JSON.stringify(x) : String(x); })()}</dd>
             </div>
           )}</For>
         </dl>

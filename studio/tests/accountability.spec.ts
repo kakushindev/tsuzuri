@@ -63,7 +63,7 @@ test("revisions: timeline, compare and restore", async ({ page }) => {
   await expect(page.getByText("Saved.")).toBeVisible();
 
   await page.getByText("Revisions", { exact: true }).click();
-  const timeline = page.getByRole("complementary", { name: "Context sidebar" });
+  const timeline = page.getByRole("complementary", { name: "Details" });
   await expect(timeline.getByText("Updated 1 fields")).toBeVisible();
   await expect(timeline.getByText("Created")).toBeVisible();
   await timeline.getByText("Created").click();

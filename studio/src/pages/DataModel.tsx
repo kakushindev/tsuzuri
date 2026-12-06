@@ -3,7 +3,8 @@ import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Select } from "../components/Select.tsx";
 import { Checkbox, JSONField, SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { HeaderActions } from "../components/HeaderActions.tsx";
 import { ApiError, request } from "../lib/api.ts";
 import { lang, t } from "../lib/i18n.ts";
 import { BASE, navigate } from "../lib/router.ts";
@@ -88,10 +89,10 @@ export function DataModel() {
     const index = () => props.siblings.indexOf(props.node);
     return (
       <li>
-        <div class="flex items-center gap-3 min-h-[52px] px-3 border-b border-line" style={{ "padding-inline-start": `${12 + props.depth * 24}px` }}>
-          <Icon name={c.meta?.icon ?? (folder ? "folder" : "database")} class="text-primary-text" />
-          <Show when={!folder} fallback={<span class="flex-1 font-semibold text-fg-accent">{label(c)}</span>}>
-            <a class="flex-1 font-semibold text-fg-accent no-underline hover:underline" href={`${BASE}/settings/data-model/${c.collection}`}>{label(c)}</a>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-h-11 py-1 px-3 border-b border-line-subdued" style={{ "padding-inline-start": `${12 + props.depth * 24}px` }}>
+          <Icon name={c.meta?.icon ?? (folder ? "folder" : "database")} class="text-fg-subdued" />
+          <Show when={!folder} fallback={<span class="flex-1 min-w-24 truncate font-medium text-fg-accent">{label(c)}</span>}>
+            <a class="flex-1 min-w-24 truncate font-medium text-fg-accent no-underline hover:underline" href={`${BASE}/settings/data-model/${c.collection}`}>{label(c)}</a>
           </Show>
           <code class="text-fg-subdued max-[600px]:hidden">{c.collection}</code>
           <Show when={c.meta?.hidden}><span class="text-fg-subdued text-xs">{t("Hidden")}</span></Show>
@@ -113,13 +114,13 @@ export function DataModel() {
   }
 
   return (
-    <div class="grid gap-6">
-      <div class="flex flex-wrap gap-3">
-        <button type="button" class="btn btn-primary" onClick={() => setCreate("collection")}><Icon name="add" />{t("Create collection")}</button>
-        <button type="button" class="btn btn-outline" onClick={() => setCreate("folder")}><Icon name="create_new_folder" />{t("Create folder")}</button>
-      </div>
+    <div class="settings wide">
+      <HeaderActions>
+        <button type="button" class="btn btn-secondary btn-round btn-labelled" aria-label={t("Create folder")} onClick={() => setCreate("folder")}><Icon name="create_new_folder" /><span class="btn-label">{t("Create folder")}</span></button>
+        <button type="button" class="btn btn-primary btn-round btn-labelled" aria-label={t("Create collection")} onClick={() => setCreate("collection")}><Icon name="add" /><span class="btn-label">{t("Create collection")}</span></button>
+      </HeaderActions>
       <Show when={error() ?? schemaError()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={schema()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>
+      <Show when={schema()} fallback={<Loading />}>
         <Show when={roots().length} fallback={<EmptyState icon="database" title={t("No collections yet")}>{t("Create a collection to start modeling your content.")}</EmptyState>}>
           <ul class="list-none m-0 p-0 card overflow-hidden" aria-label={t("Collections")}>
             <For each={roots()}>{n => <Row node={n} siblings={roots()} depth={0} />}</For>
@@ -138,7 +139,7 @@ function FolderActions(props: { c: Collection }) {
   const name = () => label(props.c);
   return (
     <>
-      <Select compact class="w-auto min-h-9" aria-label={t("Collapse {name}", { name: name() })} value={props.c.meta?.collapse ?? "open"}
+      <Select compact class="w-auto" aria-label={t("Collapse {name}", { name: name() })} value={props.c.meta?.collapse ?? "open"}
         onChange={v => void request(`/collections/${props.c.collection}`, { method: "PATCH", body: { meta: { collapse: v } } }).then(changed, x => setError(errorText(x)))}
         options={[{ value: "open", text: t("Start open") }, { value: "closed", text: t("Start closed") }, { value: "locked", text: t("Always open") }]} />
       <button type="button" class="btn-icon" aria-label={t("Delete folder {name}", { name: name() })} onClick={() => setConfirm(true)}><Icon name="delete" /></button>
@@ -187,7 +188,7 @@ function CreateCollection(props: { open: boolean; onClose: () => void }) {
   }
 
   return (
-    <Drawer open={props.open} onOpenChange={o => { if (!o) props.onClose(); }} title={t("Create collection")} crumb={t("Data model")}
+    <Drawer open={props.open} onOpenChange={o => { if (!o) props.onClose(); }} title={t("Create collection")} crumb={t("Schema")}
       onConfirm={() => void save()} confirmLabel={t("Create collection")} busy={busy()}>
       <div class="grid gap-8 max-w-[792px]">
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
@@ -231,7 +232,7 @@ function CreateFolder(props: { open: boolean; onClose: () => void }) {
     }
   }
   return (
-    <Drawer open={props.open} onOpenChange={o => { if (!o) props.onClose(); }} title={t("Create folder")} crumb={t("Data model")}
+    <Drawer open={props.open} onOpenChange={o => { if (!o) props.onClose(); }} title={t("Create folder")} crumb={t("Schema")}
       onConfirm={() => void save()} confirmLabel={t("Create folder")} width="min(560px, 100vw)">
       <div class="grid gap-6">
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
@@ -249,7 +250,7 @@ export function CollectionPage(props: { collection: string }) {
   onSettled(() => { if (!schema()) void refreshSchema(); });
   const c = () => schema()?.collections.find(x => x.collection === props.collection);
   return (
-    <Show when={schema()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>
+    <Show when={schema()} fallback={<Loading />}>
       <Show when={c()} fallback={<Notice kind="warning">{t("This collection doesn't exist.")}</Notice>}>
         {col => (
           <div class="grid gap-12 max-w-[1000px]">

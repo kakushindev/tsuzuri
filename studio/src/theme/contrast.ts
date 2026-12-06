@@ -81,7 +81,7 @@ export function shade(hex: string, ok: (candidate: string) => boolean, step: num
 export type Surfaces = { background: string; backgroundNormal: string; onFill: string; fallbackFocus: string };
 
 export const lightSurfaces: Surfaces = { background: "#FFFFFF", backgroundNormal: "#F4F4F5", onFill: "#FFFFFF", fallbackFocus: "#18181B" };
-export const darkSurfaces: Surfaces = { background: "#111114", backgroundNormal: "#09090B", onFill: "#111114", fallbackFocus: "#FAFAFA" };
+export const darkSurfaces: Surfaces = { background: "#0E0E10", backgroundNormal: "#18181B", onFill: "#0A0A0B", fallbackFocus: "#FAFAFA" };
 
 export type Adjustment = { role: "fill" | "text" | "focus"; from: string; to: string; against: string; ratio: number };
 

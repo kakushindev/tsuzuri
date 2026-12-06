@@ -24,20 +24,20 @@ export function Drawer(props: {
         <Dialog.Overlay class="scrim" />
         <Dialog.Content class="drawer" style={{ width: props.width ?? "min(856px, 100vw)" }}>
           <form class="flex flex-col h-full" onSubmit={e => { e.preventDefault(); props.onConfirm?.(); }}>
-            <div class="header" style={{ "box-shadow": "var(--theme--header--box-shadow)" }}>
+            <div class="header">
               <Dialog.CloseButton class="btn-icon" aria-label={t("Close")}><Icon name="close" /></Dialog.CloseButton>
               <div class="header-titles">
                 <Show when={props.crumb}>{c => <div class="header-crumb">{c()}</div>}</Show>
                 <Dialog.Title class="header-title">{props.title}</Dialog.Title>
               </div>
               <Show when={props.onConfirm}>
-                <button type="submit" class="btn btn-primary btn-round" aria-label={props.confirmLabel ?? t("Save")}
+                <button type="submit" class="btn btn-primary btn-round btn-labelled" aria-label={props.confirmLabel ?? t("Save")}
                   aria-disabled={props.busy ? "true" : undefined}>
-                  <Icon name={props.busy ? "hourglass_empty" : "check"} />
+                  <Icon name={props.busy ? "hourglass_empty" : "check"} /><span class="btn-label">{props.confirmLabel ?? t("Save")}</span>
                 </button>
               </Show>
             </div>
-            <div class="flex-1 overflow-auto p-8 max-[600px]:p-4">{props.children}</div>
+            <div class="flex-1 overflow-auto p-6 max-[600px]:p-4">{props.children}</div>
           </form>
         </Dialog.Content>
       </Dialog.Portal>

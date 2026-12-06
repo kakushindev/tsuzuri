@@ -99,7 +99,7 @@ test("the shell passes axe in light and dark, and keyboard reaches every zone", 
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await page.goto("/admin/content/news_posts");
   await expect(page.getByRole("heading", { level: 1, name: "News posts" })).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Context sidebar" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Details" })).toBeVisible();
   await page.locator("body").focus();
   let inSidebar = false;
   for (let i = 0; i < 10 && !inSidebar; i++) {

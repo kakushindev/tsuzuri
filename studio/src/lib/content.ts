@@ -59,9 +59,9 @@ export function rowTitle(row: Item, collection: Collection, pk: Field | undefine
 }
 
 export function displayValue(value: unknown, blank = false): string {
-  if (value === null || value === undefined || value === "") return blank ? "" : "--";
+  if (value === null || value === undefined || value === "") return blank ? "" : "—";
   if (typeof value === "boolean") return value ? t("Yes") : t("No");
-  if (Array.isArray(value)) return value.map(v => displayValue(v, blank)).join(", ") || (blank ? "" : "--");
+  if (Array.isArray(value)) return value.map(v => displayValue(v, blank)).join(", ") || (blank ? "" : "—");
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 }

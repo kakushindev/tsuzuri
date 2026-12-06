@@ -21,7 +21,7 @@ const [connected, setConnected] = createSignal(false);
 export { connected };
 
 function send(m: Record<string, unknown>) {
-  if (socket && ready) socket.send(JSON.stringify(m));
+  if (socket && ready && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(m));
 }
 
 function subscribeMessage(uid: string, s: Sub) {

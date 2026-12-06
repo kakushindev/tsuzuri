@@ -2,7 +2,7 @@
 
 Companion to the [PRD](PRD.md). This guide covers the Tsuzuri brand (product name, mark, default palette, voice) and the studio design system (tokens, layout, components, theming), which every project can re-skin within accessibility limits.
 
-Status: v2 draft, 30 November 2026. All contrast ratios below were computed with the WCAG 2.x relative-luminance formula.
+Status: v2 draft, 6 December 2026. All contrast ratios below were computed with the WCAG 2.x relative-luminance formula.
 
 ## 1. Brand essence
 
@@ -18,8 +18,8 @@ Status: v2 draft, 30 November 2026. All contrast ratios below were computed with
 
 ## 2. Mark and wordmark
 
-- **Mark:** a rounded square (radius 22% of its side) in Ink containing a stylized "綴" thread stroke, an open loop that ends in a stitch, in Kakushin Blue. One-color versions: all Ink, all white, all Kakushin Blue. *(The final vector is still to be drawn. Until then the studio uses the current monogram placeholder in `studio/src/studio.css` `.brand-mark`.)*
-- **Wordmark:** "Tsuzuri" set in Inter Display SemiBold, tracking −1%. The "by KakushinDev" lockup sits in Inter Regular at 45% of the wordmark's cap height, in Foreground Subdued.
+- **Mark:** a rounded square (radius 22% of its side) holding a "T" drawn as one thread: the crossbar, a stem that curls into an open loop, and a short Thread Amber stitch where the loop ends. The tile is Ink (`#18181B`) with a white thread; on dark surfaces the tile is white with an Ink thread. One-color version: the thread alone in `currentColor`. Files: `studio/public/brand/tsuzuri-mark.svg`, `tsuzuri-mark-light.svg`, `tsuzuri-mark-mono.svg`, and `studio/public/favicon.svg`; in the studio it is the `Mark` component (`studio/src/components/Logo.tsx`).
+- **Wordmark:** "Tsuzuri" set in Geist SemiBold, tracking −1%. The "by KakushinDev" lockup sits in Geist Regular at 45% of the wordmark's cap height, in Foreground Subdued.
 - **Clear space:** the height of the mark's inner stroke (about 25% of the mark) on every side. **Minimum size:** 16 px mark (favicon), 20 px for UI, 96 px wide for the wordmark lockup.
 - **Don't** recolor the mark outside the palette, add effects (shadows, gradients, outlines), place the blue mark on blue or busy photos, or rotate or squash it.
 - **Inside a project** the project's own logo (SET-4) replaces the Tsuzuri mark in the module rail and on the login page. "Powered by Tsuzuri" appears only in the login footer, at Foreground Subdued, and can be hidden on self-hosted installs.
@@ -104,9 +104,9 @@ The worked example is a mid red, `#E5383B`: 4.23:1 on white, so it keeps brand f
 
 | Role | Family | Default weight |
 |---|---|---|
-| Sans (UI and body) | Inter, system-ui fallback | 400 body, 500 UI |
-| Display (titles, banners) | Inter Display | 600–700 |
-| Monospace (keys, code, IDs, logs) | JetBrains Mono | 500 |
+| Sans (UI and body) | Geist, system-ui fallback | 400 body, 500 UI |
+| Display (titles, banners) | Geist | 600 |
+| Monospace (keys, code, IDs, logs) | Geist Mono | 400 |
 | Serif (optional reading surfaces, WYSIWYG preview) | Source Serif 4 | 400 |
 
 All four are theme tokens (`fonts.sans`, `fonts.display`, `fonts.monospace`, `fonts.serif`) and can be overridden per project.
@@ -125,21 +125,33 @@ Use sentence case for UI text, tabular numerals in tables and counts, and never 
 
 ## 6. Layout
 
-### 6.0 Studio look (November 2026 refresh)
+### 6.0 Studio look (December 2026 rework)
 
-The studio keeps the reference CMS's layout and behaviour: rail, navigation, header, context sidebar and drawers. Its look moved away from a 1:1 copy toward a calmer, current style. The references are shadcn/ui (and its Solid ports on the same Kobalte primitives: solid-ui, shadcn-solid), Linear and Vercel's dashboard.
+The studio is quiet and neutral: a white page, a barely tinted chrome, hairlines for structure. Colour is kept for the primary action, focus and status. It should read as its own product, not as a re-skin of another CMS.
 
-- **Chrome and panels.** The rail and navigation sit on a neutral chrome (`background-normal`: `#F4F4F5` light, `#09090B` dark). The page and the context sidebar are floating panels: white (`#111114` dark), 1 px `border-color`, 14 px radius, a small shadow, and 8 px from the window edges.
-- **Neutrals** are zinc-based: `foreground` `#3F3F46`, `foreground-accent` `#18181B` and `foreground-subdued` `#62626B` on white, with dark counterparts. Every text pair passes 4.5:1. Input borders `#8A8A93` pass 3:1.
-- **Rail** is light, not Ink Night. Module buttons are 38 px with a 10 px radius; the active one is a raised white tile with the icon in the project color. The logo tile is 34 px with a 10 px radius.
-- **Navigation tree** (after the Elysia docs sidebar): top-level groups and collections lead with a 24 px icon tile tinted from the collection's color. Groups are buttons with a chevron that turns from right to down as the group opens and closes with an animated height. Children sit along a 1 px guide line; the current child turns primary with a 2 px bar on that line, and a current top-level item is a raised white pill. Open groups are remembered per browser, and the groups above the current collection open on their own. File folders use the same tree, with a separate chevron button so the folder name stays a link.
-- **Navigation pane:** the search field sticks to the top while the tree scrolls. Names that don't fit end in "…" and show the full name as a tooltip. The pane is resizable from 200 to 440 px by dragging its edge or with the arrow keys on the separator (Shift for bigger steps); double-click resets it to 260 px. The width is remembered per browser.
-- **User directory** navigation lists all users, then roles (with user counts and "No role") and policies; choosing one filters the list. Pages without context-sidebar sections drop the sidebar column.
-- **Selects** are drawn by the studio, not the browser: a field-styled button with the chosen option and a chevron that turns as it opens, and a listbox popover (same surface as menus) with a check on the selected option. Keyboard, typeahead and positioning come from Kobalte; there is no native `<select>` in the studio.
-- **Navigation pane header:** the project name stays fixed at the top; the pane's content scrolls under the sticky search, and each pane keeps its scroll position across pages.
-- **Header:** 56 px, translucent with a backdrop blur, and a hairline under it on scroll; 17 px semibold title.
-- **Controls:** buttons 36 px high (500 weight, 8 px radius, a slight press scale); inputs 40 px (36 compact) with a 1 px border and a soft 3 px focus halo in the project color, plus the focus outline for keyboards. Cards have a 12 px radius; tables have muted 12 px headers and row hover.
-- **Drawers** float 8 px from the right edge with a 16 px radius, over a blurred scrim. Confirmations are centered dialogs.
+- **Names.** Modules are Content, Users, Files and Settings. Settings pages are Project, Appearance, Schema, Access policies, Translations, Automations, AI, MCP, Activity and System logs. The right-hand panel is "Details".
+- **Frame.** Rail, navigation pane, page and details panel sit edge to edge, divided by 1 px `border-color` hairlines. Nothing in the frame has a shadow; shadows belong to things that float over the page (menus, drawers, dialogs).
+- **Neutrals** (§4.2) have no hue: page `#FFFFFF`, chrome `background-subdued` `#FAFAFA`, hover and current rows `background-accent` `#EBEBEE`, text `#3F3F46` / `#18181B` / `#62626B`. Dark: page `#0E0E10`, chrome `#121214`. Input borders are `#8C8C96` (3.3:1 on white).
+- **Rail** (52 px) shares the chrome colour. Module buttons are 36 px with an 8 px radius; the current one gets a `background-accent` tile and a filled icon. The logo is the 28 px mark, or the project's own logo.
+- **Navigation:** rows are 30 px, 13 px text, 6 px radius. The current row is `background-accent` with accent text at 500 weight; icons stay neutral. Children sit along a 1 px guide line. The search field sticks to the top while the tree scrolls; the project name stays fixed above it. The pane is resizable from 200 to 440 px by dragging its edge or with the arrow keys on the separator (Shift for bigger steps); double-click resets it. Width and scroll position are remembered.
+- **Users** navigation lists all users, then roles (with user counts and "No role") and policies; choosing one filters the list.
+- **Header:** 48 px, solid, with a hairline under it. Breadcrumb and title share one line ("Content / Articles"), 14 px, the title semibold. The primary action is the only filled button; under 600 px it shows its icon only and keeps its accessible name.
+- **Controls:** buttons 32 px high (13 px, 500 weight, 6 px radius). Secondary buttons are white with a hairline border and an extra-small shadow. Inputs are 36 px (32 compact) with a 1 px border and a 3 px focus halo in the project color, plus the focus outline for keyboards. Checkboxes and radios are 16 px and drawn by the studio. On touch devices (`pointer: coarse`) buttons, inputs and navigation rows grow to 44 px and checkboxes to 20 px.
+- **Selects** are drawn by the studio, not the browser: a field-styled button with the chosen option and a chevron, and a listbox popover with a check on the selected option. Keyboard, typeahead and positioning come from Kobalte.
+- **Tables and chips.** Cards have an 8 px radius and no shadow. Table headers are 12 px on `background-subdued`; rows are divided by `border-color-subdued` hairlines and the row's title is a 500-weight link. Status chips are a white pill with a dot in the choice's colour and the text always shown.
+- **Settings pages.** Root is `.settings` (792 px; `.settings.wide` 1000 px for pages with tables). Content sits in titled groups (`Section` component / `.settings-section`): a 15 px title, one optional line about it, an optional secondary action at the end of the title row; groups are divided by a hairline with 32 px above. Checkboxes use `.check-row` with the hint under the label. Each group is a card: a subdued header strip (title, optional secondary action, description on its own line under the title) and its fields below; tables and lists run flush inside the card. The column is centred. **Page actions live in the header**, as on content pages: `SaveBar` puts a round Save there (secondary and disabled until something changed, then primary; confirmed by a toast) and list pages put Create there with `HeaderActions`. Values to copy (URLs, snippets) use `CopyField`. A setup sequence uses `.steps`; destinations use `.link-list`.
+- **Table sizing.** Every table sits in an `overflow-x-auto card` and is sized by its content: headers stay on one line, a cell wraps only once it reaches 360 px, and the card scrolls sideways on narrow screens. First and last cells get 16 px outer padding. Style comes from `.card table`, never per page.
+- **List toolbar.** Every list starts with one `.table-toolbar` row: a `.search-field` (icon inside, 320 px max, full width under 600 px), then Filter, then Columns, with the page action or selection actions at the end. Search lives here, not in the header. Filter is a toggle button with a count badge; its panel takes its own row under the toolbar. Columns is a menu of checkable fields that stays open while toggling, plus "Reset columns".
+- **List cells.** Formatted text (Markdown, HTML) is listed as plain words. Empty values are an em dash in subdued text. Yes/No carries a 16 px icon on the text line; "No" is subdued.
+- **Pagination.** `.pager` is one 28 px row at every width: the range ("1–25 of 120 items") on the left; a borderless "25 per page" select and one bordered previous / "1 / 5" / next group on the right. No first/last buttons, no visible "Per page" label.
+- **Relations.** In a list, a related item's name is a quiet button that opens a 480 px read-only sheet with its data and an "Open item" link. A many-to-one field is one field-shaped row that opens the picker; clear and open-link sit at its end, "Create new" under it. In the picker, one click picks a single item; several are ticked and confirmed with "Add n selected". Relation actions are secondary buttons.
+- **Loading** shows a placeholder in the shape of what is coming (`Loading` in `components/Notice.tsx`): rows for lists, label-and-field pairs for forms. The first load shows the mark.
+- **Text editors.** Markdown and WYSIWYG share one frame: a toolbar over the writing area. Markdown has Write and Preview; the preview is rendered by `lib/markdown.ts` (source HTML is escaped) and passed through the sanitizer. Ctrl/Cmd+B, I and K format the selection.
+- **Drawers** are flush with the right edge, full height, over a 40% scrim; under 600 px they fill the screen. Confirmations are centered dialogs.
+- **Small screens.** Below 1260 the details panel opens over the page from the header button. 600–959: the navigation pane opens over the page from the header's menu button. Under 600: the rail is a bottom bar and header actions wrap to a second row so the title stays readable. Overlays dim the page with a scrim and close on Escape or a click outside.
+- **Page pattern.** Every page is the header title, an optional one-line description (`Shell`'s `description`), then sections with 15 px headings. Pages do not add their own intro paragraph.
+- **Feedback.** A finished action is confirmed in a toast (`components/Toast.tsx`): bottom right, above the bottom bar on phones, gone after 4 s (errors 8 s), paused while hovered or focused. Save on an item is a secondary button until something changes; then it turns primary and the header shows "Unsaved changes".
+- **Touch and platform.** On touch devices every control is at least 44 × 44 px. Buttons give under a press. The header, details header, menus and the phone bottom bar are translucent with a blur, and fall back to solid under `prefers-reduced-transparency` or `prefers-contrast: more`. The shell, drawers and toasts respect safe-area insets (`viewport-fit=cover`).
 
 ### 6.1 Studio shell
 
@@ -157,8 +169,8 @@ The studio keeps the reference CMS's layout and behaviour: rail, navigation, hea
 - **Module rail** (60 px, Ink Night): project logo tile on top (60×60, project color fill); module icons (Content, Users, Files, Insights, custom links, Settings); notifications bell and the current user's avatar at the bottom. Active module: `background-normal` tile with `foreground-accent` icon. Inactive: `#9AA8BC` (7.43:1); hover turns it white.
 - **Navigation pane** (default 260 px, resizable 200–440, collapsible): project name + descriptor block, a "Search collection…" field, then the collection tree. Folders show a folder icon and chevron; collections show their icon in the project color. Truncated names get a tooltip and the full name in the header breadcrumb (PRD §2 gaps).
 - **Header bar** (60 px, sticky, soft bottom shadow on scroll): back button (round, 44 px target), breadcrumb + title, bookmark toggle, then right-aligned actions: count "1–25 of 200 items", search/filter pill, primary round action (`+` create or `✓` save), and a sidebar toggle.
-- **Context sidebar** (284 px, collapsible to a 60 px icon strip): accordion sections whose content changes by page. Collection page: Layout Options, Auto Refresh, Import/Export. Item page: Revisions, Comments, Shares, Versions. File page: File Details, Revisions, Comments. AI Assistant is pinned at the bottom.
-- **Breakpoints:** ≥1260 all four zones visible; 960–1259 sidebar collapses to icons; 600–959 navigation becomes an overlay; <600 the rail becomes a bottom bar and drawers go full-screen. Reflow at 320 px without horizontal page scroll; wide tables scroll inside their own region.
+- **Details panel** (280 px, labelled "Details"): accordion sections whose content changes by page. Collection page: Layout options, Bookmarks, Auto refresh, Import and export, Automations. Item page: Revisions, Comments, Shares, Automations, Information. It opens and closes from a header button; closed, it takes no space (there is no icon strip).
+- **Breakpoints:** ≥1260 the details panel is a column beside the page; below 1260 it opens over the page; 600–959 navigation becomes an overlay; <600 the rail becomes a bottom bar and drawers go full-screen. Reflow, never horizontal scrolling, down to 320 px.
 
 ### 6.2 Spacing, radius and elevation
 
@@ -176,7 +188,7 @@ The studio keeps the reference CMS's layout and behaviour: rail, navigation, hea
 | **Inputs** | 52–60 px high (52 inside the sidebar), 16 px padding, 2 px `border-color-accent`. Hover darkens the border; focus uses a `primary` border plus the focus ring. Optional left/right icons in `foreground-subdued`. Character counter bottom right. Read-only inputs use `background-subdued`. Errors: `danger` border, an icon + message under the field linked by `aria-describedby`, and the label stays the same color. |
 | **Selects and dropdowns** | Native `select` for ≤ 7 static options; Kobalte combobox for searchable or relational choices. Menu items 40 px with an optional leading icon (the layout picker shows Calendar, Cards, Kanban, Map, Table with icons). |
 | **Choice chips (Labels display)** | Pill, 24 px high, 12 px text, a 10% fill of the choice color with text darkened by the contrast guard, and an optional leading icon. Color is never the only signal: the label text is always shown. |
-| **Tables** | Sticky header with sortable header buttons and `aria-sort`, column resize handles, reorder by drag, and a column picker (`+`) at the end. Row heights: compact 32, cozy 48 (default), comfortable 64. Leading checkbox column for selection. Empty cells show `--` in `foreground-subdued`. Truncated cell values get a tooltip. |
+| **Tables** | Sticky header with sortable header buttons and `aria-sort`; columns are chosen from the toolbar's Columns menu. Row heights: compact 32, cozy 48 (default), comfortable 64. Leading checkbox column for selection. Empty cells show `--` in `foreground-subdued`. Truncated cell values get a tooltip. |
 | **Cards layout** | Grid of 1:1 media tiles (sizes S/M/L), title + subtitle templates under the image, and a placeholder icon when there's no image (avatar for users, file-type icon for files). |
 | **Kanban** | Columns per group value with title + count, 8 px gap cards showing title, text, image, date, user and tags. Keyboard move: select a card, press Space, use arrow keys, press Enter. |
 | **Calendar / Map** | Month/week/day/list views with event chips in the project color; map pins with clustering and a selected-item card. |
@@ -195,8 +207,8 @@ The studio keeps the reference CMS's layout and behaviour: rail, navigation, hea
 
 ## 8. Iconography
 
-- **Material Symbols Outlined**, weight 400, grade 0, optical size 24, filled variant only for active states. Collection, field, role and policy icons are stored as Material Symbols names (e.g. `supervised_user_circle`, `store`, `verified`) so imports from the reference CMS keep their icons.
-- Sizes: 18 (dense rows), 20 (default UI), 24 (rail and headers), 48–64 (empty states).
+- **Material Symbols Rounded**, weight 300, grade 0, optical size 20, filled variant only for the current module. Collection, field, role and policy icons are stored as Material Symbols names (e.g. `supervised_user_circle`).
+- Sizes: 16 (rows, buttons, menus), 18 (default), 20 (rail and empty states).
 - Icons that carry meaning have an accessible name; decorative icons are `aria-hidden`.
 
 ## 9. Public pages (login, invite, reset, share viewer)
@@ -211,10 +223,10 @@ The studio keeps the reference CMS's layout and behaviour: rail, navigation, hea
 
 Motion is short, eased and only follows something the user did:
 
-- **Hover and press:** 100–150 ms color changes and a slight press scale on buttons and rail icons.
+- **Hover and press:** 100–150 ms color changes.
 - **Drawers:** in over 380 ms, sliding from the right with `cubic-bezier(.32,.72,0,1)`; out over 220 ms. The scrim fades in and out.
 - **Dialogs, menus, popovers and tooltips:** fade and scale from their anchor, 140–200 ms in and 100–140 ms out. Exit animations run because Kobalte keeps closing content mounted until they finish.
-- **Navigating:** new page content rises 6 px and fades in over 300 ms, with the first blocks slightly staggered. Collapsing the navigation or sidebar animates the grid columns. Sidebar accordions animate their height where the browser supports it (`::details-content`). Notices rise in, badges pop, and skeletons shimmer.
+- **Navigating:** page content appears at once. Collapsing the navigation or sidebar animates the grid columns. Sidebar accordions animate their height where the browser supports it (`::details-content`). Skeletons shimmer.
 - **Reduced motion:** under `prefers-reduced-motion`, every animation and transition finishes at once. The browser tests run that way.
 
 Nothing moves on its own except progress indicators and loading skeletons.
@@ -260,9 +272,9 @@ The CSS custom properties follow the theme areas. Every studio component reads t
   --theme--focus: var(--theme--primary);
 
   /* fonts */
-  --theme--fonts--sans--font-family: "Inter", system-ui, sans-serif;
-  --theme--fonts--display--font-family: "Inter Display", "Inter", system-ui, sans-serif;
-  --theme--fonts--monospace--font-family: "JetBrains Mono", ui-monospace, monospace;
+  --theme--fonts--sans--font-family: "Geist Variable", system-ui, sans-serif;
+  --theme--fonts--display--font-family: "Geist Variable", system-ui, sans-serif;
+  --theme--fonts--monospace--font-family: "Geist Mono Variable", ui-monospace, monospace;
   --theme--fonts--serif--font-family: "Source Serif 4", Georgia, serif;
 
   /* navigation */

@@ -4,6 +4,9 @@ import { createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { Checkbox, SelectField, TextField } from "../components/Inputs.tsx";
 import { Notice } from "../components/Notice.tsx";
+import { CopyField, SaveBar, useDirty } from "../components/SaveBar.tsx";
+import { Section } from "../components/Section.tsx";
+import { toast } from "../components/Toast.tsx";
 import { API, ApiError, get, patch } from "../lib/api.ts";
 import { lang, t } from "../lib/i18n.ts";
 import { collections } from "../lib/session.ts";
@@ -14,7 +17,7 @@ type Call = { id: number; timestamp: string; tool: string; collection: string | 
 export function MCPSettings() {
   const [s, setS] = createSignal<Settings | undefined>();
   const [calls, setCalls] = createSignal<Call[]>([]);
-  const [status, setStatus] = createSignal<string | undefined>();
+  const form = useDirty();
   const [error, setError] = createSignal<string | undefined>();
   async function load() {
     try {
@@ -23,48 +26,45 @@ export function MCPSettings() {
     } catch (e) { setError(e instanceof ApiError ? e.message : String(e)); }
   }
   onSettled(() => { void load(); });
-  const set = (patchValue: Partial<Settings>) => setS(v => v && { ...v, ...patchValue });
+  const set = (patchValue: Partial<Settings>) => { form.touch(); setS(v => v && { ...v, ...patchValue }); };
   async function save() {
-    setStatus(undefined);
+    if (!form.dirty()) return;
     const v = s()!;
     const body = { mcp_enabled: v.mcp_enabled, mcp_allow_deletes: v.mcp_allow_deletes, mcp_allow_schema: v.mcp_allow_schema,
       mcp_prompts_collection: v.mcp_prompts_collection, mcp_system_prompt: v.mcp_system_prompt };
-    try { setS(await patch<Settings>("/settings", body)); setStatus(t("Saved.")); } catch (e) { setError(e instanceof ApiError ? e.message : String(e)); }
+    try { setS(await patch<Settings>("/settings", body)); form.reset(); toast(t("Saved.")); } catch (e) { setError(e instanceof ApiError ? e.message : String(e)); }
   }
   const endpoint = `${location.origin}${API}/mcp`;
   return (
-    <div class="grid gap-10 max-w-[1000px]">
+    <div class="settings wide">
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
       <Show when={s()}>{v => (
-        <form class="grid gap-6 max-w-[792px]" onSubmit={e => { e.preventDefault(); void save(); }}>
-          <p class="m-0 text-fg-subdued">{t("MCP lets AI assistants such as Claude, ChatGPT and IDE agents work in this workspace as the user who connects them, with exactly that user's permissions. Every call is logged.")}</p>
+        <form id="page-form" class="settings" onSubmit={e => { e.preventDefault(); void save(); }}>
+          <Section id="mcp-server" title={t("Server")} hint={t("Turn the server on and choose what its tools may do.")}>
           <Checkbox label={t("Enable the MCP server")} checked={v().mcp_enabled} onChange={x => set({ mcp_enabled: x })} />
           <Checkbox label={t("Allow deletes")} checked={v().mcp_allow_deletes} onChange={x => set({ mcp_allow_deletes: x })}
             hint={t("Adds a delete tool for tokens that can write. Off by default.")} />
           <Checkbox label={t("Allow schema and access changes")} checked={v().mcp_allow_schema} onChange={x => set({ mcp_allow_schema: x })}
             hint={t("Adds a tool for collections, fields, relations, policies and permissions. It still needs the user's own rights to change them.")} />
+          </Section>
+          <Section id="mcp-prompts" title={t("Prompts")} hint={t("What the server tells clients, and the prompts it offers them.")}>
           <SelectField label={t("Prompts collection")} value={v().mcp_prompts_collection ?? ""} onChange={x => set({ mcp_prompts_collection: x || null })}
             hint={t("Each row with name, description, system_prompt and messages becomes a prompt. {{ name }} placeholders become arguments.")}
             options={[{ value: "", text: t("None") }, ...collections().filter(c => !c.collection.startsWith("tsuzuri_") && c.schema).map(c => ({ value: c.collection, text: c.collection }))]} />
           <TextField multiline label={t("System prompt")} value={v().mcp_system_prompt ?? ""} onInput={x => set({ mcp_system_prompt: x || null })}
             hint={t("Sent to clients as the server's instructions. Leave empty for the built-in guidance.")} />
-          <div class="flex items-center gap-4">
-            <button type="submit" class="btn btn-primary">{t("Save")}</button>
-            <span role="status" class="text-success">{status()}</span>
-          </div>
+          </Section>
+          <SaveBar dirty={form.dirty()} />
         </form>
       )}</Show>
-      <section class="grid gap-3" aria-labelledby="mcp-connect">
-        <h2 id="mcp-connect" class="m-0 text-lg">{t("Connect a client")}</h2>
-        <div class="field max-w-[792px]">
-          <label class="field-label" for="mcp-url">{t("Server URL")}</label>
-          <input id="mcp-url" class="input mono" readonly value={endpoint} onFocus={e => e.currentTarget.select()} />
-        </div>
+      <section class="settings-section" aria-labelledby="mcp-connect">
+        <h2 id="mcp-connect">{t("Connect a client")}</h2>
+        <div class="max-w-[792px]"><CopyField id="mcp-url" label={t("Server URL")} value={endpoint} /></div>
         <p class="m-0 text-fg-subdued max-w-[792px]">{t("Add it as a remote MCP server. Clients that support OAuth open a sign-in page here; others take a personal access token that includes MCP, sent as a Bearer token.")}</p>
       </section>
-      <section class="grid gap-3" aria-labelledby="mcp-calls">
-        <div class="flex items-center gap-3"><h2 id="mcp-calls" class="m-0 text-lg">{t("Recent tool calls")}</h2><span class="flex-1" />
-          <button type="button" class="btn btn-outline" onClick={() => void load()}><Icon name="refresh" />{t("Refresh")}</button></div>
+      <section class="settings-section" aria-labelledby="mcp-calls">
+        <div class="section-head"><h2 id="mcp-calls">{t("Recent tool calls")}</h2>
+          <button type="button" class="btn btn-secondary" onClick={() => void load()}><Icon name="refresh" />{t("Refresh")}</button></div>
         <Show when={calls().length} fallback={<p class="m-0 text-fg-subdued">{t("No calls yet.")}</p>}>
           <div class="overflow-x-auto card" tabindex="0" role="region" aria-label={t("Recent tool calls")}>
             <table class="w-full border-collapse">
@@ -76,7 +76,7 @@ export function MCPSettings() {
                 <For each={calls()}>{c => (
                   <tr class="border-b border-line-subdued">
                     <td class="p-2 whitespace-nowrap">{new Date(c.timestamp).toLocaleString(lang())}</td>
-                    <td class="p-2">{c.user?.email ?? "--"}</td>
+                    <td class="p-2">{c.user?.email ?? "—"}</td>
                     <td class="p-2"><code>{c.tool}</code></td>
                     <td class="p-2"><code>{[c.collection, c.item].filter(Boolean).join(" / ")}</code></td>
                     <td class="p-2">{c.status === "ok" ? t("OK") : c.status === "limited" ? t("Rate limited") : c.status === "denied" ? t("Denied") : t("Error")}

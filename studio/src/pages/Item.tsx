@@ -2,7 +2,8 @@ import { DropdownMenu } from "@kobalte/core/dropdown-menu";
 import { createEffect, createMemo, createSignal, flush, For, onCleanup, onSettled, Show } from "solid-js";
 import { Confirm } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
-import { Notice } from "../components/Notice.tsx";
+import { Notice, Loading } from "../components/Notice.tsx";
+import { toast } from "../components/Toast.tsx";
 import { FieldControl } from "../interfaces/Widgets.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { primaryKey } from "../lib/browse.ts";
@@ -136,6 +137,14 @@ export function ItemActions(props: { it: ItemState; collection: Collection }) {
   const archive = props.collection.meta?.archive_field;
   const writable = () => canWrite(name, it.isNew() ? "create" : "update");
 
+  // A finished save is confirmed in a toast, so the form doesn't jump.
+  createEffect(() => it.saved(), saved => { if (saved) toast(t("Saved.")); });
+
+  const canRemove = () => !it.isNew() && !it.singleton() && canWrite(name, archive ? "update" : "delete");
+
+  // An existing item with nothing edited has nothing to save; the button says so instead of doing nothing.
+  const unchanged = () => !it.isNew() && !!it.original() && !it.dirty();
+
   async function saveAnd(next: "stay" | "new" | "copy" | "back") {
     const key = await it.save(next === "copy" ? "copy" : "stay");
     if (key === undefined) return;
@@ -167,15 +176,17 @@ export function ItemActions(props: { it: ItemState; collection: Collection }) {
 
   return (
     <>
-      <Show when={!it.isNew() && !it.singleton() && canWrite(name, archive ? "update" : "delete")}>
+      {/* With a save menu, delete lives in it; a read-only viewer who may delete keeps the button. */}
+      <Show when={canRemove() && !writable()}>
         <button type="button" class="btn-icon" aria-label={archive ? t("Archive item") : t("Delete item")} onClick={() => setConfirm("delete")}>
           <Icon name={archive ? "archive" : "delete"} /></button>
       </Show>
       <Show when={writable()}>
-        <button type="button" class="btn btn-primary btn-round" aria-label={t("Save")} aria-disabled={it.saving() ? "true" : undefined}
-          onClick={() => void saveAnd("stay")}><Icon name={it.saving() ? "hourglass_empty" : "check"} /></button>
+        <button type="button" class={"btn btn-round btn-labelled " + (unchanged() ? "btn-secondary" : "btn-primary")} aria-label={t("Save")} aria-disabled={it.saving() || unchanged() ? "true" : undefined}
+          title={unchanged() ? t("No changes to save") : `${t("Save")} (${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+"}S)`}
+          onClick={() => void saveAnd("stay")}><Icon name={it.saving() ? "hourglass_empty" : "check"} /><span class="btn-label">{t("Save")}</span></button>
         <DropdownMenu placement="bottom-end">
-          <DropdownMenu.Trigger class="btn-icon" aria-label={t("More save options")}><Icon name="more_vert" /></DropdownMenu.Trigger>
+          <DropdownMenu.Trigger class="btn-icon" aria-label={t("More actions")}><Icon name="more_vert" /></DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content class="popover">
               <DropdownMenu.Item class="menu-item" onSelect={() => void saveAnd("stay")}><Icon name="check" />{t("Save and stay")}</DropdownMenu.Item>
@@ -186,6 +197,10 @@ export function ItemActions(props: { it: ItemState; collection: Collection }) {
                 </Show>
               </Show>
               <DropdownMenu.Item class="menu-item" disabled={!it.dirty()} onSelect={() => setConfirm("discard")}><Icon name="undo" />{t("Discard all changes")}</DropdownMenu.Item>
+              <Show when={canRemove()}>
+                <DropdownMenu.Separator class="menu-separator" />
+                <DropdownMenu.Item class="menu-item menu-item-danger" onSelect={() => setConfirm("delete")}><Icon name={archive ? "archive" : "delete"} />{archive ? t("Archive item") : t("Delete item")}</DropdownMenu.Item>
+              </Show>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu>
@@ -322,8 +337,7 @@ export function ItemForm(props: { it: ItemState; schema: Schema; collection: Col
         <AIDrafts it={it} schema={props.schema} collection={name} />
       </Show>
       <Show when={it.error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <div role="status" aria-live="polite" class="min-h-0"><Show when={it.saved() && !it.dirty()}><span class="text-success flex items-center gap-1"><Icon name="check_circle" />{t("Saved.")}</span></Show></div>
-      <Show when={it.original()} fallback={<Show when={!it.error()}><div class="skeleton h-96" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div></Show>}>
+      <Show when={it.original()} fallback={<Show when={!it.error()}><Loading kind="form" /></Show>}>
         <form onSubmit={e => e.preventDefault()} aria-label={t("Item")}
           onFocusIn={e => focusField((e.target as HTMLElement).closest<HTMLElement>("[data-field]")?.dataset.field)}
           onFocusOut={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusField(undefined); }}>

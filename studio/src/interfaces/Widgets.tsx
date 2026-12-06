@@ -5,7 +5,7 @@ import { interfaceById, withDefaults } from "../catalogue/catalogue.ts";
 import { Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Select } from "../components/Select.tsx";
-import { Notice } from "../components/Notice.tsx";
+import { Notice, Loading } from "../components/Notice.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { aiStatus, markAIAssisted } from "../lib/ai.ts";
 import { primaryKey } from "../lib/browse.ts";
@@ -16,6 +16,7 @@ import { lang, t } from "../lib/i18n.ts";
 import type { Field, Schema } from "../lib/schema.ts";
 import { assetURL, fileIcon, isImage, thumbURL, uploadFile } from "../lib/files.ts";
 import { sanitizeHTML, safeURL } from "../lib/sanitize.ts";
+import { renderMarkdown } from "../lib/markdown.ts";
 import { project, tx } from "../lib/session.ts";
 
 export type WidgetProps = {
@@ -98,12 +99,77 @@ function RichText(p: WidgetProps) {
     ["link", t("Link"), () => { const url = prompt(t("Link address")); if (url && safeURL(url)) cmd("createLink", url); }],
   ];
   return (
-    <div class="input p-0 min-h-0" aria-disabled={p.disabled ? "true" : undefined}>
-      <div role="toolbar" aria-label={t("Formatting")} class="flex flex-wrap gap-1 p-1 border-b border-line">
-        <For each={tools}>{([icon, name, run]) => <button type="button" class="btn-icon size-9" aria-label={name} disabled={p.disabled} onClick={run}><Icon name={icon} /></button>}</For>
-      </div>
-      <div ref={el} {...aria(p)} class="rich-text" role="textbox" aria-multiline="true" contenteditable={p.disabled ? "false" : "true"}
+    <div class="input editor" aria-disabled={p.disabled ? "true" : undefined}>
+      <div class="editor-bar"><div role="toolbar" aria-label={t("Formatting")} class="editor-tools">
+        <For each={tools}>{([icon, name, run]) => <button type="button" class="btn-icon" aria-label={name} title={name} disabled={p.disabled} onClick={run}><Icon name={icon} /></button>}</For>
+      </div></div>
+      <div ref={el} {...aria(p)} class="rich-text prose" role="textbox" aria-multiline="true" contenteditable={p.disabled ? "false" : "true"}
         innerHTML={sanitizeHTML((p.value as string) ?? "")} onInput={emit} />
+    </div>
+  );
+}
+
+/** Markdown: the source in a textarea with a formatting toolbar, and a rendered preview. */
+function Markdown(p: WidgetProps) {
+  let el!: HTMLTextAreaElement;
+  const [preview, setPreview] = createSignal(false);
+  const text = () => (p.value as string) ?? "";
+  // Wraps the selection (or a placeholder) and keeps it selected.
+  const wrap = (before: string, after = before, placeholder = t("text")) => {
+    const a = el.selectionStart, b = el.selectionEnd, v = el.value;
+    const inner = v.slice(a, b) || placeholder;
+    el.value = v.slice(0, a) + before + inner + after + v.slice(b);
+    p.onChange(el.value);
+    el.focus();
+    el.setSelectionRange(a + before.length, a + before.length + inner.length);
+  };
+  // Prefixes every selected line; numbered lists count up.
+  const prefix = (make: (n: number) => string) => {
+    const v = el.value, a = v.lastIndexOf("\n", el.selectionStart - 1) + 1;
+    let b = v.indexOf("\n", el.selectionEnd);
+    if (b < 0) b = v.length;
+    const block = v.slice(a, b).split("\n").map((l, n) => make(n) + l).join("\n");
+    el.value = v.slice(0, a) + block + v.slice(b);
+    p.onChange(el.value);
+    el.focus();
+    el.setSelectionRange(a, a + block.length);
+  };
+  const link = () => wrap("[", "](https://)", t("link text"));
+  const tools: Array<[string, string, () => void]> = [
+    ["format_bold", t("Bold"), () => wrap("**")], ["format_italic", t("Italic"), () => wrap("*")],
+    ["format_strikethrough", t("Strikethrough"), () => wrap("~~")],
+    ["title", t("Heading"), () => prefix(() => "## ")],
+    ["format_list_bulleted", t("Bulleted list"), () => prefix(() => "- ")], ["format_list_numbered", t("Numbered list"), () => prefix(n => `${n + 1}. `)],
+    ["checklist", t("Task list"), () => prefix(() => "- [ ] ")], ["format_quote", t("Quote"), () => prefix(() => "> ")],
+    ["code", t("Code"), () => wrap("`")],
+    ["link", t("Link"), link],
+  ];
+  const onKey = (e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "b") { e.preventDefault(); wrap("**"); }
+    if (k === "i") { e.preventDefault(); wrap("*"); }
+    if (k === "k") { e.preventDefault(); link(); }
+  };
+  return (
+    <div class="input editor" aria-disabled={p.disabled ? "true" : undefined}>
+      <div class="editor-bar">
+        <div role="toolbar" aria-label={t("Formatting")} class="editor-tools">
+          <For each={tools}>{([icon, name, run]) => <button type="button" class="btn-icon" aria-label={name} title={name} disabled={p.disabled || preview()} onClick={run}><Icon name={icon} /></button>}</For>
+        </div>
+        <div class="editor-modes" role="group" aria-label={t("View")}>
+          <button type="button" aria-pressed={preview() ? "false" : "true"} onClick={() => setPreview(false)}>{t("Write")}</button>
+          <button type="button" aria-pressed={preview() ? "true" : "false"} onClick={() => setPreview(true)}>{t("Preview")}</button>
+        </div>
+      </div>
+      <textarea ref={el} {...aria(p)} hidden={preview()} class={"editor-source" + (p.options.editorFont === "monospace" ? " mono" : "")}
+        placeholder={tx(p.options.placeholder as string)} disabled={p.disabled} onKeyDown={onKey}
+        onInput={e => p.onChange(e.currentTarget.value)}>{text()}</textarea>
+      <Show when={preview()}>
+        <Show when={text().trim()} fallback={<p class="editor-empty">{t("Nothing to preview yet.")}</p>}>
+          <div class="prose editor-preview" innerHTML={sanitizeHTML(renderMarkdown(text()))} />
+        </Show>
+      </Show>
     </div>
   );
 }
@@ -141,7 +207,7 @@ function Tags(p: WidgetProps) {
 
 function Toggle(p: WidgetProps) {
   return (
-    <div class="flex items-center gap-3 min-h-11">
+    <div class="flex items-center gap-3 row-control">
       <button type="button" role="switch" {...aria(p)} class="switch" aria-checked={p.value === true ? "true" : "false"} disabled={p.disabled}
         onClick={() => p.onChange(!(p.value === true))} />
       <span>{tx(p.options.label as string) || (p.value === true ? t("Enabled") : t("Disabled"))}</span>
@@ -195,7 +261,7 @@ function Radios(p: WidgetProps) {
   return (
     <div role="radiogroup" {...aria(p)} class="grid gap-1 sm:grid-cols-2">
       <For each={choices(p.options)}>{c => (
-        <label class="flex items-center gap-3 min-h-11"><input type="radio" class="size-5" name={p.id} checked={String(p.value) === String(c.value)} disabled={p.disabled}
+        <label class="flex items-center gap-3 row-control"><input type="radio" class="size-5" name={p.id} checked={String(p.value) === String(c.value)} disabled={p.disabled}
           onChange={() => p.onChange(c.value)} />{c.text}</label>
       )}</For>
     </div>
@@ -207,7 +273,7 @@ function Checkboxes(p: WidgetProps) {
   return (
     <div role="group" {...aria(p)} class="grid gap-1 sm:grid-cols-2">
       <For each={choices(p.options)}>{c => (
-        <label class="flex items-center gap-3 min-h-11"><input type="checkbox" class="size-5" checked={list().includes(String(c.value))} disabled={p.disabled}
+        <label class="flex items-center gap-3 row-control"><input type="checkbox" class="size-5" checked={list().includes(String(c.value))} disabled={p.disabled}
           onChange={e => p.onChange(e.currentTarget.checked ? [...list(), String(c.value)] : list().filter(x => x !== String(c.value)))} />{c.text}</label>
       )}</For>
     </div>
@@ -217,7 +283,7 @@ function Checkboxes(p: WidgetProps) {
 function Color(p: WidgetProps) {
   return (
     <div class="flex gap-3">
-      <input type="color" class="h-[60px] w-[60px] rounded-[var(--theme--border-radius)] border-2 border-line-accent p-1 bg-bg" aria-label={t("Pick a color")}
+      <input type="color" class="h-10 w-10 shrink-0 rounded-[var(--theme--border-radius)] border border-line-accent p-1 bg-bg cursor-pointer" aria-label={t("Pick a color")}
         value={typeof p.value === "string" && /^#[0-9a-f]{6}$/i.test(p.value) ? p.value : "#000000"} disabled={p.disabled} onInput={e => p.onChange(e.currentTarget.value.toUpperCase())} />
       <input {...aria(p)} class="input mono" value={(p.value as string) ?? ""} disabled={p.disabled} onInput={e => p.onChange(e.currentTarget.value || null)} />
     </div>
@@ -235,11 +301,11 @@ function IconPicker(p: WidgetProps) {
 
 function Slider(p: WidgetProps) {
   return (
-    <div class="flex items-center gap-4 min-h-11">
+    <div class="flex items-center gap-4 row-control">
       <input {...aria(p)} type="range" class="flex-1" min={(p.options.minValue as number) ?? 0} max={(p.options.maxValue as number) ?? 100}
         step={(p.options.stepInterval as number) ?? 1} value={Number(p.value ?? p.options.minValue ?? 0)} disabled={p.disabled}
         onInput={e => p.onChange(asNumber(p.field, e.currentTarget.value))} />
-      <output for={p.id} class="min-w-12 text-end font-semibold">{p.value === null || p.value === undefined ? "--" : String(p.value)}</output>
+      <output for={p.id} class="min-w-12 text-end font-semibold">{p.value === null || p.value === undefined ? "—" : String(p.value)}</output>
     </div>
   );
 }
@@ -288,24 +354,31 @@ export function SelectItems(props: { schema: Schema; collection: string; multipl
   const shown = createMemo(() => (rows() ?? []).filter(r => !(props.exclude ?? []).includes(r[pk])));
   return (
     <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={t("Select item")} crumb={tx(props.collection)}
-      onConfirm={() => props.onSelect(picked())} confirmLabel={t("Select")}>
+      onConfirm={props.multiple ? () => props.onSelect(picked()) : undefined}
+      confirmLabel={picked().length ? t("Add {n} selected", { n: picked().length }) : t("Select")}>
       <div class="grid gap-4">
         <label class="sr-only" for="select-search">{t("Search items")}</label>
-        <input id="select-search" type="search" class="input input-compact" placeholder={t("Search…")} autofocus
+        <input id="select-search" type="search" class="input" placeholder={t("Search…")} autofocus
           onInput={e => { setQ(e.currentTarget.value); window.clearTimeout(timer); timer = window.setTimeout(load, 300); }} />
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-        <Show when={rows()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>
-          <Show when={shown().length} fallback={<p class="text-fg-subdued">{t("No items")}</p>}>
-            <fieldset class="border-0 p-0 m-0 grid gap-1">
+        <Show when={rows()} fallback={<Loading />}>
+          <Show when={shown().length} fallback={<p class="m-0 text-fg-subdued">{q() ? t("Nothing matches your search.") : t("No items")}</p>}>
+            <fieldset class="border-0 p-0 m-0 grid gap-1 min-w-0">
               <legend class="sr-only">{props.multiple ? t("Choose items") : t("Choose an item")}</legend>
               <For each={shown()}>{r => (
-                <label class="relation-row cursor-pointer">
-                  <input type={props.multiple ? "checkbox" : "radio"} name="select-item" class="size-5" checked={isPicked(r)}
-                    onChange={e => setPicked(p => props.multiple ? (e.currentTarget.checked ? [...p, r] : p.filter(x => x[pk] !== r[pk])) : [r])} />
-                  <span class="flex-1 truncate">{label(r)}</span>
-                </label>
+                <Show when={props.multiple} fallback={
+                  <button type="button" class="relation-row relation-option" onClick={() => props.onSelect([r])}>
+                    <span class="flex-1 truncate">{label(r)}</span><Icon name="chevron_right" />
+                  </button>}>
+                  <label class="relation-row relation-option" data-picked={isPicked(r) ? "" : undefined}>
+                    <input type="checkbox" checked={isPicked(r)}
+                      onChange={e => setPicked(p => e.currentTarget.checked ? [...p, r] : p.filter(x => x[pk] !== r[pk]))} />
+                    <span class="flex-1 truncate">{label(r)}</span>
+                  </label>
+                </Show>
               )}</For>
             </fieldset>
+            <Show when={(rows()?.length ?? 0) >= 100}><p class="m-0 text-sm text-fg-subdued">{t("Showing the first 100. Search to narrow it down.")}</p></Show>
           </Show>
         </Show>
       </div>
@@ -328,19 +401,24 @@ function ManyToOne(p: WidgetProps) {
   return (
     <Show when={rel()?.kind === "m2o"} fallback={<Notice kind="warning">{t("This field has no relation set up.")}</Notice>}>
       <div class="grid gap-2" role="group" {...aria(p)}>
-        <Show when={text()} fallback={<p class="m-0 text-fg-subdued">{t("No item selected")}</p>}>
-          <div class="relation-row">
-            <span class="flex-1 truncate">{text()}</span>
+        <div class="relation-row">
+          <Show when={!p.disabled && p.options.enableSelect !== false}
+            fallback={<span class={"flex-1 truncate" + (text() ? "" : " text-fg-subdued")}>{text() ?? t("No item selected")}</span>}>
+            <button type="button" class="relation-pick" aria-haspopup="dialog" aria-label={text() ? t("Change item: {item}", { item: text()! }) : t("Select item")} onClick={() => setOpen(true)}>
+              <span class={"flex-1 truncate" + (text() ? "" : " text-fg-subdued")}>{text() ?? t("Choose an item…")}</span>
+              <Icon name="unfold_more" />
+            </button>
+          </Show>
+          <Show when={text()}>
             <Show when={p.options.enableLink && typeof p.value === "object" && (p.value as Item)?.[relPk()] !== undefined}>
               <a class="btn-icon" href={contentPath((rel() as { related: string }).related, String((p.value as Item)[relPk()]))} aria-label={t("Open the related item")}><Icon name="open_in_new" /></a>
             </Show>
-            <Show when={!p.disabled}><button type="button" class="btn-icon" aria-label={t("Deselect")} onClick={() => p.onChange(null)}><Icon name="close" /></button></Show>
-          </div>
-        </Show>
-        <Show when={!p.disabled}>
+            <Show when={!p.disabled}><button type="button" class="btn-icon" aria-label={t("Deselect")} title={t("Deselect")} onClick={() => p.onChange(null)}><Icon name="close" /></button></Show>
+          </Show>
+        </div>
+        <Show when={!p.disabled && p.options.enableCreate !== false}>
           <div class="flex gap-2">
-            <Show when={p.options.enableSelect !== false}><button type="button" class="btn btn-outline" onClick={() => setOpen(true)}><Icon name="list" />{t("Select item")}</button></Show>
-            <Show when={p.options.enableCreate !== false}><button type="button" class="btn btn-outline" onClick={() => setCreating(true)}><Icon name="add" />{t("Create new")}</button></Show>
+            <button type="button" class="btn btn-secondary" onClick={() => setCreating(true)}><Icon name="add" />{t("Create new")}</button>
           </div>
         </Show>
       </div>
@@ -396,8 +474,8 @@ function RelatedList(p: WidgetProps) {
           </Show>
           <Show when={!p.disabled}>
             <div class="flex gap-2">
-              <Show when={p.options.enableCreate !== false}><button type="button" class="btn btn-primary" onClick={() => setEditing({ index: -1, value: {} })}><Icon name="add" />{t("Create new")}</button></Show>
-              <Show when={p.options.enableSelect !== false}><button type="button" class="btn btn-outline" onClick={() => setOpen(true)}><Icon name="playlist_add" />{t("Add existing")}</button></Show>
+              <Show when={p.options.enableCreate !== false}><button type="button" class="btn btn-secondary" onClick={() => setEditing({ index: -1, value: {} })}><Icon name="add" />{t("Create new")}</button></Show>
+              <Show when={p.options.enableSelect !== false}><button type="button" class="btn btn-secondary" onClick={() => setOpen(true)}><Icon name="playlist_add" />{t("Add existing")}</button></Show>
             </div>
           </Show>
           <Show when={open()}>
@@ -474,7 +552,7 @@ function Translations(p: WidgetProps) {
         <div class="flex flex-wrap items-center gap-3 mb-2">
           <button type="button" class="btn btn-outline" aria-disabled={aiState().busy ? "true" : undefined} onClick={() => !aiState().busy && void translate()}>
             <Icon name={aiState().busy ? "hourglass_empty" : "translate"} />{t("Translate empty languages from {language}", { language: sourceLang()! })}</button>
-          <span class="text-sm text-fg-subdued">{t("Uses {provider}.", { provider: aiStatus()?.translation.provider ?? "--" })}</span>
+          <span class="text-sm text-fg-subdued">{t("Uses {provider}.", { provider: aiStatus()?.translation.provider ?? "—" })}</span>
         </div>
       </Show>
       <div role="status" aria-live="polite"><Show when={aiState().message}>
@@ -517,7 +595,7 @@ function Translations(p: WidgetProps) {
                     <For each={fields()}>{f => (
                       <div class="grid gap-2">
                         <span class="field-label">{fieldLabel(f)} <span class="chip mono">{compare()}</span></span>
-                        <div class="text-fg whitespace-pre-wrap">{String(o()[f.field] ?? "--")}</div>
+                        <div class="text-fg whitespace-pre-wrap">{String(o()[f.field] ?? "—")}</div>
                       </div>
                     )}</For>
                   </div>
@@ -621,7 +699,7 @@ export function Widget(p: WidgetProps) {
   return (
     <Switch fallback={<Input {...p} />}>
       <Match when={id() === "input-multiline"}><Textarea {...p} /></Match>
-      <Match when={id() === "input-rich-text-md"}><Textarea {...p} /></Match>
+      <Match when={id() === "input-rich-text-md"}><Markdown {...p} /></Match>
       <Match when={id() === "input-code" || (p.field.type === "json" && !["tags", "list", "select-multiple-dropdown", "select-multiple-checkbox", "collection-item-dropdown"].includes(id()))}><Textarea {...p} mono /></Match>
       <Match when={id() === "input-rich-text-html"}><RichText {...p} /></Match>
       <Match when={id() === "tags"}><Tags {...p} /></Match>

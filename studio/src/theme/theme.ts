@@ -53,9 +53,9 @@ const pairs: Array<[string, string]> = [
 
 const defaults = {
   light: { "--theme--foreground": "#3F3F46", "--theme--foreground-accent": "#18181B", "--theme--foreground-subdued": "#62626B",
-    "--theme--background": "#FFFFFF", "--theme--background-normal": "#F4F4F5", "--theme--background-accent": "#E9E9EC" },
+    "--theme--background": "#FFFFFF", "--theme--background-normal": "#F4F4F5", "--theme--background-accent": "#EBEBEE" },
   dark: { "--theme--foreground": "#D4D4D8", "--theme--foreground-accent": "#FAFAFA", "--theme--foreground-subdued": "#A1A1AA",
-    "--theme--background": "#111114", "--theme--background-normal": "#09090B", "--theme--background-accent": "#27272A" },
+    "--theme--background": "#0E0E10", "--theme--background-normal": "#18181B", "--theme--background-accent": "#232327" },
 } as Record<"light" | "dark", Record<string, string>>;
 
 /** Keeps only well-formed token overrides and, with the guard on, drops

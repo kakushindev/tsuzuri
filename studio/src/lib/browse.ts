@@ -58,7 +58,8 @@ export function defaultView(schema: Schema, collection: string): View {
 export function columnPaths(schema: Schema, collection: string, field: string): string[] {
   const rel = relationOf(schema, collection, field);
   if (!rel) return [field];
-  if (rel.kind === "m2o") return templateFields(relatedTemplate(schema, rel.related)).map(p => `${field}.${p}`);
+  // The key comes along so a cell can open the related item.
+  if (rel.kind === "m2o") return [...new Set([...templateFields(relatedTemplate(schema, rel.related)), primaryKey(schema, rel.related)?.field ?? "id"])].map(p => `${field}.${p}`);
   if (rel.kind === "m2m" && rel.junction) {
     const target = schema.relations.find(r => r.collection === rel.related && r.field === rel.junction)?.related_collection;
     if (target) return templateFields(relatedTemplate(schema, target)).map(p => `${field}.${rel.junction}.${p}`);

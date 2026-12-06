@@ -6,14 +6,14 @@ import { lang, t } from "./i18n.ts";
 export type FieldLike = {
   field: string;
   type: string;
-  meta?: { display?: string | null; display_options?: Record<string, unknown> | null; options?: Record<string, unknown> | null; special?: string[] | null } | null;
+  meta?: { interface?: string | null; display?: string | null; display_options?: Record<string, unknown> | null; options?: Record<string, unknown> | null; special?: string[] | null } | null;
 };
 
 export type Shown = { text: string; color?: string; icon?: string; empty?: boolean; labels?: Array<{ text: string; color?: string }> };
 
 type Choice = { text?: string; value?: unknown; color?: string; icon?: string };
 
-const empty: Shown = { text: "--", empty: true };
+const empty: Shown = { text: "—", empty: true };
 
 /** Renders {{a.b}} placeholders against an item. */
 export function renderTemplate(template: string, item: unknown): string {
@@ -91,5 +91,20 @@ export function show(f: FieldLike, value: unknown, relatedTemplate?: string | nu
     return { text: `${(n / 1000 ** i).toLocaleString(lang(), { maximumFractionDigits: 1 })} ${units[i]}` };
   }
   if (typeof value === "object") return { text: JSON.stringify(value) };
+  // Formatted text is listed as plain words, not as its markup.
+  const widget = f.meta?.interface;
+  if (widget === "input-rich-text-md") return { text: plainMarkdown(String(value)) };
+  if (widget === "input-rich-text-html") return { text: String(value).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() };
   return { text: String(value) };
+}
+
+/** Markdown reduced to its words, for one-line previews. */
+export function plainMarkdown(source: string): string {
+  return source
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/gm, "")
+    .replace(/(\*\*|__|~~|`|\*|_)/g, "")
+    .replace(/\s+/g, " ").trim();
 }

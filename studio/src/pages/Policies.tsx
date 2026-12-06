@@ -3,7 +3,7 @@ import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Checkbox, JSONField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { t } from "../lib/i18n.ts";
 import { BASE, navigate } from "../lib/router.ts";
@@ -57,12 +57,12 @@ export function Policies() {
   }
 
   return (
-    <div class="grid gap-10 max-w-[1000px]">
+    <div class="settings wide">
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <section class="grid gap-4" aria-labelledby="pol-title">
-        <div class="flex items-center gap-3"><h2 id="pol-title" class="text-base font-semibold flex-1">{t("Policies")}</h2>
-          <button type="button" class="btn btn-primary" onClick={() => setCreate("policy")}><Icon name="add" />{t("Create policy")}</button></div>
-        <Show when={policies()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>
+      <section class="settings-section" aria-labelledby="pol-title">
+        <div class="section-head"><h2 id="pol-title">{t("Policies")}</h2>
+          <button type="button" class="btn btn-secondary" onClick={() => setCreate("policy")}><Icon name="add" />{t("Create policy")}</button></div>
+        <Show when={policies()} fallback={<Loading />}>
           <ul class="list-none m-0 p-0 grid gap-2">
             <For each={policies()}>
               {p => (
@@ -77,9 +77,9 @@ export function Policies() {
           </ul>
         </Show>
       </section>
-      <section class="grid gap-4" aria-labelledby="role-title">
-        <div class="flex items-center gap-3"><h2 id="role-title" class="text-base font-semibold flex-1">{t("Roles")}</h2>
-          <button type="button" class="btn btn-outline" onClick={() => setCreate("role")}><Icon name="add" />{t("Create role")}</button></div>
+      <section class="settings-section" aria-labelledby="role-title">
+        <div class="section-head"><h2 id="role-title">{t("Roles")}</h2>
+          <button type="button" class="btn btn-secondary" onClick={() => setCreate("role")}><Icon name="add" />{t("Create role")}</button></div>
         <Show when={roles().length} fallback={<EmptyState icon="supervised_user_circle" title={t("No roles yet")} />}>
           <ul class="list-none m-0 p-0 grid gap-2">
             <For each={roles()}>{r => <RoleRow role={r} roles={roles()} policies={policies() ?? []} onChange={load} />}</For>
@@ -197,11 +197,11 @@ export function PolicyPage(props: { id: string }) {
     level: l === "all" ? t("full access") : l === "custom" ? t("custom access") : t("no access") });
 
   return (
-    <Show when={policy()} fallback={<Show when={error()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>}>
+    <Show when={policy()} fallback={<Show when={error()} fallback={<Loading />}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>}>
       {p => (
-        <div class="grid gap-10 max-w-[1000px]">
+        <div class="settings wide">
           <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-          <section class="grid gap-6" aria-label={t("Policy settings")}>
+          <section class="settings-section" aria-label={t("Policy settings")}>
             <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
               <TextField label={t("Name")} value={p().name} onInput={v => edit("name", v)} />
               <TextField label={t("Icon")} mono value={p().icon} onInput={v => edit("icon", v)} />
@@ -222,8 +222,8 @@ export function PolicyPage(props: { id: string }) {
             </div>
           </section>
 
-          <section class="grid gap-4" aria-labelledby="perm-title">
-            <h2 id="perm-title" class="text-base font-semibold">{t("Permissions")}</h2>
+          <section class="settings-section" aria-labelledby="perm-title">
+            <h2 id="perm-title">{t("Permissions")}</h2>
             <Show when={p().admin_access} fallback={
               <div class="overflow-x-auto card">
                 <table class="w-full border-collapse">

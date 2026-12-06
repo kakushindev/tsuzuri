@@ -43,7 +43,7 @@ test.describe.configure({ mode: "serial" });
 
 test("the file library: folders, upload, preview, edit, replace, delete", async ({ page }) => {
   await signIn(page, "/admin/files");
-  await expect(page.getByRole("heading", { level: 1, name: "File library" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Files" })).toBeVisible();
   await page.getByRole("button", { name: "Create folder" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("E2E uploads");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();

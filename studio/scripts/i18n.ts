@@ -6,9 +6,10 @@
 //   node --experimental-strip-types scripts/i18n.ts --check  # CI: fail if stale
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { hash } from "../src/lib/i18n.ts";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url)); // not .pathname: that is "/D:/…" on Windows
 const src = join(root, "src");
 const locales = join(src, "locales");
 const check = process.argv.includes("--check");

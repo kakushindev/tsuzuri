@@ -44,7 +44,7 @@ test.describe.configure({ mode: "serial" });
 
 test("an admin builds a schema in the browser only", async ({ page }) => {
   await signIn(page, "/admin/settings/data-model");
-  await expect(page.getByRole("heading", { level: 1, name: "Data model" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Schema" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Collections" })).toContainText("Clubs");
   await axe(page);
 

@@ -2,7 +2,8 @@ import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { HeaderActions } from "../components/HeaderActions.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { t } from "../lib/i18n.ts";
 import { BASE, location } from "../lib/router.ts";
@@ -103,23 +104,27 @@ export function Users() {
   }
   createEffect(() => groupFilter(), () => { void load(); });
 
+  let searchTimer: number | undefined;
   const name = (u: User) => [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || u.id;
 
   return (
     <div class="grid gap-6">
-      <div class="flex flex-wrap gap-3 items-end">
-        <form class="flex gap-2 items-end" onSubmit={e => { e.preventDefault(); void load(); }}>
-          <TextField label={t("Search users")} value={q()} onInput={setQ} />
-          <button type="submit" class="btn btn-secondary"><Icon name="search" />{t("Search")}</button>
-        </form>
-        <span class="flex-1" />
+      <div class="table-toolbar">
+        <div class="search-field">
+          <Icon name="search" />
+          <label class="sr-only" for="user-search">{t("Search users")}</label>
+          <input id="user-search" type="search" class="input" placeholder={t("Search…")} value={q()}
+            onInput={e => { setQ(e.currentTarget.value); window.clearTimeout(searchTimer); searchTimer = window.setTimeout(() => void load(), 300); }} />
+        </div>
         <Show when={admin()}>
-          <button type="button" class="btn btn-outline" onClick={() => setInviting(true)}><Icon name="forward_to_inbox" />{t("Invite user")}</button>
-          <button type="button" class="btn btn-primary" onClick={() => setEditing("new")}><Icon name="person_add" />{t("Create user")}</button>
+          <HeaderActions>
+            <button type="button" class="btn btn-secondary btn-round btn-labelled" aria-label={t("Invite user")} onClick={() => setInviting(true)}><Icon name="forward_to_inbox" /><span class="btn-label">{t("Invite user")}</span></button>
+            <button type="button" class="btn btn-primary btn-round btn-labelled" aria-label={t("Create user")} onClick={() => setEditing("new")}><Icon name="person_add" /><span class="btn-label">{t("Create user")}</span></button>
+          </HeaderActions>
         </Show>
       </div>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={users()} fallback={<Show when={!error()}><p aria-busy="true">{t("Loading…")}</p></Show>}>
+      <Show when={users()} fallback={<Show when={!error()}><Loading /></Show>}>
         {list => (
           <Show when={list().length} fallback={<EmptyState icon="people_alt" title={t("No users found")} />}>
             <div class="overflow-x-auto card">
@@ -136,10 +141,10 @@ export function Users() {
                     {u => (
                       <tr class="border-b border-line-subdued">
                         <td class="p-3"><Show when={admin()} fallback={name(u)}>
-                          <button type="button" class="bg-transparent border-0 p-0 font-semibold text-primary-text underline cursor-pointer min-h-6" onClick={() => setEditing(u)}>{name(u)}</button>
+                          <button type="button" class="bg-transparent border-0 p-0 font-medium text-fg-accent hover:underline cursor-pointer min-h-6 text-start" onClick={() => setEditing(u)}>{name(u)}</button>
                         </Show></td>
-                        <td class="p-3">{u.email ?? "--"}</td>
-                        <td class="p-3">{u.role?.name ?? "--"}</td>
+                        <td class="p-3">{u.email ?? "—"}</td>
+                        <td class="p-3">{u.role?.name ?? "—"}</td>
                         <td class="p-3">{statuses().find(s => s.value === u.status)?.text ?? u.status}</td>
                       </tr>
                     )}
@@ -191,7 +196,7 @@ function UserDrawer(props: { user?: User; roles: Role[]; onClose: () => void; on
 
   return (
     <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={u ? ([u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || t("User")) : t("Create user")}
-      crumb={t("User directory")} onConfirm={() => void save()} busy={busy()}>
+      crumb={t("Users")} onConfirm={() => void save()} busy={busy()}>
       <div class="grid gap-8 max-w-[792px]">
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
         <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
@@ -225,7 +230,7 @@ function InviteDrawer(props: { roles: Role[]; onClose: () => void; onSaved: () =
     } catch (e) { setError(errorText(e)); }
   }
   return (
-    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={t("Invite user")} crumb={t("User directory")} onConfirm={() => void send()}
+    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={t("Invite user")} crumb={t("Users")} onConfirm={() => void send()}
       confirmLabel={t("Send invitation")} width="min(560px, 100vw)">
       <div class="grid gap-6">
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>

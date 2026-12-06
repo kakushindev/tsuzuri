@@ -4,7 +4,7 @@ import { createSignal, For, onSettled, Show } from "solid-js";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Checkbox, SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { lang, t } from "../lib/i18n.ts";
 import { collections } from "../lib/session.ts";
@@ -40,15 +40,14 @@ export function Tokens() {
     } catch (e) { setError(errorText(e)); }
   }
   return (
-    <section class="grid gap-4 max-w-[1000px]" aria-labelledby="tokens-title">
-      <div class="flex flex-wrap items-center gap-3">
-        <h2 id="tokens-title" class="m-0 text-lg">{t("Personal access tokens")}</h2>
-        <span class="flex-1" />
-        <button type="button" class="btn btn-primary" onClick={() => setCreating(true)}><Icon name="key" />{t("Create token")}</button>
+    <section class="settings-section" aria-labelledby="tokens-title">
+      <div class="section-head">
+        <h2 id="tokens-title">{t("Personal access tokens")}</h2>
+        <button type="button" class="btn btn-secondary" onClick={() => setCreating(true)}><Icon name="add" />{t("Create token")}</button>
+        <p>{t("Tokens act as you, limited to what you choose here, and never more than your access allows. MCP clients that sign in with OAuth get a token here too.")}</p>
       </div>
-      <p class="m-0 text-fg-subdued">{t("Tokens act as you, limited to what you choose here, and never more than your access allows. MCP clients that sign in with OAuth get a token here too.")}</p>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={list()} fallback={<Show when={!error()}><div class="skeleton h-32" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div></Show>}>
+      <Show when={list()} fallback={<Show when={!error()}><Loading /></Show>}>
         <Show when={list()!.length} fallback={<EmptyState icon="key" title={t("No tokens yet")} />}>
           <div class="overflow-x-auto card" tabindex="0" role="region" aria-label={t("Personal access tokens")}>
             <table class="w-full border-collapse">
@@ -58,7 +57,7 @@ export function Tokens() {
               </tr></thead>
               <tbody>
                 <For each={list()}>{tk => (
-                  <tr class="border-b border-line-subdued align-top">
+                  <tr class="border-b border-line-subdued">
                     <td class="p-2"><span class="font-semibold">{tk.name}</span><code class="block text-xs text-fg-subdued">tsz_{tk.prefix}_…</code></td>
                     <td class="p-2">{tk.surfaces.map(s => surfaceNames()[s] ?? s).join(", ")}
                       <span class="block text-sm text-fg-subdued">{tk.read_only ? t("Read only") : t("Read and write")}
@@ -139,8 +138,8 @@ function TokenDrawer(props: { onClose: () => void; onCreated: (name: string, sec
         </fieldset>
         <fieldset class="border-0 p-0 m-0 grid gap-1">
           <legend class="field-label mb-1">{t("Access")}</legend>
-          <label class="flex items-center gap-3 min-h-11"><input type="radio" name="token-access" class="size-5" checked={readOnly()} onChange={() => setReadOnly(true)} />{t("Read only")}</label>
-          <label class="flex items-center gap-3 min-h-11"><input type="radio" name="token-access" class="size-5" checked={!readOnly()} onChange={() => setReadOnly(false)} />{t("Read and write")}</label>
+          <label class="flex items-center gap-3 row-control"><input type="radio" name="token-access" class="size-5" checked={readOnly()} onChange={() => setReadOnly(true)} />{t("Read only")}</label>
+          <label class="flex items-center gap-3 row-control"><input type="radio" name="token-access" class="size-5" checked={!readOnly()} onChange={() => setReadOnly(false)} />{t("Read and write")}</label>
         </fieldset>
         <fieldset class="border-0 p-0 m-0">
           <legend class="field-label mb-1">{t("Only these collections (optional)")}</legend>

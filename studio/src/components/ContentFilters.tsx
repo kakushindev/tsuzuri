@@ -82,7 +82,7 @@ function groupFilter(draft: Draft, id: number, fields: FieldOption[]): Filter | 
   if (children.length) return { [node.mode]: children };
 }
 
-export function ContentFilters(props: { schema: Schema; collection: string; count: number; onApply: (filter: Filter | undefined, count: number) => void }) {
+export function ContentFilters(props: { schema: Schema; collection: string; value?: Filter | null; onApply: (filter: Filter | undefined, count: number) => void }) {
   let nextId = 1;
   const empty = (): Draft => ({ 0: { id: 0, kind: "group", mode: "_and", children: [] } });
   const [draft, setDraft] = createSignal<Draft>(empty());
@@ -138,7 +138,7 @@ export function ContentFilters(props: { schema: Schema; collection: string; coun
     </Show>;
 
     return <Show when={group()} fallback={
-      <div class="flex flex-wrap gap-2 items-end">
+      <div class="filter-rule">
         <SelectField label={t("Field")} value={rule()?.field} onChange={field => update(nodeProps.id, { field, operator: "_eq", value: "" })}
           options={[{ value: "", text: t("Choose a field") }, ...fields()]} />
         <SelectField label={t("Operator")} value={rule()?.operator} disabled={!rule()?.field}
@@ -156,13 +156,13 @@ export function ContentFilters(props: { schema: Schema; collection: string; coun
         {deleteControl()}
       </div>
     }>
-      {value => <fieldset class="grid gap-3 border border-line rounded p-3 min-w-0">
-        <legend>{t("Filter group")}</legend>
-        <div class="flex flex-wrap gap-2 items-end">
+      {value => <fieldset class="filter-group">
+        <legend class="sr-only">{t("Filter group")}</legend>
+        <div class="filter-rule">
           <SelectField label={t("Match")} value={value().mode} onChange={mode => update(nodeProps.id, { mode: mode as "_and" | "_or" })}
             options={[{ value: "_and", text: t("All rules") }, { value: "_or", text: t("Any rule") }]} />
-          <button type="button" class="btn btn-outline" onClick={() => add(nodeProps.id, "rule")}>{t("Add filter")}</button>
-          <button type="button" class="btn btn-outline" onClick={() => add(nodeProps.id, "group")}>{t("Add group")}</button>
+          <button type="button" class="btn btn-secondary" onClick={() => add(nodeProps.id, "rule")}><Icon name="add" />{t("Add filter")}</button>
+          <button type="button" class="btn btn-secondary" onClick={() => add(nodeProps.id, "group")}><Icon name="add" />{t("Add group")}</button>
           {deleteControl()}
         </div>
         <For each={value().children}>{child => <FilterNode id={child} parent={nodeProps.id} />}</For>
@@ -170,17 +170,21 @@ export function ContentFilters(props: { schema: Schema; collection: string; coun
     </Show>;
   }
 
-  return <details>
-    <summary class="btn btn-outline w-fit cursor-pointer"><Icon name="filter_list" />{t("Filter")} <Show when={props.count}>{n => <span>({n()})</span>}</Show></summary>
-    <div class="grid gap-3 pt-3">
+  const [open, setOpen] = createSignal(false);
+  // The badge counts the rules of the filter in use, including one restored from a saved view.
+  const applied = () => (props.value ? count(props.value) : 0);
+  const apply = (filter: Filter | undefined) => props.onApply(filter, filter ? count(filter) : 0);
+  return <>
+    <button type="button" class="btn btn-secondary" aria-expanded={open() ? "true" : "false"} aria-controls="filter-panel" data-active={applied() ? "" : undefined}
+      onClick={() => setOpen(o => !o)}>
+      <Icon name="filter_list" />{t("Filter")}<Show when={applied()}><span class="count-badge">{applied()}</span></Show>
+    </button>
+    <div id="filter-panel" class="filter-panel" hidden={!open()}>
       <FilterNode id={0} />
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-primary" onClick={() => {
-          const filter = groupFilter(draft(), 0, fields());
-          props.onApply(filter, filter ? count(filter) : 0);
-        }}>{t("Apply filters")}</button>
-        <button type="button" class="btn btn-secondary" onClick={() => { setDraft(empty()); props.onApply(undefined, 0); }}>{t("Clear filters")}</button>
+        <button type="button" class="btn btn-primary" onClick={() => apply(groupFilter(draft(), 0, fields()))}>{t("Apply filters")}</button>
+        <button type="button" class="btn btn-secondary" onClick={() => { setDraft(empty()); apply(undefined); }}>{t("Clear filters")}</button>
       </div>
     </div>
-  </details>;
+  </>;
 }
