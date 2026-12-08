@@ -1326,3 +1326,15 @@ kbd {
 @media (prefers-reduced-motion: reduce) { .lightbox-spinner, .file-preview:not([data-loaded]):has(img) { animation: none; } }
 .lightbox { background: #0A0A0C; }
 .lightbox { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* File field: the thumbnail is a button that opens the viewer. */
+.file-field-thumb {
+  position: relative; flex-shrink: 0; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 6px; overflow: hidden; cursor: zoom-in; background: var(--theme--background-normal);
+}
+.file-field-thumb.large { width: 96px; height: 96px; border-radius: var(--theme--border-radius); }
+.file-field-thumb .file-preview { width: 100%; height: 100%; }
+.file-field-thumb:focus-visible { outline: 2px solid var(--theme--primary); outline-offset: 2px; }
+.thumb-zoom { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .45); color: #FFFFFF; opacity: 0; transition: opacity 120ms; }
+.thumb-zoom .icon { font-size: 18px; }
+.file-field-thumb:hover .thumb-zoom, .file-field-thumb:focus-visible .thumb-zoom { opacity: 1; }
+.file-field-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 6px; background: var(--theme--background-normal); color: var(--theme--foreground-subdued); }

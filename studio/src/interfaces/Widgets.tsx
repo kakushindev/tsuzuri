@@ -4,6 +4,7 @@ import { createMemo, createSignal, For, Match, onSettled, Show, Switch } from "s
 import { interfaceById, withDefaults } from "../catalogue/catalogue.ts";
 import { Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
+import { FilePreview, Lightbox, type PreviewFile } from "../components/FilePreview.tsx";
 import { Select } from "../components/Select.tsx";
 import { Notice, Loading } from "../components/Notice.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
@@ -682,8 +683,11 @@ function FileField(p: WidgetProps) {
   const [open, setOpen] = createSignal(false);
   const [progress, setProgress] = createSignal<number | undefined>();
   const [error, setError] = createSignal<string | undefined>();
+  const [viewing, setViewing] = createSignal(false);
   const file = () => (p.value && typeof p.value === "object" ? (p.value as Item) : p.value ? { id: p.value } : undefined);
   const image = () => p.field.meta?.interface === "file-image";
+  // A file read without its type (only the key) is still an image when the field is an image field.
+  const preview = (): PreviewFile | undefined => { const f = file(); return f ? { ...(f as PreviewFile), id: String(f.id), type: (f.type as string | undefined) ?? (image() ? "image/jpeg" : undefined) } : undefined; };
   async function upload(f: File) {
     setError(undefined);
     try {
@@ -697,15 +701,23 @@ function FileField(p: WidgetProps) {
       <Show when={file()} fallback={<p class="m-0 text-fg-subdued">{t("No file selected")}</p>}>
         {f => (
           <div class="relation-row py-2">
-            <Show when={isImage(f().type as string) || (image() && !f().type)} fallback={<Icon name={fileIcon(f().type as string)} size={32} />}>
-              <img class={image() ? "h-24 w-24 object-cover rounded-[var(--theme--border-radius)]" : "h-10 w-10 object-cover rounded"} src={thumbURL(String(f().id), 200)} alt="" />
+            <Show when={isImage(preview()?.type)} fallback={<span class="file-field-icon"><Icon name={fileIcon(f().type as string)} size={24} /></span>}>
+              <button type="button" class={"file-field-thumb" + (image() ? " large" : "")} aria-label={t("View {name}", { name: String(f().title ?? f().filename_download ?? f().id) })}
+                title={t("View")} onClick={() => setViewing(true)}>
+                <FilePreview file={preview()!} size={image() ? 96 : 40} />
+                <span class="thumb-zoom" aria-hidden="true"><Icon name="open_in_full" /></span>
+              </button>
             </Show>
-            <span class="flex-1 truncate">{String(f().title ?? f().filename_download ?? f().id)}</span>
+            <span class="grid flex-1 min-w-0">
+              <span class="truncate text-fg-accent">{String(f().title ?? f().filename_download ?? f().id)}</span>
+              <Show when={f().filesize || f().width}><span class="file-meta">{[f().width && f().height ? `${f().width}×${f().height}` : "", formatSize(f().filesize as number, lang())].filter(x => x && x !== "—").join(" · ")}</span></Show>
+            </span>
             <a class="btn-icon" href={assetURL(String(f().id), { download: "true" })} aria-label={t("Download")} download><Icon name="download" /></a>
             <Show when={!p.disabled}><button type="button" class="btn-icon" aria-label={t("Deselect")} onClick={() => p.onChange(null)}><Icon name="close" /></button></Show>
           </div>
         )}
       </Show>
+      <Show when={viewing() && preview()}>{v => <Lightbox files={[v()]} index={0} onClose={() => setViewing(false)} />}</Show>
       <Show when={progress() !== undefined}><progress class="w-full" max="1" value={progress()} aria-label={t("Uploading")} /></Show>
       <Show when={error()}>{m => <span class="field-error" role="alert"><Icon name="error" size={18} />{m()}</span>}</Show>
       <Show when={!p.disabled}>
