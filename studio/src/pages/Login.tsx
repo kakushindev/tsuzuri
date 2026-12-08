@@ -1,4 +1,5 @@
 import { createSignal, For, onSettled, Show } from "solid-js";
+import { Logo } from "../components/Logo.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { ApiError, get } from "../lib/api.ts";
@@ -9,18 +10,24 @@ import { project, signIn, state } from "../lib/session.ts";
 type Provider = { name: string; label: string; icon: string | null; driver: string };
 type Options = { providers: Provider[]; disableDefault: boolean };
 
-/** The default art: a Thread Amber stitch over Kakushin Blue fields. */
+/** The default art: sheets bound along their spine by a Thread Amber stitch. */
 function Art() {
   return (
     <svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="600" height="800" fill="var(--theme--public--art--background)" />
       <g fill="var(--theme--public--art--primary)">
-        <rect x="80" y="120" width="200" height="200" rx="24" opacity=".9" />
-        <rect x="320" y="260" width="180" height="180" rx="24" opacity=".55" />
-        <rect x="140" y="480" width="240" height="160" rx="24" opacity=".35" />
+        <rect x="206" y="174" width="290" height="400" rx="12" opacity=".28" />
+        <rect x="188" y="192" width="290" height="400" rx="12" opacity=".55" />
+        <rect x="170" y="210" width="290" height="400" rx="12" />
       </g>
-      <path class="thread" d="M40 700 C 180 560, 120 420, 300 380 S 520 220, 560 80" fill="none"
-        stroke="var(--theme--public--art--secondary)" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 12" />
+      <g fill="var(--theme--public--art--background)" opacity=".28">
+        <rect x="236" y="270" width="150" height="10" rx="5" />
+        <rect x="236" y="310" width="188" height="10" rx="5" />
+        <rect x="236" y="350" width="120" height="10" rx="5" />
+        <rect x="236" y="390" width="170" height="10" rx="5" />
+      </g>
+      <path d="M204 150 V640 C204 700 250 722 318 730 S 470 742 540 800" fill="none"
+        stroke="var(--theme--public--art--secondary)" stroke-width="5" stroke-linecap="round" stroke-dasharray="22 16" />
     </svg>
   );
 }
@@ -75,7 +82,7 @@ export function Login(props: { error?: string; redirect?: string }) {
     <div class="public">
       <main class="public-form" id="main">
         <div class="public-logo">
-          <span class="tile" aria-hidden="true">{name().slice(0, 1).toUpperCase()}</span>
+          <Logo size={32} />
           <div>
             <strong>{name()}</strong>
             <Show when={project()?.project_descriptor}>{d => <small>{d()}</small>}</Show>

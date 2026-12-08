@@ -1,14 +1,14 @@
 /* Theme tokens (BRAND.md §12). Components read only these variables; the
    theme runtime (theme.ts) sets the project color family and overrides. */
 @import "tailwindcss";
-@import "@fontsource-variable/inter/opsz.css";
-@import "@fontsource-variable/jetbrains-mono/index.css";
-@import "material-symbols/outlined.css";
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
+@import "material-symbols/rounded.css";
 
 :root {
   color-scheme: light;
-  interpolate-size: allow-keywords; /* lets <details> and drawers animate to auto sizes */
-  /* globals: --theme--primary* come from the contrast guard at runtime */
+  interpolate-size: allow-keywords; /* lets <details> animate to auto sizes */
+  /* globals (BRAND.md §4.2): --theme--primary* come from the contrast guard at runtime */
   --theme--primary: #2F5BEA;
   --theme--primary-fill: #2F5BEA;
   --theme--primary-text: #2F5BEA;
@@ -23,24 +23,25 @@
   --theme--danger-background: #FDECEE;
   --theme--success-background: color-mix(in srgb, var(--theme--background), var(--theme--success) 9%);
   --theme--warning-background: color-mix(in srgb, var(--theme--background), var(--theme--warning) 9%);
-  /* Neutral surfaces: a soft chrome around white panels. */
+  /* Neutrals: white pages, a barely tinted chrome. Colour is kept for actions and status. */
   --theme--foreground: #3F3F46;
   --theme--foreground-accent: #18181B;
   --theme--foreground-subdued: #62626B;
   --theme--background: #FFFFFF;
   --theme--background-subdued: #FAFAFA;
   --theme--background-normal: #F4F4F5;
-  --theme--background-accent: #E9E9EC;
+  --theme--background-accent: #EBEBEE;
   --theme--border-color-subdued: #F0F0F2;
   --theme--border-color: #E4E4E7;
-  --theme--border-color-accent: #8A8A93;
-  --theme--border-radius: 8px;
+  --theme--border-color-accent: #8C8C96;
+  --theme--border-radius: 6px;
+  --theme--radius-lg: 8px;
   --theme--border-width: 1px;
   --theme--focus: var(--theme--primary);
+  /* Elevation is for things that float over the page: menus, drawers, dialogs. */
   --theme--shadow-xs: 0 1px 2px rgb(24 24 27 / .05);
-  --theme--shadow-sm: 0 1px 3px rgb(24 24 27 / .07), 0 1px 2px rgb(24 24 27 / .04);
+  --theme--shadow-sm: 0 2px 6px rgb(24 24 27 / .07);
   --theme--shadow-lg: 0 12px 32px -8px rgb(24 24 27 / .18), 0 4px 8px -4px rgb(24 24 27 / .08);
-  --theme--radius-panel: 14px;
 
   /* motion */
   --theme--ease-out: cubic-bezier(.22, 1, .36, 1);
@@ -48,65 +49,65 @@
   --theme--ease-in: cubic-bezier(.4, 0, 1, 1);
 
   /* fonts */
-  --theme--fonts--sans--font-family: "Inter Variable", "Inter", system-ui, sans-serif;
-  --theme--fonts--display--font-family: "Inter Variable", "Inter Display", "Inter", system-ui, sans-serif;
-  --theme--fonts--monospace--font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --theme--fonts--sans--font-family: "Geist Variable", "Inter Variable", "Inter", system-ui, sans-serif;
+  --theme--fonts--display--font-family: "Geist Variable", "Inter Variable", "Inter", system-ui, sans-serif;
+  --theme--fonts--monospace--font-family: "Geist Mono Variable", "JetBrains Mono Variable", ui-monospace, monospace;
   --theme--fonts--serif--font-family: "Source Serif 4", Georgia, serif;
 
-  /* chrome: rail and navigation sit on the app background; content floats */
-  --theme--app--background: var(--theme--background-normal);
-  --theme--navigation--modules--background: transparent;
+  /* navigation: the rail and the pane share one quiet chrome */
+  --theme--app--background: var(--theme--background-subdued);
+  --theme--navigation--modules--background: var(--theme--app--background);
   --theme--navigation--modules--button--foreground: var(--theme--foreground-subdued);
   --theme--navigation--modules--button--foreground-hover: var(--theme--foreground-accent);
-  --theme--navigation--modules--button--background-active: var(--theme--background);
-  --theme--navigation--modules--button--foreground-active: var(--theme--primary-text);
-  --theme--navigation--background: transparent;
+  --theme--navigation--modules--button--background-active: var(--theme--background-accent);
+  --theme--navigation--modules--button--foreground-active: var(--theme--foreground-accent);
+  --theme--navigation--background: var(--theme--app--background);
   --theme--navigation--project--background: transparent;
   --theme--navigation--list--icon--foreground: var(--theme--foreground-subdued);
   --theme--navigation--list--foreground: var(--theme--foreground);
   --theme--navigation--list--background-hover: var(--theme--background-accent);
-  --theme--navigation--list--background-active: var(--theme--background);
+  --theme--navigation--list--background-active: var(--theme--background-accent);
 
   /* header */
-  --theme--header--background: color-mix(in srgb, var(--theme--background) 86%, transparent);
-  --theme--header--height: 56px;
+  --theme--header--background: var(--theme--background);
+  --theme--header--height: 48px;
   --theme--header--title--foreground: var(--theme--foreground-accent);
   --theme--header--headline--foreground: var(--theme--foreground-subdued);
   --theme--header--box-shadow: 0 1px 0 var(--theme--border-color);
 
   /* form */
   --theme--form--column-gap: 24px;
-  --theme--form--row-gap: 28px;
+  --theme--form--row-gap: 24px;
   --theme--form--field--label--foreground: var(--theme--foreground-accent);
   --theme--form--field--label--font-weight: 500;
-  --theme--form--field--input--height: 40px;
-  --theme--form--field--input--padding: 12px;
+  --theme--form--field--input--height: 36px;
+  --theme--form--field--input--padding: 10px;
   --theme--form--field--input--background: var(--theme--background);
   --theme--form--field--input--border-color: var(--theme--border-color-accent);
   --theme--form--field--input--border-color-focus: var(--theme--primary-text);
 
   /* sidebar */
   --theme--sidebar--background: var(--theme--background);
-  --theme--sidebar--width: 300px;
+  --theme--sidebar--width: 280px;
   --theme--sidebar--section--toggle--background: transparent;
-  --theme--sidebar--section--form--field--input--height: 40px;
+  --theme--sidebar--section--form--field--input--height: 36px;
 
   /* popover */
   --theme--popover--menu--background: var(--theme--background);
-  --theme--popover--menu--border-radius: 10px;
+  --theme--popover--menu--border-radius: 8px;
   --theme--popover--menu--box-shadow: var(--theme--shadow-lg);
 
   /* public */
   --theme--public--background: var(--theme--background);
-  --theme--public--art--background: #111114;
+  --theme--public--art--background: #0F1726;
   --theme--public--art--primary: var(--theme--primary);
   --theme--public--art--secondary: #F2A93B;
 
   /* banner */
-  --theme--banner--background: #111114;
+  --theme--banner--background: #18181B;
   --theme--banner--title--foreground: #FFFFFF;
   --theme--banner--subtitle--foreground: #A1A1AA;
-  --theme--banner--border-radius: 12px;
+  --theme--banner--border-radius: 10px;
 }
 
 /* Tsuzuri Dark: auto appearance follows the system; forced dark uses the
@@ -114,7 +115,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-appearance="light"]) {
     color-scheme: dark;
-    --theme--on-primary: #111114;
+    --theme--on-primary: #0A0A0B;
     --theme--primary-accent: color-mix(in srgb, var(--theme--primary-fill), #FFFFFF 18%);
     --theme--success: #3DD6A3;
     --theme--warning: #FFB84D;
@@ -123,23 +124,21 @@
     --theme--foreground: #D4D4D8;
     --theme--foreground-accent: #FAFAFA;
     --theme--foreground-subdued: #A1A1AA;
-    --theme--background: #111114;
-    --theme--background-subdued: #151518;
-    --theme--background-normal: #09090B;
-    --theme--background-accent: #27272A;
-    --theme--border-color-subdued: #1C1C20;
+    --theme--background: #0E0E10;
+    --theme--background-subdued: #121214;
+    --theme--background-normal: #18181B;
+    --theme--background-accent: #232327;
+    --theme--border-color-subdued: #1C1C1F;
     --theme--border-color: #27272A;
-    --theme--border-color-accent: #6B6B74;
+    --theme--border-color-accent: #63636B;
     --theme--shadow-xs: 0 1px 2px rgb(0 0 0 / .4);
-    --theme--shadow-sm: 0 1px 3px rgb(0 0 0 / .5);
+    --theme--shadow-sm: 0 2px 6px rgb(0 0 0 / .45);
     --theme--shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7);
-    --theme--navigation--list--background-active: #1C1C20;
-    --theme--navigation--modules--button--background-active: #1C1C20;
   }
 }
 :root[data-appearance="dark"] {
   color-scheme: dark;
-  --theme--on-primary: #111114;
+  --theme--on-primary: #0A0A0B;
   --theme--primary-accent: color-mix(in srgb, var(--theme--primary-fill), #FFFFFF 18%);
   --theme--success: #3DD6A3;
   --theme--warning: #FFB84D;
@@ -148,31 +147,30 @@
   --theme--foreground: #D4D4D8;
   --theme--foreground-accent: #FAFAFA;
   --theme--foreground-subdued: #A1A1AA;
-  --theme--background: #111114;
-  --theme--background-subdued: #151518;
-  --theme--background-normal: #09090B;
-  --theme--background-accent: #27272A;
-  --theme--border-color-subdued: #1C1C20;
+  --theme--background: #0E0E10;
+  --theme--background-subdued: #121214;
+  --theme--background-normal: #18181B;
+  --theme--background-accent: #232327;
+  --theme--border-color-subdued: #1C1C1F;
   --theme--border-color: #27272A;
-  --theme--border-color-accent: #6B6B74;
+  --theme--border-color-accent: #63636B;
   --theme--shadow-xs: 0 1px 2px rgb(0 0 0 / .4);
-  --theme--shadow-sm: 0 1px 3px rgb(0 0 0 / .5);
+  --theme--shadow-sm: 0 2px 6px rgb(0 0 0 / .45);
   --theme--shadow-lg: 0 16px 40px -8px rgb(0 0 0 / .7);
-  --theme--navigation--list--background-active: #1C1C20;
-  --theme--navigation--modules--button--background-active: #1C1C20;
 }
 
 /* Tsuzuri Minimal: one flat surface, hairline borders. */
 :root[data-theme="tsuzuri-minimal"] {
   --theme--app--background: var(--theme--background);
+  --theme--sidebar--background: var(--theme--background);
   --theme--navigation--list--background-active: var(--theme--background-normal);
-  --theme--navigation--modules--button--background-active: var(--theme--background-normal);
-  --theme--border-color: var(--theme--border-color-subdued);
+  --theme--navigation--list--background-hover: var(--theme--background-normal);
 }
-/* Tsuzuri Color Match: the chrome around panels tinted from the project color. */
+/* Tsuzuri Color Match: the rail and the navigation pane take the project color. */
 :root[data-theme="tsuzuri-color-match"] {
   --theme--app--background: color-mix(in srgb, var(--theme--background-normal), var(--theme--primary) 8%);
   --theme--navigation--list--background-hover: color-mix(in srgb, var(--theme--background), var(--theme--primary) 14%);
+  --theme--navigation--list--background-active: color-mix(in srgb, var(--theme--background), var(--theme--primary) 14%);
 }
 
 /* Tailwind utilities map onto the tokens: bg-bg-normal, text-fg-subdued… */

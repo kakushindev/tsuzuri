@@ -2,7 +2,8 @@ import { createSignal, For, onSettled, Show } from "solid-js";
 import { Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { HeaderActions } from "../components/HeaderActions.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { languages, t } from "../lib/i18n.ts";
 import { loadTranslations } from "../lib/session.ts";
@@ -23,11 +24,12 @@ export function Translations() {
   onSettled(() => { void load(); });
 
   return (
-    <div class="grid gap-6 max-w-[1000px]">
-      <p class="m-0 text-fg-subdued">{t("Use $t:key in collection and field names, notes, choices and validation messages; the studio shows the value for each user's language.")}</p>
-      <div><button type="button" class="btn btn-primary" onClick={() => setEditing("new")}><Icon name="add" />{t("Add translation")}</button></div>
+    <div class="settings wide">
+      <HeaderActions>
+        <button type="button" class="btn btn-primary btn-round btn-labelled" aria-label={t("Add translation")} onClick={() => setEditing("new")}><Icon name="add" /><span class="btn-label">{t("Add translation")}</span></button>
+      </HeaderActions>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={rows()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>
+      <Show when={rows()} fallback={<Loading />}>
         <Show when={rows()!.length} fallback={<EmptyState icon="translate" title={t("No translations yet")} />}>
           <div class="overflow-x-auto card">
             <table class="w-full border-collapse">

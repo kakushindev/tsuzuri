@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal, For, onSettled, Show } from "so
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
 import { ApiError, get, request } from "../lib/api.ts";
 import { canWrite } from "../lib/content.ts";
 import { assetURL, fileFields, fileIcon, formatSize, isImage, thumbURL, uploadFile, type FileRow, type Folder } from "../lib/files.ts";
@@ -78,10 +78,10 @@ export function FilesNav() {
       </ul>
       <Branch parent={null} depth={0} />
       <Show when={canWrite("tsuzuri_folders", "create")}>
-        <div class="px-2">
-          <button type="button" class="btn btn-outline btn-block" onClick={() => setCreating(true)}><Icon name="create_new_folder" />{t("Create folder")}</button>
+        <div class="mt-2">
+          <button type="button" class="nav-item nav-action" onClick={() => setCreating(true)}><Icon name="add" /><span class="label">{t("Create folder")}</span></button>
         </div>
-        <Drawer open={creating()} onOpenChange={setCreating} title={t("Create folder")} crumb={t("File library")} onConfirm={() => void create()} width="min(480px, 100vw)">
+        <Drawer open={creating()} onOpenChange={setCreating} title={t("Create folder")} crumb={t("Files")} onConfirm={() => void create()} width="min(480px, 100vw)">
           <div class="grid gap-4">
             <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
             <TextField label={t("Name")} required value={name()} onInput={setName} autofocus
@@ -133,10 +133,13 @@ export function FileLibrary() {
   return (
     <div class="grid gap-4" onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
       onDrop={e => { e.preventDefault(); setDragging(false); if (e.dataTransfer?.files.length) void upload(e.dataTransfer.files); }}>
-      <div class="flex flex-wrap gap-2 items-end">
-        <label class="sr-only" for="file-search">{t("Search files")}</label>
-        <input id="file-search" type="search" class="input input-compact w-64" placeholder={t("Search…")}
-          onInput={e => { setSearch(e.currentTarget.value); window.clearTimeout(timer); timer = window.setTimeout(load, 300); }} />
+      <div class="table-toolbar">
+        <div class="search-field">
+          <Icon name="search" />
+          <label class="sr-only" for="file-search">{t("Search files")}</label>
+          <input id="file-search" type="search" class="input" placeholder={t("Search…")}
+            onInput={e => { setSearch(e.currentTarget.value); window.clearTimeout(timer); timer = window.setTimeout(load, 300); }} />
+        </div>
         <span class="flex-1" />
         <Show when={canWrite("tsuzuri_files", "create")}>
           <label class="btn btn-primary cursor-pointer">
@@ -159,7 +162,7 @@ export function FileLibrary() {
         </ul>
       </Show>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={files()} fallback={<div class="skeleton h-64" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div>}>
+      <Show when={files()} fallback={<Loading />}>
         <Show when={files()!.length} fallback={<EmptyState icon="folder_open" title={t("No files here")}>{t("Upload files or drop them on this page.")}</EmptyState>}>
           <ul class="list-none m-0 p-0 grid gap-4 grid-cols-[repeat(auto-fill,minmax(160px,1fr))]" aria-label={t("Files")}>
             <For each={files()}>{f => (
@@ -170,7 +173,7 @@ export function FileLibrary() {
                   </Show>
                   <span class="p-3 grid gap-1">
                     <strong class="truncate">{f.title || f.filename_download}</strong>
-                    <span class="text-xs text-fg truncate">{f.type ?? "--"} · {formatSize(f.filesize, lang())}</span>
+                    <span class="text-xs text-fg truncate">{f.type ?? "—"} · {formatSize(f.filesize, lang())}</span>
                   </span>
                 </button>
               </li>
@@ -208,7 +211,7 @@ export function FileDrawer(props: { file: FileRow; onClose: () => void; onChange
     } catch (e) { setError(errorText(e)); setProgress(undefined); }
   }
   return (
-    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={f.title || f.filename_download} crumb={t("File library")}
+    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={f.title || f.filename_download} crumb={t("Files")}
       onConfirm={writable ? () => void save() : undefined}>
       <div class="grid gap-6 max-w-[792px]">
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
@@ -217,7 +220,7 @@ export function FileDrawer(props: { file: FileRow; onClose: () => void; onChange
             alt={t("Preview of {name}", { name: f.title || f.filename_download })} />
         </Show>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 m-0">
-          <dt class="font-semibold">{t("Type")}</dt><dd class="m-0">{f.type ?? "--"}</dd>
+          <dt class="font-semibold">{t("Type")}</dt><dd class="m-0">{f.type ?? "—"}</dd>
           <dt class="font-semibold">{t("Size")}</dt><dd class="m-0">{formatSize(f.filesize, lang())}</dd>
           <Show when={f.width}><dt class="font-semibold">{t("Dimensions")}</dt><dd class="m-0">{f.width} × {f.height}</dd></Show>
           <dt class="font-semibold">{t("File name")}</dt><dd class="m-0 break-all">{f.filename_download}</dd>

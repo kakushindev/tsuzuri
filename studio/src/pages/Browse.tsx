@@ -1,13 +1,15 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show, untrack } from "solid-js";
+import { DropdownMenu } from "@kobalte/core/dropdown-menu";
 import { ContentFilters } from "../components/ContentFilters.tsx";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Select } from "../components/Select.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
-import { EmptyState, Notice } from "../components/Notice.tsx";
+import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { toast } from "../components/Toast.tsx";
 import { API, ApiError, get, request } from "../lib/api.ts";
 import {
-  columnTemplate, defaultView, listQuery, pageSizes, primaryKey, rangeText, swapSort, type Layout, type View,
+  columnTemplate, defaultView, listQuery, pageSizes, primaryKey, rangeText, relationOf, swapSort, type Layout, type View,
 } from "../lib/browse.ts";
 import { canWrite, collectionFields, contentPath, fieldLabel, itemsPath, rowTitle } from "../lib/content.ts";
 import { renderTemplate, show } from "../lib/display.ts";
@@ -17,7 +19,7 @@ import { subscribe } from "../lib/realtime.ts";
 import { aiStatus } from "../lib/ai.ts";
 import { ManualFlows } from "./Flows.tsx";
 import { location, navigate } from "../lib/router.ts";
-import type { Collection, Field, Schema } from "../lib/schema.ts";
+import { displayName, type Collection, type Field, type Schema } from "../lib/schema.ts";
 import { project, state } from "../lib/session.ts";
 
 type Row = Record<string, unknown>;
@@ -127,18 +129,10 @@ type Browse = ReturnType<typeof useBrowse>;
 
 /** Header actions: search, filter, count, create. */
 export function BrowseActions(props: { b: Browse; schema: Schema; collection: Collection }) {
-  const range = () => rangeText(props.b.view().page, props.b.view().limit, props.b.rows()?.length ?? 0, props.b.total());
-  let timer: number | undefined;
   return (
     <>
-      <span class="text-fg-subdued text-xs whitespace-nowrap max-[960px]:hidden" role="status" aria-live="polite">
-        <Show when={props.b.rows()}>{t("{from}–{to} of {total} items", { from: range().from, to: range().to, total: range().total ?? "?" })}</Show>
-      </span>
-      <label class="sr-only" for="browse-search">{t("Search items")}</label>
-      <input id="browse-search" type="search" class="input input-compact w-48 max-[600px]:w-32" placeholder={t("Search…")} value={props.b.view().search}
-        onInput={e => { const v = e.currentTarget.value; window.clearTimeout(timer); timer = window.setTimeout(() => props.b.update({ search: v }), 300); }} />
       <Show when={canWrite(props.collection.collection, "create")}>
-        <a class="btn btn-primary btn-round" href={contentPath(props.collection.collection) + "?create=1"} aria-label={t("Create item")}><Icon name="add" /></a>
+        <a class="btn btn-primary btn-round btn-labelled" href={contentPath(props.collection.collection) + "?create=1"} aria-label={t("Create item")}><Icon name="add" /><span class="btn-label">{t("Create item")}</span></a>
       </Show>
     </>
   );
@@ -164,6 +158,9 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
   const [actionError, setActionError] = createSignal<string | undefined>();
   const keyOf = (r: Row) => String(r[pk()]);
   const archive = props.collection.meta?.archive_field;
+  let searchTimer: number | undefined;
+  onCleanup(() => window.clearTimeout(searchTimer));
+  const columnChoices = () => collectionFields(props.schema, name()).filter(f => f.type !== "alias" || ["o2m", "m2m", "files", "translations"].some(s => f.meta?.special?.includes(s)));
   const sortField = () => props.collection.meta?.sort_field;
   const manual = () => !!sortField() && b.view().sort.length === 0 && canWrite(name(), "update");
 
@@ -195,13 +192,27 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
     }
   }
 
-  const cell = (r: Row, f: string) => {
+  // A related item's name opens a sheet with its data.
+  const [peek, setPeek] = createSignal<{ collection: string; key: string; title: string } | undefined>();
+  const related = (r: Row, f: string) => {
+    const rel = relationOf(props.schema, name(), f), v = r[f];
+    if (rel?.kind !== "m2o" || rel.related.startsWith("tsuzuri_") || !v || typeof v !== "object") return undefined;
+    const key = (v as Row)[primaryKey(props.schema, rel.related)?.field ?? "id"];
+    return key === undefined || key === null ? undefined : { collection: rel.related, key: String(key) };
+  };
+  const cell = (r: Row, f: string, link = true) => {
     const field = fieldOf(f);
-    const s = field ? show(field, r[f], columnTemplate(props.schema, name(), f)) : { text: String(r[f] ?? "--") };
+    const s = field ? show(field, r[f], columnTemplate(props.schema, name(), f)) : { text: String(r[f] ?? "—") };
+    const to = link ? related(r, f) : undefined;
+    if (to && !s.empty) return (
+      <button type="button" class="cell-link" aria-haspopup="dialog" onClick={() => setPeek({ ...to, title: s.text })}>
+        <span class="truncate">{s.text}</span><Icon name="arrow_outward" size={14} />
+      </button>
+    );
     return (
       <Show when={s.labels} fallback={
-        <span class={s.empty ? "text-fg-subdued" : ""} title={s.text.length > 40 ? s.text : undefined}>
-          <Show when={s.icon}><Icon name={s.icon!} size={18} /></Show>
+        <span class={"cell-value" + (s.empty ? " text-fg-subdued" : "")} data-icon={s.icon} title={s.text.length > 40 ? s.text : undefined}>
+          <Show when={s.icon}><Icon name={s.icon!} size={16} /></Show>
           <Show when={s.color}><span class="inline-block size-3 rounded-full me-1 align-middle border border-line" style={{ background: s.color }} /></Show>
           {s.text}
         </span>
@@ -220,18 +231,47 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
   const ariaSort = (f: string) => (b.view().sort[0] === f ? "ascending" : b.view().sort[0] === "-" + f ? "descending" : undefined);
 
   return (
-    <div class="grid gap-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <ContentFilters schema={props.schema} collection={name()} count={0} onApply={f => b.update({ filter: f ?? null })} />
+    <div class="grid gap-3">
+      <div class="table-toolbar">
+        <div class="search-field">
+          <Icon name="search" />
+          <label class="sr-only" for="browse-search">{t("Search items")}</label>
+          <input id="browse-search" type="search" class="input" placeholder={t("Search…")} value={b.view().search}
+            onInput={e => { const v = e.currentTarget.value; window.clearTimeout(searchTimer); searchTimer = window.setTimeout(() => b.update({ search: v }), 300); }} />
+        </div>
+        <ContentFilters schema={props.schema} collection={name()} value={b.view().filter} onApply={f => b.update({ filter: f ?? null })} />
+        <Show when={b.view().layout === "tabular"}>
+          <DropdownMenu placement="bottom-start">
+            <DropdownMenu.Trigger class="btn btn-secondary"><Icon name="view_column" />{t("Columns")}</DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content class="popover column-menu">
+                <For each={columnChoices()}>
+                  {c => (
+                    <DropdownMenu.CheckboxItem class="menu-item" closeOnSelect={false} checked={b.view().fields.includes(c.field)}
+                      disabled={b.view().fields.length === 1 && b.view().fields[0] === c.field}
+                      onChange={on => b.update({ fields: columnChoices().map(x => x.field).filter(x => x === c.field ? on : b.view().fields.includes(x)), page: b.view().page })}>
+                      <span class="menu-check"><DropdownMenu.ItemIndicator><Icon name="check" /></DropdownMenu.ItemIndicator></span>
+                      <span class="truncate">{fieldLabel(c)}</span>
+                    </DropdownMenu.CheckboxItem>
+                  )}
+                </For>
+                <DropdownMenu.Separator class="menu-separator" />
+                <DropdownMenu.Item class="menu-item" onSelect={() => b.update({ fields: defaultView(props.schema, name()).fields, page: b.view().page })}>
+                  <Icon name="restart_alt" />{t("Reset columns")}
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu>
+        </Show>
         <Show when={archive && props.collection.meta?.archive_value}>
-          <label class="flex items-center gap-2 min-h-11">
-            <input type="checkbox" class="size-5" checked={b.view().archived} onChange={e => b.update({ archived: e.currentTarget.checked })} />
+          <label class="flex items-center gap-2 row-control">
+            <input type="checkbox" checked={b.view().archived} onChange={e => b.update({ archived: e.currentTarget.checked })} />
             {t("Show archived items")}
           </label>
         </Show>
         <span class="flex-1" />
         <Show when={selected().length > 0}>
-          <span class="font-semibold" role="status">{t("{n} selected", { n: selected().length })}</span>
+          <span class="font-medium text-fg-accent whitespace-nowrap" role="status">{t("{n} selected", { n: selected().length })}</span>
           <Show when={canWrite(name(), "update")}>
             <button type="button" class="btn btn-secondary" onClick={() => setBatchEdit(true)}><Icon name="edit" />{t("Edit")}</button>
             <Show when={archive && props.collection.meta?.archive_value}>
@@ -249,7 +289,7 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
         <div role="status" aria-live="polite" class="basis-full empty:hidden">{aiMessage()}</div>
       </div>
       <Show when={b.error() ?? actionError()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={b.rows()} fallback={<div class="skeleton h-64" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div>}>
+      <Show when={b.rows()} fallback={<Loading />}>
         {list => (
           <Show when={list().length} fallback={
             <EmptyState icon="inbox" title={b.view().search || b.view().filter ? t("No items match") : t("No items")}
@@ -260,12 +300,13 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
             <div aria-busy={b.loading() ? "true" : "false"}>
               <Show when={b.view().layout === "tabular"}>
                 <div class="overflow-x-auto card">
-                  <table class="w-full border-collapse" data-spacing={b.view().spacing}>
+                  <table class="w-full border-collapse data-table" data-spacing={b.view().spacing}>
                     <caption class="sr-only">{t("Items")}</caption>
                     <thead class="sticky top-0 bg-bg">
                       <tr class="border-b border-line">
                         <th scope="col" class="w-11 p-2">
-                          <input type="checkbox" class="size-5" aria-label={t("Select all on this page")}
+                          <input type="checkbox" aria-label={t("Select all on this page")}
+                            ref={el => createEffect(() => selected().length > 0 && selected().length < list().length, some => { el.indeterminate = some; })}
                             checked={selected().length === list().length} onChange={e => setSelected(e.currentTarget.checked ? list().map(keyOf) : [])} />
                         </th>
                         <Show when={manual()}><th scope="col" class="w-24 p-2"><span class="sr-only">{t("Order")}</span></th></Show>
@@ -275,7 +316,7 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
                               <button type="button" class="bg-transparent border-0 p-0 font-semibold text-fg-accent cursor-pointer inline-flex items-center gap-1 min-h-6"
                                 onClick={() => toggleSort(f)}>
                                 {fieldOf(f) ? fieldLabel(fieldOf(f)!) : f}
-                                <Show when={ariaSort(f)}><Icon name={ariaSort(f) === "ascending" ? "arrow_upward" : "arrow_downward"} size={18} /></Show>
+                                <Icon name={ariaSort(f) === "ascending" ? "arrow_upward" : ariaSort(f) === "descending" ? "arrow_downward" : "unfold_more"} size={14} />
                               </button>
                             </th>
                           )}
@@ -285,8 +326,8 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
                     <tbody>
                       <For each={list()}>
                         {(r, i) => (
-                          <tr class="border-b border-line-subdued hover:bg-bg-subdued">
-                            <td class="p-2"><input type="checkbox" class="size-5" aria-label={t("Select {item}", { item: rowTitle(r, props.collection, fieldOf(pk())) })}
+                          <tr class="border-b border-line-subdued" data-selected={selected().includes(keyOf(r)) ? "" : undefined}>
+                            <td class="p-2"><input type="checkbox" aria-label={t("Select {item}", { item: rowTitle(r, props.collection, fieldOf(pk())) })}
                               checked={selected().includes(keyOf(r))} onChange={e => setSelected(s => e.currentTarget.checked ? [...s, keyOf(r)] : s.filter(k => k !== keyOf(r)))} /></td>
                             <Show when={manual()}>
                               <td class="p-1 whitespace-nowrap">
@@ -300,7 +341,7 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
                               {(f, j) => (
                                 <td class="p-2 max-w-80 truncate">
                                   <Show when={j() === 0} fallback={cell(r, f)}>
-                                    <a class="text-fg-accent font-semibold" href={contentPath(name(), keyOf(r))}>{cell(r, f)}</a>
+                                    <a class="text-fg-accent font-semibold" href={contentPath(name(), keyOf(r))}>{cell(r, f, false)}</a>
                                   </Show>
                                 </td>
                               )}
@@ -325,6 +366,7 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
         body={confirm() === "delete" ? t("This can't be undone.") : t("You can change this back later.")}
         action={confirm() === "delete" ? t("Delete") : confirm() === "archive" ? t("Archive") : t("Unarchive")}
         onConfirm={() => void batch(confirm()!)} />
+      <Show when={peek()} keyed>{p => <Peek schema={props.schema} collection={p.collection} itemKey={p.key} title={p.title} onClose={() => setPeek(undefined)} />}</Show>
       <Show when={batchEdit()}>
         <BatchEdit fields={fields().filter(f => f.schema && !f.schema.is_primary_key && !f.meta?.readonly && !f.schema.is_unique)}
           keys={selected()} collection={name()} onClose={() => setBatchEdit(false)} onSaved={() => { setBatchEdit(false); b.reload(); }} />
@@ -333,20 +375,55 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
   );
 }
 
-function Pagination(props: { b: Browse }) {
-  const pages = () => Math.max(1, Math.ceil((props.b.total() ?? 0) / props.b.view().limit));
+/** A read-only sheet with one related item's data, and a way to open it in full. */
+function Peek(props: { schema: Schema; collection: string; itemKey: string; title: string; onClose: () => void }) {
+  const [item, setItem] = createSignal<Row | undefined>();
+  const [error, setError] = createSignal<string | undefined>();
+  const fields = () => collectionFields(props.schema, props.collection).filter(f => f.type !== "alias" && !f.meta?.hidden);
+  const about = () => props.schema.collections.find(c => c.collection === props.collection);
+  onSettled(() => { get<Row>(itemsPath(props.collection) + "/" + encodeURIComponent(props.itemKey)).then(setItem, e => setError(errorText(e))); });
   return (
-    <nav class="flex flex-wrap items-center gap-2" aria-label={t("Pagination")}>
-      <button type="button" class="btn btn-secondary" disabled={props.b.view().page <= 1} onClick={() => props.b.update({ page: props.b.view().page - 1 })}>
-        <Icon name="chevron_left" />{t("Previous")}</button>
-      <span>{t("Page {page} of {pages}", { page: props.b.view().page, pages: pages() })}</span>
-      <button type="button" class="btn btn-secondary" disabled={props.b.view().page >= pages()} onClick={() => props.b.update({ page: props.b.view().page + 1 })}>
-        {t("Next")}<Icon name="chevron_right" /></button>
-      <span class="flex-1" />
-      <label class="flex items-center gap-2">{t("Per page")}
-        <Select compact class="w-auto" value={String(props.b.view().limit)} onChange={v => props.b.update({ limit: Number(v) })}
-          options={pageSizes.map(n => ({ value: String(n), text: String(n) }))} />
-      </label>
+    <Drawer open onOpenChange={o => { if (!o) props.onClose(); }} title={props.title} crumb={displayName(props.collection, about()?.meta?.translations, lang())} width="min(480px, 100vw)">
+      <div class="grid gap-5">
+        <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
+        <Show when={item()} fallback={<Show when={!error()}><Loading kind="form" /></Show>}>
+          {it => (
+            <dl class="peek-list">
+              <For each={fields()}>
+                {f => { const s = show(f, it()[f.field], columnTemplate(props.schema, props.collection, f.field)); return (
+                  <div><dt>{fieldLabel(f)}</dt><dd class={s.empty ? "text-fg-subdued" : ""}>
+                    <Show when={s.labels} fallback={s.text}><span class="flex flex-wrap gap-1"><For each={s.labels}>{l => <span class="chip" style={l.color ? { "--chip": l.color } : undefined}>{l.text}</span>}</For></span></Show>
+                  </dd></div>
+                ); }}
+              </For>
+            </dl>
+          )}
+        </Show>
+        <div><a class="btn btn-secondary" href={contentPath(props.collection, props.itemKey)}><Icon name="open_in_new" />{t("Open item")}</a></div>
+      </div>
+    </Drawer>
+  );
+}
+
+/** Range, page size and page controls under any list. */
+function Pagination(props: { b: Browse }) {
+  const v = () => props.b.view();
+  const pages = () => Math.max(1, Math.ceil((props.b.total() ?? 0) / v().limit));
+  const range = () => rangeText(v().page, v().limit, props.b.rows()?.length ?? 0, props.b.total());
+  const go = (page: number) => props.b.update({ page: Math.min(pages(), Math.max(1, page)) });
+  return (
+    <nav class="pager" aria-label={t("Pagination")}>
+      <span class="pager-range" role="status" aria-live="polite">{t("{from}–{to} of {total} items", { from: range().from, to: range().to, total: range().total ?? "?" })}</span>
+      <Select compact class="pager-size" aria-label={t("Per page")} value={String(v().limit)} onChange={x => props.b.update({ limit: Number(x) })}
+        options={pageSizes.map(n => ({ value: String(n), text: t("{n} per page", { n }) }))} />
+      <div class="pager-buttons">
+        <button type="button" class="btn-icon" aria-label={t("Previous")} title={t("Previous")} disabled={v().page <= 1} onClick={() => go(v().page - 1)}><Icon name="chevron_left" /></button>
+        <span class="pager-page" title={t("Page {page} of {pages}", { page: v().page, pages: pages() })}>
+          <span class="sr-only">{t("Page {page} of {pages}", { page: v().page, pages: pages() })}</span>
+          <span aria-hidden="true">{v().page} / {pages()}</span>
+        </span>
+        <button type="button" class="btn-icon" aria-label={t("Next")} title={t("Next")} disabled={v().page >= pages()} onClick={() => go(v().page + 1)}><Icon name="chevron_right" /></button>
+      </div>
     </nav>
   );
 }
@@ -450,7 +527,7 @@ function Kanban(props: { b: Browse; rows: Row[]; collection: Collection; schema:
                     <div class="card p-3 grid gap-2">
                       <a class="font-semibold text-fg-accent" href={contentPath(name, String(r()[pk()]))}>{rowTitle(r(), props.collection, undefined)}</a>
                       <Show when={canWrite(name, "update")}>
-                        <Select compact class="min-h-9" aria-label={t("Move {item} to", { item: rowTitle(r(), props.collection, undefined) })}
+                        <Select compact aria-label={t("Move {item} to", { item: rowTitle(r(), props.collection, undefined) })}
                           value={col.value} onChange={v => void moveTo(r(), v)} options={[...choices(), { text: t("None"), value: "" }]} />
                       </Show>
                     </div>
@@ -503,7 +580,7 @@ export function browseSidebar(b: Browse, schema: Schema, collection: Collection)
           { value: "60", text: t("1 minute") }, { value: "300", text: t("5 minutes") }]} />
     ) },
     { id: "export", icon: "import_export", title: t("Import and export"), body: <ImportExport b={b} schema={schema} collection={collection} /> },
-    { id: "flows", icon: "bolt", title: t("Flows"), body: <ManualFlows collection={name} keys={b.selected} onDone={b.reload} /> },
+    { id: "flows", icon: "bolt", title: t("Automations"), body: <ManualFlows collection={name} keys={b.selected} onDone={b.reload} /> },
   ];
 }
 
@@ -519,18 +596,6 @@ function LayoutOptions(props: { b: Browse; schema: Schema; collection: Collectio
       <Show when={v().layout === "tabular"}>
         <SelectField label={t("Spacing")} value={v().spacing} onChange={s => props.b.update({ spacing: s as View["spacing"], page: v().page })} options={[
           { value: "compact", text: t("Compact") }, { value: "cozy", text: t("Cozy") }, { value: "comfortable", text: t("Comfortable") }]} />
-        <fieldset class="border-0 p-0 m-0 grid gap-1">
-          <legend class="field-label mb-1">{t("Columns")}</legend>
-          <For each={fields()}>
-            {f => (
-              <label class="flex items-center gap-2 min-h-8">
-                <input type="checkbox" class="size-5" checked={v().fields.includes(f.field)}
-                  onChange={e => props.b.update({ fields: e.currentTarget.checked ? [...v().fields, f.field] : v().fields.filter(x => x !== f.field), page: v().page })} />
-                {fieldLabel(f)}
-              </label>
-            )}
-          </For>
-        </fieldset>
       </Show>
       <Show when={v().layout === "cards"}>
         <SelectField label={t("Image field")} value={(v().options.imageField as string) ?? ""} onChange={x => setOpt("imageField", x)}
@@ -639,7 +704,7 @@ function ImportExport(props: { b: Browse; schema: Schema; collection: Collection
     setError(undefined);
     try {
       const res = await request<{ rows: number; imported: boolean }>(`/utils/import/${name}`, { method: "POST", body: { format: f.format, data: f.data, mapping: mapping(), dry_run: dry } });
-      setResult(dry ? t("{n} rows are valid. Nothing was imported yet.", { n: res.data.rows }) : t("Imported {n} items.", { n: res.data.rows }));
+      { const message = dry ? t("{n} rows are valid. Nothing was imported yet.", { n: res.data.rows }) : t("Imported {n} items.", { n: res.data.rows }); setResult(message); toast(message); }
       if (!dry) { setFile(undefined); props.b.reload(); }
     } catch (e) {
       const row = e instanceof ApiError ? e.details?.row : undefined;
@@ -650,7 +715,6 @@ function ImportExport(props: { b: Browse; schema: Schema; collection: Collection
   return (
     <div class="grid gap-4">
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <Show when={result()}>{m => <Notice kind="success" live>{m()}</Notice>}</Show>
       <div class="grid gap-2">
         <SelectField label={t("Export format")} value={format()} onChange={setFormat} options={[
           { value: "csv", text: "CSV" }, { value: "csv_excel", text: t("CSV for Excel") }, { value: "json", text: "JSON" }, { value: "xml", text: "XML" }, { value: "yaml", text: "YAML" }]} />

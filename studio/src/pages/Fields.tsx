@@ -56,7 +56,7 @@ export function FieldList(props: { collection: string }) {
             return (
               <li class="card flex items-center gap-3 min-h-[52px] px-3">
                 <Icon name={iface()?.icon ?? (f.type === "alias" ? "remove" : "text_fields")} class="text-primary-text" />
-                <button type="button" class="flex-1 text-start bg-transparent border-0 p-0 cursor-pointer font-semibold text-fg-accent min-h-11"
+                <button type="button" class="flex-1 text-start bg-transparent border-0 p-0 cursor-pointer font-semibold text-fg-accent row-control"
                   onClick={() => setEditing({ field: f })}>
                   {name()}<Show when={f.meta?.required}><span class="text-danger" aria-label={t("required")}> *</span></Show>
                 </button>
@@ -246,7 +246,8 @@ function FieldDrawer(props: { collection: string; field?: Field; iface?: Interfa
             <Match when={tab() === "relationship"}>
               <div class="grid gap-x-8 gap-y-6 md:grid-cols-2">
                 <SelectField label={t("Related collection")} value={related()} onChange={setRelated}
-                  options={[{ value: "", text: t("Choose a collection") }, ...collections().map(c => ({ value: c.collection, text: c.collection }))]} />
+                  options={[{ value: "", text: t("Choose a collection") }, ...collections().map(c => { const name = displayName(c.collection, c.meta?.translations, lang()); return { value: c.collection, text: name === c.collection ? name : name + " (" + c.collection + ")" }; })]}
+                  hint={relational() === "m2o" ? t("Each item here points to one item there.") : relational() === "o2m" ? t("Each item here lists many items from there.") : t("Items on both sides can link to many of the other.")} />
                 <Show when={relational() === "o2m"}>
                   <TextField label={t("Foreign key field on the related collection")} mono value={relatedField()} onInput={setRelatedField}
                     hint={t("Created if it doesn't exist.")} />

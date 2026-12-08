@@ -17,12 +17,12 @@ type View = { id: string; turns: Turn[]; pending: { call_id: string; preview: { 
   error?: { code: string; message: string } };
 
 const toolLabel = (name: string): string => ({
-  describe_schema: t("Looked at the data model"), read_items: t("Read items"), read_revisions: t("Read revisions"), read_file: t("Read a file"),
-  list_flows: t("Listed flows"), create_items: t("Create items"), update_items: t("Update items"), delete_items: t("Delete items"),
-  upload_file: t("Upload a file"), trigger_flow: t("Run a flow"), manage_schema: t("Change the data model"),
+  describe_schema: t("Looked at the schema"), read_items: t("Read items"), read_revisions: t("Read revisions"), read_file: t("Read a file"),
+  list_flows: t("Listed automations"), create_items: t("Create items"), update_items: t("Update items"), delete_items: t("Delete items"),
+  upload_file: t("Upload a file"), trigger_flow: t("Run an automation"), manage_schema: t("Change the schema"),
 } as Record<string, string>)[name] ?? name;
 
-const show = (v: unknown) => (v === null || v === undefined || v === "" ? "--" : typeof v === "string" ? v : JSON.stringify(v));
+const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "string" ? v : JSON.stringify(v));
 
 export function AssistantDrawer(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [view, setView] = createSignal<View | undefined>();
@@ -60,7 +60,7 @@ export function AssistantDrawer(props: { open: boolean; onOpenChange: (open: boo
             </div>
             <p class="m-0 px-4 pt-3 text-sm text-fg-subdued">
               {t("Your messages and the data the assistant reads go to {provider} ({model}). It acts with your permissions and asks before changing anything.",
-                { provider: feature()?.provider ?? "--", model: feature()?.model ?? "--" })}</p>
+                { provider: feature()?.provider ?? "—", model: feature()?.model ?? "—" })}</p>
             <ol class="flex-1 overflow-auto list-none m-0 p-4 grid gap-3 content-start" aria-label={t("Conversation")} aria-live="polite" aria-busy={busy() ? "true" : "false"}>
               <For each={view()?.turns ?? []}>{turn => (
                 <>
@@ -109,7 +109,7 @@ export function AssistantDrawer(props: { open: boolean; onOpenChange: (open: boo
             <form class="p-4 border-t border-line flex gap-2 items-end" onSubmit={submit}>
               <div class="field flex-1">
                 <label class="sr-only" for="ai-message">{t("Message the assistant")}</label>
-                <textarea id="ai-message" class="input py-2 min-h-11" rows={2} placeholder={t("Ask about your content, or ask for a change…")} value={text()}
+                <textarea id="ai-message" class="input py-2" rows={2} placeholder={t("Ask about your content, or ask for a change…")} value={text()}
                   onInput={e => setText(e.currentTarget.value)}
                   onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) submit(e); }} />
               </div>

@@ -52,13 +52,13 @@ test("browse: table, sort, search, filter, pages, layouts, saved view", async ({
   // Page size and next page.
   await choose(page.getByLabel("Per page"), "25");
   await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByText(/Page 2 of/)).toBeVisible();
+  await expect(page.locator(".pager-page")).toContainText("Page 2 of");
 
   // Filter builder: an incomplete rule isn't applied.
-  await page.locator("summary", { hasText: "Filter" }).click();
+  await page.getByRole("button", { name: /^Filter/ }).click();
   await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByRole("button", { name: "Apply filters" }).click();
-  await expect(page.getByText(/Page 1 of/)).toBeVisible();
+  await expect(page.locator(".pager-page")).toContainText("Page 1 of");
 
   // Layout switch persists across a reload (saved view).
   await choose(page.getByLabel("Layout", { exact: true }), "cards");
@@ -112,15 +112,14 @@ test("items: create with relations, validation, edit, translations", async ({ pa
   await page.getByRole("textbox", { name: "Body" }).fill("Doors open at seven");
   // M2O: select drawer.
   await page.getByRole("group", { name: "Brand" }).getByRole("button", { name: "Select item" }).click();
-  await page.getByRole("dialog").getByRole("radio", { name: "Globex" }).check();
   await axe(page);
   if (shots) await page.screenshot({ path: `${shots}/select-drawer.png` });
-  await page.getByRole("dialog").getByRole("button", { name: "Select" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Globex" }).click();
   await expect(page.getByRole("group", { name: "Brand" })).toContainText("Globex");
   // M2M: add existing, and create a new related item inline.
   await page.getByRole("group", { name: "Sponsors" }).getByRole("button", { name: "Add existing" }).click();
   await page.getByRole("dialog").getByRole("checkbox", { name: "Acme" }).check();
-  await page.getByRole("dialog").getByRole("button", { name: "Select" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add 1 selected" }).click();
   await page.getByRole("group", { name: "Sponsors" }).getByRole("button", { name: "Create new" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Initech");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
@@ -178,12 +177,12 @@ test("unsaved changes are guarded, and the save menu works", async ({ page }) =>
   await expect(page).toHaveURL(/e2e_events\/1$/);
   await expect(page.getByLabel(/^Title/)).toHaveValue("Unsaved title");
 
-  await page.getByRole("button", { name: "More save options" }).click();
+  await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Discard all changes" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Discard" }).click();
   await expect(page.getByLabel(/^Title/)).toHaveValue("Launch party (B)");
 
-  await page.getByRole("button", { name: "More save options" }).click();
+  await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Save as copy" }).click();
   await expect(page).toHaveURL(/e2e_events\/2$/);
 });

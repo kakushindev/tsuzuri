@@ -2,6 +2,9 @@ import { createSignal, For, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { Select } from "../components/Select.tsx";
 import { Notice } from "../components/Notice.tsx";
+import { SaveBar } from "../components/SaveBar.tsx";
+import { toast } from "../components/Toast.tsx";
+import { Section } from "../components/Section.tsx";
 import { ApiError, patch } from "../lib/api.ts";
 import { languages, t } from "../lib/i18n.ts";
 import { project, state, updateMe, type Me } from "../lib/session.ts";
@@ -19,6 +22,7 @@ export function Account() {
   const orNull = (v: string) => (v === "" ? null : v);
 
   async function save() {
+    if (!Object.keys(draft()).length) return;
     setStatus("saving");
     try {
       const fields = "id,email,first_name,last_name,avatar,appearance,theme_light,theme_dark,theme_light_overrides,theme_dark_overrides,language,role.name";
@@ -29,6 +33,7 @@ export function Account() {
       updateMe(next);
       setDraft({});
       setStatus("saved");
+      toast(t("Saved."));
     } catch (e) {
       setStatus(e instanceof ApiError ? e.message : String(e));
     }
@@ -37,13 +42,13 @@ export function Account() {
   const projectDefault = (v: string) => t("Project default ({value})", { value: v });
 
   return (
-    <div class="grid gap-12">
+    <div class="settings wide">
     <Show when={me()}>
       {m => (
-        <form class="grid gap-10 max-w-[792px]" onSubmit={e => { e.preventDefault(); void save(); }}>
+        <form id="page-form" class="settings" onSubmit={e => { e.preventDefault(); void save(); }}>
           <Show when={!["idle", "saving", "saved"].includes(status())}><Notice kind="danger" live>{status()}</Notice></Show>
-          <p class="m-0 text-fg-subdued">{t("These preferences apply to your account only and override the project defaults.")}</p>
-          <div class="grid gap-x-8 gap-y-10 md:grid-cols-2">
+          <Section id="u-prefs" title={t("Preferences")} hint={t("These preferences apply to your account only and override the project defaults.")}>
+          <div class="form-grid">
             <div class="field">
               <label class="field-label" for="u-appearance">{t("Appearance")}</label>
               <Select id="u-appearance" value={pref("appearance")} onChange={setPref("appearance")} options={[{ value: "", text: projectDefault(project()?.default_appearance ?? "auto") }, { value: "auto", text: t("Match system") }, { value: "light", text: t("Light") }, { value: "dark", text: t("Dark") }]} />
@@ -61,14 +66,8 @@ export function Account() {
               <Select id="u-dark" value={pref("theme_dark")} onChange={setPref("theme_dark")} options={[{ value: "", text: projectDefault(project()?.default_theme_dark ?? "tsuzuri-dark") }, ...themes.dark.map(th => ({ value: th.id, text: th.label }))]} />
             </div>
           </div>
-          <div class="flex items-center gap-4">
-            <button type="submit" class="btn btn-primary" aria-disabled={status() === "saving" ? "true" : undefined}>
-              {status() === "saving" ? t("Saving…") : t("Save")}
-            </button>
-            <div role="status" aria-live="polite">
-              <Show when={status() === "saved"}><span class="text-success flex items-center gap-1"><Icon name="check_circle" />{t("Saved.")}</span></Show>
-            </div>
-          </div>
+          </Section>
+          <SaveBar dirty={Object.keys(draft()).length > 0} saving={status() === "saving"} />
         </form>
       )}
     </Show>

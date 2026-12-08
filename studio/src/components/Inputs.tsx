@@ -45,9 +45,9 @@ export function SelectField(props: { label: string; value: string | null | undef
 
 export function Checkbox(props: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean }) {
   return (
-    <label class="flex items-start gap-3 min-h-11 py-2 cursor-pointer">
+    <label class="flex items-start gap-2.5 py-1.5 cursor-pointer">
       <input type="checkbox" class="size-5 mt-0.5 shrink-0" checked={props.checked} disabled={props.disabled} onChange={e => props.onChange(e.currentTarget.checked)} />
-      <span><span class="text-fg-accent font-semibold">{props.label}</span>
+      <span><span class="text-fg-accent font-medium">{props.label}</span>
         <Show when={props.hint}><span class="block field-hint">{props.hint}</span></Show></span>
     </label>
   );

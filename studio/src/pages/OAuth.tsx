@@ -36,8 +36,8 @@ export function OAuthConsent(props: { query: URLSearchParams }) {
           <p class="m-0 text-fg-subdued">{t("After you approve, you return to {host}. The access appears under Your account › Personal access tokens, where you can revoke it. It expires in 30 days.", { host: c().redirect_host })}</p>
           <fieldset class="border-0 p-0 m-0 grid gap-1">
             <legend class="field-label mb-1">{t("Access")}</legend>
-            <label class="flex items-center gap-3 min-h-11"><input type="radio" name="oauth-access" class="size-5" checked={readOnly()} onChange={() => setReadOnly(true)} />{t("Read only")}</label>
-            <label class="flex items-center gap-3 min-h-11"><input type="radio" name="oauth-access" class="size-5" checked={!readOnly()} onChange={() => setReadOnly(false)} />{t("Read and write")}</label>
+            <label class="flex items-center gap-3 row-control"><input type="radio" name="oauth-access" class="size-5" checked={readOnly()} onChange={() => setReadOnly(true)} />{t("Read only")}</label>
+            <label class="flex items-center gap-3 row-control"><input type="radio" name="oauth-access" class="size-5" checked={!readOnly()} onChange={() => setReadOnly(false)} />{t("Read and write")}</label>
           </fieldset>
           <div class="flex flex-wrap gap-3">
             <button type="button" class="btn btn-primary" aria-disabled={busy() ? "true" : undefined} onClick={() => !busy() && void decide(true)}><Icon name="check" />{t("Approve")}</button>

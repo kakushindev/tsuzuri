@@ -48,7 +48,7 @@ export function uploadFile(file: File, fields: Record<string, string>, onProgres
 
 export function formatSize(n: string | number | null | undefined, locale = "en-US"): string {
   const v = Number(n ?? 0);
-  if (!v) return "--";
+  if (!v) return "—";
   const units = ["B", "kB", "MB", "GB", "TB"];
   const i = Math.min(units.length - 1, Math.floor(Math.log(v) / Math.log(1000)));
   return `${(v / 1000 ** i).toLocaleString(locale, { maximumFractionDigits: 1 })} ${units[i]}`;

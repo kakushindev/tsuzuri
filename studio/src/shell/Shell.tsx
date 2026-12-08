@@ -1,8 +1,10 @@
 import { Dialog } from "@kobalte/core/dialog";
+import { HeaderSlot } from "../components/HeaderActions.tsx";
+import { Logo } from "../components/Logo.tsx";
 import { DropdownMenu } from "@kobalte/core/dropdown-menu";
 import { Tooltip } from "@kobalte/core/tooltip";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { aiStatus, loadAIStatus, setAssistantOpen } from "../lib/ai.ts";
 import { NAV_MAX, NAV_MIN, navScroll, navWidth, saveNavScroll, saveNavWidth, setNavWidth } from "../lib/navstate.ts";
@@ -15,9 +17,9 @@ import { displayName, project, signOut, state } from "../lib/session.ts";
 type Module = { id: string; icon: string; label: () => string; href: string; admin?: boolean };
 
 const modules: Module[] = [
-  { id: "content", icon: "box", label: () => t("Content"), href: BASE + "/content" },
-  { id: "users", icon: "people_alt", label: () => t("User directory"), href: BASE + "/users" },
-  { id: "files", icon: "folder", label: () => t("File library"), href: BASE + "/files" },
+  { id: "content", icon: "stacks", label: () => t("Content"), href: BASE + "/content" },
+  { id: "users", icon: "group", label: () => t("Users"), href: BASE + "/users" },
+  { id: "files", icon: "folder", label: () => t("Files"), href: BASE + "/files" },
   { id: "settings", icon: "settings", label: () => t("Settings"), href: BASE + "/settings", admin: true },
 ];
 
@@ -54,7 +56,7 @@ function ModuleRail(props: { onNotifications: () => void; onAssistant: () => voi
   return (
     <nav class="rail" aria-label={t("Content") + " / " + t("Settings")}>
       <a class="rail-logo" href={BASE + "/content"} aria-label={project()?.project_name ?? "Tsuzuri"}>
-        <span aria-hidden="true">{(project()?.project_name ?? "T").slice(0, 1).toUpperCase()}</span>
+        <Logo size={28} />
       </a>
       <For each={modules.filter(m => !m.admin || isAdmin())}>
         {m => (
@@ -118,9 +120,9 @@ function NotificationsDrawer(props: { open: boolean; onOpenChange: (open: boolea
             <div class="header-titles"><Dialog.Title class="header-title">{t("Notifications")}</Dialog.Title></div>
             <Dialog.CloseButton class="btn-icon" aria-label={t("Close")}><Icon name="close" /></Dialog.CloseButton>
           </div>
-          <div class="px-4 flex gap-2" role="group" aria-label={t("Show")}>
-            <button type="button" class={"btn " + (archived() ? "btn-outline" : "btn-secondary")} aria-pressed={archived() ? "false" : "true"} onClick={() => setArchived(false)}>{t("Inbox")}</button>
-            <button type="button" class={"btn " + (archived() ? "btn-secondary" : "btn-outline")} aria-pressed={archived() ? "true" : "false"} onClick={() => setArchived(true)}>{t("Archive")}</button>
+          <div class="segmented mx-4 mt-4" role="group" aria-label={t("Show")}>
+            <button type="button" aria-pressed={archived() ? "false" : "true"} onClick={() => setArchived(false)}>{t("Inbox")}</button>
+            <button type="button" aria-pressed={archived() ? "true" : "false"} onClick={() => setArchived(true)}>{t("Archive")}</button>
           </div>
           <Show when={shown().length} fallback={<EmptyState icon="notifications" title={t("No notifications")}>{t("Mentions, assignments and finished exports appear here.")}</EmptyState>}>
             <ul class="list-none m-0 p-4 grid gap-3 overflow-auto" aria-label={t("Notifications")}>
@@ -130,10 +132,10 @@ function NotificationsDrawer(props: { open: boolean; onOpenChange: (open: boolea
                   <span class="text-xs">{new Date(n.timestamp).toLocaleString(lang())}</span>
                   <span class="flex gap-2 flex-wrap">
                     <Show when={n.collection && n.item}>
-                      <a class="btn btn-secondary min-h-9" href={`${BASE}/content/${encodeURIComponent(n.collection!)}/${encodeURIComponent(n.item!)}`}
+                      <a class="btn btn-secondary" href={`${BASE}/content/${encodeURIComponent(n.collection!)}/${encodeURIComponent(n.item!)}`}
                         onClick={() => { setStatus(n, "archived"); props.onOpenChange(false); }}>{t("Open item")}</a>
                     </Show>
-                    <button type="button" class="btn btn-outline min-h-9" onClick={() => setStatus(n, n.status === "inbox" ? "archived" : "inbox")}>
+                    <button type="button" class="btn btn-secondary" onClick={() => setStatus(n, n.status === "inbox" ? "archived" : "inbox")}>
                       {n.status === "inbox" ? t("Archive") : t("Move to inbox")}</button>
                   </span>
                 </li>
@@ -151,8 +153,11 @@ export type SidebarSection = { id: string; icon: string; title: string; body: JS
 export function Shell(props: {
   crumb?: string;
   title: string;
+  /** One line under the header saying what the page is for. */
+  description?: string;
   back?: string;
-  nav: JSX.Element;
+  /** The navigation pane's content; pages without one get no pane. */
+  nav?: JSX.Element;
   navLabel: string;
   actions?: JSX.Element;
   sidebar?: SidebarSection[];
@@ -165,14 +170,24 @@ export function Shell(props: {
   onSettled(() => { if (!aiStatus()) void loadAIStatus(); });
   const [scrolled, setScrolled] = createSignal(false);
   const [resizing, setResizing] = createSignal(false);
-  let main!: HTMLElement, navBody!: HTMLDivElement;
+  let main!: HTMLElement, navBody: HTMLDivElement | undefined;
   // The shell remounts with each page; put the navigation back where it was.
-  onSettled(() => { navBody.scrollTop = navScroll(props.navLabel); });
+  onSettled(() => { if (navBody) navBody.scrollTop = navScroll(props.navLabel); });
+  const hasNav = () => props.nav !== undefined;
 
   const narrow = () => window.matchMedia("(max-width: 959px)").matches;
   const medium = () => window.matchMedia("(max-width: 1259px)").matches;
 
   const toggleNav = () => setNavMode(m => narrow() ? (m === "overlay" ? "open" : "overlay") : (m === "collapsed" ? "open" : "collapsed"));
+  // Shown as a column from 1260 px up unless closed; opens over the page below that.
+  const [wide, setWide] = createSignal(!medium());
+  onSettled(() => {
+    const mq = window.matchMedia("(max-width: 1259px)");
+    const on = () => { setWide(!mq.matches); if (sidebarMode() === "open") setSidebarMode("default"); };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  });
+  const sidebarShown = () => wide() ? sidebarMode() === "default" : sidebarMode() === "open";
   const toggleSidebar = () => setSidebarMode(m => medium() ? (m === "open" ? "default" : "open") : (m === "collapsed" ? "default" : "collapsed"));
 
   onSettled(() => {
@@ -182,18 +197,23 @@ export function Shell(props: {
       if (sidebarMode() === "open") setSidebarMode("default");
     };
     window.addEventListener("keydown", onKey);
-    onCleanup(() => window.removeEventListener("keydown", onKey));
+    return () => window.removeEventListener("keydown", onKey);
   });
+  const closeOverlays = () => {
+    if (navMode() === "overlay") setNavMode("open");
+    if (sidebarMode() === "open") setSidebarMode("default");
+  };
 
   // Navigating closes the navigation overlay.
   createEffect(() => location(), () => { if (navMode() === "overlay") setNavMode("open"); });
 
   return (
-    <div class="shell" data-nav={navMode()} data-sidebar={(props.sidebar ?? []).length ? sidebarMode() : "none"} data-resizing={resizing() ? "true" : undefined}
-      style={navMode() === "collapsed" ? undefined : { "--nav-width": `${navWidth()}px` }}>
+    <div class="shell" data-nav={hasNav() ? navMode() : "none"} data-sidebar={(props.sidebar ?? []).length ? sidebarMode() : "none"} data-resizing={resizing() ? "true" : undefined}
+      style={navMode() === "collapsed" || !hasNav() ? undefined : { "--nav-width": `${navWidth()}px` }}>
       <a class="skip-link" href="#main">{t("Skip to content")}</a>
-      <a class="skip-link" href="#navigation">{t("Skip to navigation")}</a>
+      <Show when={hasNav()}><a class="skip-link" href="#navigation">{t("Skip to navigation")}</a></Show>
       <ModuleRail onNotifications={() => setNotifications(true)} onAssistant={() => setAssistantOpen(true)} />
+      <Show when={hasNav()}>
       <nav class="nav" id="navigation" aria-label={props.navLabel} tabindex="-1">
         <div class="nav-project">
           <div style={{ flex: "1", "min-width": "0" }}>
@@ -201,7 +221,7 @@ export function Shell(props: {
             <Show when={project()?.project_descriptor}>{d => <small>{d()}</small>}</Show>
           </div>
         </div>
-        <div class="nav-body" ref={navBody} onScroll={() => saveNavScroll(props.navLabel, navBody.scrollTop)}>{props.nav}</div>
+        <div class="nav-body" ref={navBody} onScroll={() => saveNavScroll(props.navLabel, navBody!.scrollTop)}>{props.nav}</div>
         <div class="nav-resizer" role="separator" aria-orientation="vertical" aria-label={t("Resize navigation")} tabindex="0"
           aria-valuemin={NAV_MIN} aria-valuemax={NAV_MAX} aria-valuenow={navWidth()}
           onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setResizing(true); }}
@@ -214,29 +234,42 @@ export function Shell(props: {
             if (e.key === "ArrowRight") { setNavWidth(navWidth() + step); saveNavWidth(); e.preventDefault(); }
           }} />
       </nav>
+      </Show>
       <main class="main" id="main" tabindex="-1" data-scrolled={scrolled() ? "true" : "false"} ref={main}
         onScroll={() => setScrolled(main.scrollTop > 0)}>
         <header class="header">
+          <Show when={hasNav()}>
           <button type="button" class="btn-icon nav-toggle-mobile" aria-label={t("Open navigation")} aria-expanded={(navMode() === "overlay") ? "true" : "false"}
             aria-controls="navigation" onClick={toggleNav}><Icon name="menu" /></button>
           <button type="button" class="btn-icon hidden min-[960px]:inline-flex" aria-label={navMode() === "collapsed" ? t("Expand navigation") : t("Collapse navigation")}
             aria-expanded={(navMode() !== "collapsed") ? "true" : "false"} aria-controls="navigation" onClick={toggleNav}>
-            <Icon name={navMode() === "collapsed" ? "keyboard_double_arrow_right" : "keyboard_double_arrow_left"} />
+            <Icon name={navMode() === "collapsed" ? "left_panel_open" : "left_panel_close"} />
           </button>
-          <Show when={props.back}>{href => <a class="btn btn-secondary btn-round" href={href()} aria-label={t("Go back")}><Icon name="arrow_back" /></a>}</Show>
+          </Show>
+          <Show when={props.back}>{href => <a class="btn-icon" href={href()} aria-label={t("Go back")}><Icon name="arrow_back" /></a>}</Show>
           <div class="header-titles">
             <Show when={props.crumb}>{c => <div class="header-crumb">{c()}</div>}</Show>
             <h1 class="header-title" title={props.title}>{props.title}</h1>
           </div>
-          <div class="header-actions">{props.actions}</div>
+          <div class="header-actions"><HeaderSlot />{props.actions}</div>
+          <Show when={(props.sidebar ?? []).length}>
+            <button type="button" class="btn-icon sidebar-open" aria-label={sidebarShown() ? t("Hide details") : t("Show details")}
+              aria-expanded={sidebarShown() ? "true" : "false"} aria-controls="details" onClick={toggleSidebar}>
+              <Icon name={sidebarShown() ? "right_panel_close" : "right_panel_open"} />
+            </button>
+          </Show>
         </header>
-        <div class="page">{props.children}</div>
+        <div class="page">
+          <Show when={props.description}>{d => <p class="page-intro">{d()}</p>}</Show>
+          {props.children}
+        </div>
       </main>
       <Show when={(props.sidebar ?? []).length}>
-      <aside class="sidebar" aria-label={t("Context sidebar")}>
-        <button type="button" class="sidebar-toggle" aria-label={t("Toggle sidebar")} aria-expanded={(sidebarMode() !== "collapsed") ? "true" : "false"} onClick={toggleSidebar}>
-          <Icon name={sidebarMode() === "collapsed" ? "keyboard_double_arrow_left" : "keyboard_double_arrow_right"} />
-        </button>
+      <aside class="sidebar" id="details" aria-label={t("Details")}>
+        <div class="sidebar-head">
+          <span>{t("Details")}</span>
+          <button type="button" class="btn-icon" aria-label={t("Hide details")} onClick={toggleSidebar}><Icon name="close" /></button>
+        </div>
         <For each={props.sidebar ?? []}>
           {s => (
             <details class="sidebar-section" open={s.open}>
@@ -247,6 +280,8 @@ export function Shell(props: {
         </For>
       </aside>
       </Show>
+      {/* Dims the page under the navigation or details panel when they open over it. */}
+      <div class="shell-scrim" aria-hidden="true" onClick={closeOverlays} />
       <NotificationsDrawer open={notifications()} onOpenChange={setNotifications} />
     </div>
   );

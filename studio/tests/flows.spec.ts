@@ -37,12 +37,12 @@ test("build a manual flow on the canvas, run it from an item, read its log", asy
     { field: "title", type: "string", meta: { interface: "input" } }, { field: "status", type: "string", meta: { interface: "input" } }] });
   await api(page, "POST", "/items/e2e_tasks", { title: "Write the report", status: "open" });
   await page.reload();
-  await expect(page.getByText("No flows yet")).toBeVisible();
+  await expect(page.getByText("No automations yet")).toBeVisible();
   await axe(page);
 
   // The flow and its trigger.
-  await page.getByRole("button", { name: "Create flow" }).click();
-  const drawer = page.getByRole("dialog", { name: "Create flow" });
+  await page.getByRole("button", { name: "Create automation" }).click();
+  const drawer = page.getByRole("dialog", { name: "Create automation" });
   await drawer.getByLabel("Name").fill("Mark done");
   await drawer.getByRole("radio", { name: /Manual/ }).check();
   await drawer.getByLabel("e2e_tasks").check();
@@ -62,17 +62,17 @@ test("build a manual flow on the canvas, run it from an item, read its log", asy
   await opDrawer.getByLabel("Payload").fill(`{"status": "done"}`);
   await axe(page);
   await opDrawer.getByRole("button", { name: "Save" }).click();
-  const canvas = page.getByRole("region", { name: "Flow canvas" });
+  const canvas = page.getByRole("region", { name: "Automation canvas" });
   await expect(canvas.getByRole("button", { name: "Edit operation Set status" })).toBeVisible();
   await axe(page);
   if (shots) await page.screenshot({ path: `${shots}/flow.png` });
 
   // Run it from the item, with confirmation.
   await page.goto("/admin/content/e2e_tasks/1");
-  await page.getByText("Flows", { exact: true }).click();
+  await page.getByText("Automations", { exact: true }).click();
   await page.getByRole("button", { name: "Mark done" }).click();
   const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog", { name: "Run Mark done?" }));
-  await confirm.getByRole("button", { name: "Run flow" }).click();
+  await confirm.getByRole("button", { name: "Run automation" }).click();
   await expect(page.getByText("Mark done finished.")).toBeVisible();
   expect((await api(page, "GET", "/items/e2e_tasks/1?fields=status")).status).toBe("done");
   await expect(page.getByLabel(/^Status/)).toHaveValue("done"); // live update

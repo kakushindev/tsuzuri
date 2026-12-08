@@ -1,5 +1,7 @@
 import { createEffect, createMemo, Match, onSettled, Show, Switch, untrack } from "solid-js";
 import { Icon } from "./components/Icon.tsx";
+import { Mark } from "./components/Logo.tsx";
+import { Toaster } from "./components/Toast.tsx";
 import { EmptyState, Notice } from "./components/Notice.tsx";
 import { lang, t } from "./lib/i18n.ts";
 import { BASE, location, match, navigate } from "./lib/router.ts";
@@ -8,11 +10,12 @@ import { Account } from "./pages/Account.tsx";
 import { Login } from "./pages/Login.tsx";
 import { FlowPage, FlowsList } from "./pages/Flows.tsx";
 import { MCPSettings } from "./pages/MCP.tsx";
+import { Integrations } from "./pages/Integrations.tsx";
 import { AISettings } from "./pages/AI.tsx";
 import { aiStatus, assistantOpen, setAssistantOpen } from "./lib/ai.ts";
 import { AssistantDrawer } from "./shell/Assistant.tsx";
 import { OAuthConsent } from "./pages/OAuth.tsx";
-import { AppearanceSettings, ProjectSettings, SettingsNav, settingsTitle } from "./pages/Settings.tsx";
+import { AppearanceSettings, ProjectSettings, settingsAbout, SettingsNav, settingsTitle } from "./pages/Settings.tsx";
 import { CollectionPage, collectionTitle, DataModel } from "./pages/DataModel.tsx";
 import { Policies, PolicyPage } from "./pages/Policies.tsx";
 import { Translations } from "./pages/Translations.tsx";
@@ -49,10 +52,10 @@ function Studio() {
         {r => {
           const page = () => (r() as { page: string }).page;
           const sub = () => (r() as { sub?: string }).sub;
-          const title = () => page() === "data-model" && sub() ? collectionTitle(sub()!) : page() === "policies" && sub() ? t("Policy") : page() === "flows" && sub() ? t("Flow") : settingsTitle(page());
-          const crumb = () => sub() ? `${t("Settings")} › ${settingsTitle(page())}` : t("Settings");
+          const title = () => page() === "data-model" && sub() ? collectionTitle(sub()!) : page() === "policies" && sub() ? t("Policy") : page() === "flows" && sub() ? t("Automation") : settingsTitle(page());
+          const crumb = () => sub() ? `${t("Settings")} / ${settingsTitle(page())}` : t("Settings");
           return (
-            <Shell navLabel={t("Settings")} nav={<SettingsNav />} crumb={crumb()} title={title()}>
+            <Shell navLabel={t("Settings")} nav={<SettingsNav />} crumb={crumb()} title={title()} description={sub() ? undefined : settingsAbout(page())}>
               <Show when={isAdmin()} fallback={<Notice kind="warning">{t("Only administrators can open settings.")}</Notice>}>
                 <Switch fallback={<Notice kind="warning">{t("Page not found")}</Notice>}>
                   <Match when={page() === "project"}><ProjectSettings /></Match>
@@ -63,6 +66,7 @@ function Studio() {
                   <Match when={page() === "policies" && sub()} keyed>{id => <PolicyPage id={id as string} />}</Match>
                   <Match when={page() === "translations"}><Translations /></Match>
                   <Match when={page() === "flows" && !sub()}><FlowsList /></Match>
+                  <Match when={page() === "integrations"}><Integrations /></Match>
                   <Match when={page() === "mcp"}><MCPSettings /></Match>
                   <Match when={page() === "ai"}><AISettings /></Match>
                   <Match when={page() === "flows" && sub()} keyed>{id => <FlowPage id={id as string} />}</Match>
@@ -75,13 +79,13 @@ function Studio() {
         }}
       </Match>
       <Match when={route().name === "users"}>
-        <Shell navLabel={t("User directory")} nav={<UsersNav />} title={t("User directory")}><Users /></Shell>
+        <Shell navLabel={t("Users")} nav={<UsersNav />} title={t("Users")} description={t("Everyone who can sign in, with their role and status.")}><Users /></Shell>
       </Match>
       <Match when={route().name === "files"}>
-        <Shell navLabel={t("Folders")} nav={<FilesNav />} title={t("File library")}><FileLibrary /></Shell>
+        <Shell navLabel={t("Folders")} nav={<FilesNav />} title={t("Files")} description={t("Images, documents and other uploads, organised in folders.")}><FileLibrary /></Shell>
       </Match>
       <Match when={route().name === "account"}>
-        <Shell navLabel={t("Your account")} nav={<></>} title={t("Your account")}><Account /></Shell>
+        <Shell navLabel={t("Your account")} title={t("Your account")}><Account /></Shell>
       </Match>
       <Match when={route().name === "not-found"}>
         <Shell navLabel={t("Collections")} nav={<ContentNav />} title={t("Page not found")}>
@@ -97,7 +101,8 @@ function Studio() {
 
 export function App() {
   const route = createMemo(() => match(location()));
-  onSettled(() => { void load(); });
+  // Deferred: load() flushes, and Solid's dev build refuses a flush inside onSettled.
+  onSettled(() => { queueMicrotask(() => void load()); });
 
   // Anonymous visitors go to the login page, keeping where they wanted to go.
   const publicPage = () => ["login", "shared", "forgot-password", "reset-password", "accept-invite"].includes(route().name);
@@ -107,13 +112,15 @@ export function App() {
   });
 
   return (
+    <>
+    <Toaster />
     <Switch>
       <Match when={route().name === "shared" && route()}>{r => <SharedView id={(r() as { id: string }).id} />}</Match>
       <Match when={route().name === "forgot-password"}><ForgotPassword /></Match>
       <Match when={route().name === "reset-password" && route()}>{r => <SetPassword kind="reset" token={(r() as { token: string }).token} />}</Match>
       <Match when={route().name === "accept-invite" && route()}>{r => <SetPassword kind="invite" token={(r() as { token: string }).token} />}</Match>
       <Match when={state().kind === "loading"}>
-        <div class="grid place-items-center h-full" aria-busy="true" role="status">{t("Loading…")}</div>
+        <div class="boot" aria-busy="true" role="status"><Mark size={40} /><span class="sr-only">{t("Loading…")}</span></div>
       </Match>
       <Match when={state().kind === "error" && state()}>
         {s => (
@@ -145,5 +152,6 @@ export function App() {
         <Show when={aiStatus()?.assistant.enabled}><AssistantDrawer open={assistantOpen()} onOpenChange={setAssistantOpen} /></Show>
       </Match>
     </Switch>
+    </>
   );
 }

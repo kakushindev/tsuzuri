@@ -1,5 +1,5 @@
 import { createMemo, onSettled, Show } from "solid-js";
-import { Notice } from "../components/Notice.tsx";
+import { Notice, Loading } from "../components/Notice.tsx";
 import { BrowseActions, BrowseBody, browseSidebar, useBrowse } from "./Browse.tsx";
 import { ManualFlows } from "./Flows.tsx";
 import { ItemActions, ItemForm, itemTitle, useItem } from "./Item.tsx";
@@ -21,7 +21,7 @@ export function ContentPage(props: { collection: string; id?: string; creating?:
   return (
     <Show when={schema() && col()} fallback={
       <Shell navLabel={t("Collections")} nav={<ContentNav />} crumb={t("Content")} title={title()}>
-        <Show when={schema()} fallback={<div class="skeleton h-64" aria-busy="true" role="status"><span class="sr-only">{t("Loading…")}</span></div>}>
+        <Show when={schema()} fallback={<Loading />}>
           <Notice kind="warning">{t("This collection doesn't exist or you can't read it.")}</Notice>
         </Show>
       </Shell>
@@ -47,7 +47,7 @@ function BrowseView(props: { schema: Schema; collection: Collection; title: stri
 function ItemView(props: { schema: Schema; collection: Collection; id?: string; title: string }) {
   const it = useItem(() => props.schema, () => props.collection, () => props.id);
   return (
-    <Shell navLabel={t("Collections")} nav={<ContentNav />} crumb={`${t("Content")} › ${props.title}`} title={itemTitle(it, props.collection)}
+    <Shell navLabel={t("Collections")} nav={<ContentNav />} crumb={`${t("Content")} / ${props.title}`} title={itemTitle(it, props.collection)}
       back={props.collection.meta?.singleton ? undefined : contentPath(props.collection.collection)}
       actions={<ItemActions it={it} collection={props.collection} />}
       sidebar={[...(it.isNew() || props.collection.meta?.singleton && !it.original()?.[it.pk()] ? [] : [
@@ -56,12 +56,11 @@ function ItemView(props: { schema: Schema; collection: Collection; id?: string; 
             reloadKey={it.revision()} onApply={v => it.setEdited(e => ({ ...e, ...v }))} />) },
         { id: "comments", icon: "chat", title: t("Comments"), body: <Comments collection={props.collection.collection} itemKey={String(props.id ?? it.original()?.[it.pk()])} /> },
         { id: "shares", icon: "share", title: t("Shares"), body: <Shares collection={props.collection.collection} itemKey={String(props.id ?? it.original()?.[it.pk()])} /> },
-        { id: "flows", icon: "bolt", title: t("Flows"), body: <ManualFlows collection={props.collection.collection} keys={() => [String(props.id ?? it.original()?.[it.pk()])]} /> },
+        { id: "flows", icon: "bolt", title: t("Automations"), body: <ManualFlows collection={props.collection.collection} keys={() => [String(props.id ?? it.original()?.[it.pk()])]} /> },
       ]), { id: "info", icon: "info", title: t("Information"), open: true, body: (
-        <dl class="m-0 grid gap-2">
-          <dt class="font-semibold">{t("Collection")}</dt><dd class="m-0"><code>{props.collection.collection}</code></dd>
-          <Show when={!it.isNew()}><dt class="font-semibold">{t("Key")}</dt><dd class="m-0"><code>{String(it.original()?.[it.pk()] ?? "")}</code></dd></Show>
-          <dt class="font-semibold">{t("Shortcuts")}</dt><dd class="m-0">{t("Ctrl or Cmd + S saves.")}</dd>
+        <dl class="meta-list">
+          <div><dt>{t("Collection")}</dt><dd>{props.title}</dd></div>
+          <Show when={!it.isNew()}><div><dt>{t("ID")}</dt><dd><code>{String(it.original()?.[it.pk()] ?? "")}</code></dd></div></Show>
         </dl>
       ) }]}>
       <ItemForm it={it} schema={props.schema} collection={props.collection} />

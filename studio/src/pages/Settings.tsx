@@ -1,7 +1,10 @@
 import { createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { Icon } from "../components/Icon.tsx";
 import { Select } from "../components/Select.tsx";
-import { Notice } from "../components/Notice.tsx";
+import { Notice, Loading } from "../components/Notice.tsx";
+import { SaveBar, useDirty } from "../components/SaveBar.tsx";
+import { Section } from "../components/Section.tsx";
+import { toast } from "../components/Toast.tsx";
 import { ApiError, get, patch } from "../lib/api.ts";
 import { t } from "../lib/i18n.ts";
 import { BASE, location } from "../lib/router.ts";
@@ -10,20 +13,26 @@ import { contrast, darkSurfaces, guard, lightSurfaces, parseHex } from "../theme
 import { checkOverrides, themes } from "../theme/theme.ts";
 
 const pages = [
-  { id: "project", icon: "tune", label: () => t("Project") },
-  { id: "appearance", icon: "palette", label: () => t("Appearance") },
-  { id: "data-model", icon: "database", label: () => t("Data model") },
-  { id: "policies", icon: "admin_panel_settings", label: () => t("Access policies") },
-  { id: "translations", icon: "translate", label: () => t("Translations") },
-  { id: "flows", icon: "bolt", label: () => t("Flows") },
-  { id: "ai", icon: "auto_awesome", label: () => t("AI") },
-  { id: "mcp", icon: "smart_toy", label: () => t("MCP") },
-  { id: "activity", icon: "history", label: () => t("Activity") },
-  { id: "logs", icon: "terminal", label: () => t("System logs") },
+  { id: "project", icon: "tune", label: () => t("Project"), about: () => t("The name, address and defaults everyone in this project shares.") },
+  { id: "appearance", icon: "palette", label: () => t("Appearance"), about: () => t("Colours, theme and branding for the studio and its public pages.") },
+  { id: "data-model", icon: "database", label: () => t("Schema"), about: () => t("Collections, their fields and how they relate to each other.") },
+  { id: "policies", icon: "admin_panel_settings", label: () => t("Access policies"), about: () => t("Who can read and change what. Policies hold permissions; roles group users.") },
+  { id: "translations", icon: "translate", label: () => t("Translations"), about: () => t("Use $t:key in collection and field names, notes, choices and validation messages; the studio shows the value for each user's language.") },
+  { id: "integrations", icon: "hub", label: () => t("Integrations"), about: () => t("Connect apps, sites and tools to this project's data.") },
+  { id: "flows", icon: "bolt", label: () => t("Automations"), about: () => t("Automations run operations when something happens: an item changes, a URL is called, a schedule fires or someone presses a button.") },
+  { id: "ai", icon: "auto_awesome", label: () => t("AI"), about: () => t("Providers, the assistant and what content may be sent to them.") },
+  { id: "mcp", icon: "smart_toy", label: () => t("MCP"), about: () => t("MCP lets AI assistants such as Claude, ChatGPT and IDE agents work in this workspace as the user who connects them, with exactly that user's permissions. Every call is logged.") },
+  { id: "activity", icon: "history", label: () => t("Activity"), about: () => t("Every change made in this project, who made it and when.") },
+  { id: "logs", icon: "terminal", label: () => t("System logs"), about: () => t("Request logs show route templates, status and timing. Paths, query strings, tokens and content are never logged.") },
 ];
 
 export function settingsTitle(page: string): string {
   return pages.find(p => p.id === page)?.label() ?? t("Settings");
+}
+
+/** One line under the header saying what the page is for. */
+export function settingsAbout(page: string): string | undefined {
+  return pages.find(p => p.id === page)?.about();
 }
 
 export function SettingsNav() {
@@ -45,19 +54,6 @@ export function SettingsNav() {
 
 type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
 
-function SaveBar(props: { status: Status; onSave: () => void }) {
-  return (
-    <div class="flex items-center gap-4 mt-8">
-      <button type="button" class="btn btn-primary" aria-disabled={props.status.kind === "saving" ? "true" : undefined} onClick={props.onSave}>
-        {props.status.kind === "saving" ? t("Saving…") : t("Save")}
-      </button>
-      <div role="status" aria-live="polite">
-        <Show when={props.status.kind === "saved"}><span class="text-success flex items-center gap-1"><Icon name="check_circle" />{t("Saved.")}</span></Show>
-      </div>
-    </div>
-  );
-}
-
 function useSettings() {
   const [settings, setSettings] = createSignal<Project | undefined>();
   const [error, setError] = createSignal<string | undefined>();
@@ -72,7 +68,9 @@ export function ProjectSettings() {
   const [status, setStatus] = createSignal<Status>({ kind: "idle" });
   let name!: HTMLInputElement, descriptor!: HTMLInputElement, url!: HTMLInputElement, note!: HTMLTextAreaElement, powered!: HTMLInputElement, collab!: HTMLInputElement;
 
+  const form = useDirty();
   async function save() {
+    if (!form.dirty()) return;
     setStatus({ kind: "saving" });
     try {
       const next = await patch<Project>("/settings", {
@@ -81,19 +79,20 @@ export function ProjectSettings() {
       });
       setSettings(next);
       updateProject(next);
-      setStatus({ kind: "saved" });
+      setStatus({ kind: "saved" }); form.reset(); toast(t("Saved."));
     } catch (e) {
       setStatus({ kind: "error", message: e instanceof ApiError ? e.message : String(e) });
     }
   }
 
   return (
-    <Show when={settings()} fallback={<Show when={error()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>}>
+    <Show when={settings()} fallback={<Show when={error()} fallback={<Loading kind="form" />}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>}>
       {s => (
-        <form class="grid gap-10 max-w-[792px]" onSubmit={e => { e.preventDefault(); void save(); }}>
+        <form id="page-form" class="settings" {...form.on} onSubmit={e => { e.preventDefault(); void save(); }}>
           <Show when={!isAdmin()}><Notice>{t("Only administrators can change project settings.")}</Notice></Show>
           <Show when={status().kind === "error" ? (status() as { message: string }).message : undefined}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-          <div class="grid gap-x-8 gap-y-10 md:grid-cols-2">
+          <Section id="s-identity" title={t("Identity")} hint={t("How this project is named in the studio and on its public pages.")}>
+          <div class="form-grid">
             <div class="field">
               <label class="field-label" for="s-name">{t("Project name")}<span class="required" aria-hidden="true">*</span></label>
               <input ref={name} id="s-name" class="input" required value={s().project_name} readonly={!isAdmin()} />
@@ -106,24 +105,28 @@ export function ProjectSettings() {
               <label class="field-label" for="s-url">{t("Project URL")}</label>
               <input ref={url} id="s-url" class="input" type="url" value={s().project_url ?? ""} readonly={!isAdmin()} />
             </div>
-            <div class="field md:col-span-2">
+          </div>
+          </Section>
+          <Section id="s-signin" title={t("Sign-in page")} hint={t("What people see before they sign in.")}>
+            <div class="field">
               <label class="field-label" for="s-note">{t("Public note")}</label>
               <textarea ref={note} id="s-note" class="input py-3 min-h-28" aria-describedby="s-note-hint" readonly={!isAdmin()}>{s().public_note ?? ""}</textarea>
               <span id="s-note-hint" class="field-hint">{t("Shown on the sign-in page.")}</span>
             </div>
-            <label class="flex items-center gap-3 md:col-span-2">
-              <input ref={powered} type="checkbox" class="size-5" checked={s().powered_by} disabled={!isAdmin()} />
-              {t("Show “Powered by Tsuzuri” on the sign-in page")}
+            <label class="check-row">
+              <input ref={powered} type="checkbox" checked={s().powered_by} disabled={!isAdmin()} />
+              <span>{t("Show “Powered by Tsuzuri” on the sign-in page")}</span>
             </label>
-            <div class="grid gap-1 md:col-span-2">
-              <label class="flex items-center gap-3">
-                <input ref={collab} type="checkbox" class="size-5" checked={s().collaborative_editing} disabled={!isAdmin()} aria-describedby="s-collab-hint" />
-                {t("Collaborative editing")}
-              </label>
-              <span id="s-collab-hint" class="field-hint">{t("Shows who else has an item open, softly locks fields others are editing, and refreshes forms when someone saves.")}</span>
-            </div>
-          </div>
-          <Show when={isAdmin()}><SaveBar status={status()} onSave={() => void save()} /></Show>
+          </Section>
+          <Section id="s-collab" title={t("Editing together")}>
+            <label class="check-row">
+              <input ref={collab} type="checkbox" checked={s().collaborative_editing} disabled={!isAdmin()} aria-describedby="s-collab-hint" />
+              <span>{t("Collaborative editing")}
+                <span id="s-collab-hint" class="field-hint">{t("Shows who else has an item open, softly locks fields others are editing, and refreshes forms when someone saves.")}</span>
+              </span>
+            </label>
+          </Section>
+          <Show when={isAdmin()}><SaveBar dirty={form.dirty()} saving={status().kind === "saving"} /></Show>
         </form>
       )}
     </Show>
@@ -182,7 +185,10 @@ export function AppearanceSettings() {
   onCleanup(() => refreshTheme());
   const preview = (c: string) => { setColor(c); if (parseHex(c)) refreshTheme({ project_color: c }); };
 
+  const form = useDirty();
+  const dirty = () => form.dirty() || color() !== undefined || guardOn() !== undefined || lightText() !== undefined || darkText() !== undefined || Object.keys(picks()).length > 0;
   async function save() {
+    if (!dirty()) return;
     if (!valid()) { setStatus({ kind: "error", message: t("Project color must be a hex color like #2F5BEA.") }); return; }
     const lo = lightOverrides(), dov = darkOverrides();
     if (lo === undefined || dov === undefined) { setStatus({ kind: "error", message: t("Overrides must be a JSON object.") }); return; }
@@ -200,7 +206,7 @@ export function AppearanceSettings() {
       setSettings(next);
       updateProject(next);
       setColor(undefined); setPicks({}); setLightText(undefined); setDarkText(undefined); setGuardOn(undefined); setConfirmOff(false);
-      setStatus({ kind: "saved" });
+      setStatus({ kind: "saved" }); form.reset(); toast(t("Saved."));
     } catch (e) {
       setStatus({ kind: "error", message: e instanceof ApiError ? e.message : String(e) });
     }
@@ -209,17 +215,18 @@ export function AppearanceSettings() {
   const roleLabel = (r: string) => r === "fill" ? t("Button fill") : r === "text" ? t("Text and links") : t("Focus ring");
 
   return (
-    <Show when={settings()} fallback={<Show when={error()} fallback={<p aria-busy="true">{t("Loading…")}</p>}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>}>
+    <Show when={settings()} fallback={<Show when={error()} fallback={<Loading kind="form" />}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>}>
       {s => (
-        <form class="grid gap-10 max-w-[792px]" onSubmit={e => { e.preventDefault(); void save(); }}>
+        <form id="page-form" class="settings" {...form.on} onSubmit={e => { e.preventDefault(); void save(); }}>
           <Show when={!isAdmin()}><Notice>{t("Only administrators can change project settings.")}</Notice></Show>
           <Show when={status().kind === "error" ? (status() as { message: string }).message : undefined}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
 
-          <div class="grid gap-x-8 gap-y-10 md:grid-cols-2">
+          <Section id="a-brand" title={t("Brand and defaults")} hint={t("The project colour and the theme people get until they choose their own.")}>
+          <div class="form-grid">
             <div class="field">
               <label class="field-label" for="a-color">{t("Project color")}</label>
               <div class="flex gap-3">
-                <input type="color" class="h-[60px] w-[60px] rounded-[var(--theme--border-radius)] border-2 border-line-accent p-1 bg-bg"
+                <input type="color" class="h-10 w-10 shrink-0 rounded-[var(--theme--border-radius)] border border-line-accent p-1 bg-bg cursor-pointer"
                   value={valid() ? current() : "#2F5BEA"} aria-label={t("Pick the project color")} disabled={!isAdmin()}
                   onInput={e => preview(e.currentTarget.value.toUpperCase())} />
                 <input id="a-color" class="input mono" value={current()} aria-describedby="a-color-hint" aria-invalid={valid() ? undefined : "true"}
@@ -240,10 +247,10 @@ export function AppearanceSettings() {
               <Select id="a-dark" value={pick("default_theme_dark")} onChange={setPick("default_theme_dark")} disabled={!isAdmin()} options={themes.dark.map(th => ({ value: th.id, text: th.label }))} />
             </div>
           </div>
+          </Section>
 
-          <section class="grid gap-4" aria-labelledby="a-preview">
-            <h2 id="a-preview" class="text-base font-semibold">{t("Preview")}</h2>
-            <div class="grid gap-6 md:grid-cols-2">
+          <Section id="a-preview" title={t("Preview")} hint={t("How buttons and links look on light and dark surfaces.")}>
+            <div class="grid gap-4 md:grid-cols-2">
               <For each={[{ g: light(), bg: "#FFFFFF", name: t("Light") }, { g: dark(), bg: "#111114", name: t("Dark") }]}>
                 {p => (
                   <div class="card p-4 grid gap-4" style={{ background: p.bg }}>
@@ -263,7 +270,7 @@ export function AppearanceSettings() {
                 <ul class="grid gap-3 m-0 p-0 list-none">
                   <For each={failing()}>
                     {a => (
-                      <li class="flex flex-wrap items-center gap-4">
+                      <li class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
                         <Swatch color={a.from} label={roleLabel(a.role)} />
                         <Icon name="arrow_forward" />
                         <Swatch color={a.to} label={t("{ratio}:1 against {surface}", { ratio: contrast(a.to, a.against).toFixed(2), surface: a.against })} />
@@ -273,21 +280,22 @@ export function AppearanceSettings() {
                 </ul>
               </div>
             </Show>
-            <label class="flex items-center gap-3">
-              <input type="checkbox" class="size-5" checked={guarding()} disabled={!isAdmin()} onChange={e => setGuardOn(e.currentTarget.checked)} />
-              <span><strong class="text-fg-accent">{t("Contrast guard")}</strong> — {t("Adjust shades so text and buttons stay readable (recommended)")}</span>
+            <label class="check-row">
+              <input type="checkbox" checked={guarding()} disabled={!isAdmin()} onChange={e => setGuardOn(e.currentTarget.checked)} />
+              <span>{t("Contrast guard")}<span class="field-hint">{t("Adjust shades so text and buttons stay readable (recommended)")}</span></span>
             </label>
             <Show when={!guarding() && s().contrast_guard}>
               <Notice kind="warning">
-                <label class="flex items-center gap-3">
-                  <input type="checkbox" class="size-5" checked={confirmOff()} onChange={e => setConfirmOff(e.currentTarget.checked)} />
-                  {t("I understand: turn the contrast guard off")}
+                <label class="check-row">
+                  <input type="checkbox" checked={confirmOff()} onChange={e => setConfirmOff(e.currentTarget.checked)} />
+                  <span>{t("I understand: turn the contrast guard off")}</span>
                 </label>
               </Notice>
             </Show>
-          </section>
+          </Section>
 
-          <div class="grid gap-x-8 gap-y-10 md:grid-cols-2">
+          <Section id="a-advanced" title={t("Advanced")} hint={t("Token overrides and custom CSS, for when the theme isn't enough.")}>
+          <div class="form-grid">
             <div class="field">
               <label class="field-label" for="a-lo">{t("Theme overrides (light)")}</label>
               <textarea id="a-lo" class="input mono py-3 min-h-36" aria-describedby="a-o-hint" readonly={!isAdmin()}
@@ -316,7 +324,8 @@ export function AppearanceSettings() {
               <span id="a-css-hint" class="field-hint">{t("Applied to the studio for everyone. Selectors aren't checked for contrast: review accessibility yourself.")}</span>
             </div>
           </div>
-          <Show when={isAdmin()}><SaveBar status={status()} onSave={() => void save()} /></Show>
+          </Section>
+          <Show when={isAdmin()}><SaveBar dirty={dirty()} saving={status().kind === "saving"} /></Show>
         </form>
       )}
     </Show>
