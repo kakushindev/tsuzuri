@@ -6,8 +6,10 @@ import { Confirm, Drawer } from "../components/Drawer.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Checkbox, JSONField, OptionsForm, SelectField, TextField } from "../components/Inputs.tsx";
 import { Notice } from "../components/Notice.tsx";
+import { reorder, SortHandle } from "../components/SortHandle.tsx";
 import { ApiError, request } from "../lib/api.ts";
 import { lang, t } from "../lib/i18n.ts";
+import { typeInfo, typeName } from "../lib/types.ts";
 import { displayName, keyPattern, planRelational, run, type Field, type FieldMeta, type RelationalInput } from "../lib/schema.ts";
 import { load as reloadSession } from "../lib/session.ts";
 import { refreshSchema, schema } from "./DataModel.tsx";
@@ -27,11 +29,9 @@ export function FieldList(props: { collection: string }) {
   const [deleting, setDeleting] = createSignal<Field | undefined>();
   const list = createMemo(() => fieldsOf(props.collection));
 
-  async function move(f: Field, by: -1 | 1) {
-    const l = list(), i = l.indexOf(f), j = i + by;
-    if (j < 0 || j >= l.length) return;
-    const order = l.map(x => x.field);
-    [order[i], order[j]] = [order[j], order[i]];
+  async function move(from: number, to: number) {
+    const l = list();
+    const order = reorder(l.map(x => x.field), from, to);
     try {
       for (const [k, name] of order.entries()) {
         if (l.find(x => x.field === name)!.meta?.sort !== k + 1) {
@@ -39,7 +39,6 @@ export function FieldList(props: { collection: string }) {
         }
       }
       await changed();
-      queueMicrotask(() => document.getElementById(`fmove-${by < 0 ? "up" : "down"}-${f.field}`)?.focus());
     } catch (e) {
       setError(errorText(e));
     }
@@ -54,20 +53,17 @@ export function FieldList(props: { collection: string }) {
             const iface = () => interfaceById(f.meta?.interface);
             const name = () => displayName(f.field, f.meta?.translations, lang());
             return (
-              <li class="card flex items-center gap-3 min-h-[52px] px-3">
+              <li class="card sort-row flex items-center gap-3 min-h-[52px] px-3" data-sort-item>
+                <SortHandle id={`fsort-${f.field}`} index={i()} count={list().length} name={name()} onMove={move} />
                 <Icon name={iface()?.icon ?? (f.type === "alias" ? "remove" : "text_fields")} class="text-primary-text" />
                 <button type="button" class="flex-1 text-start bg-transparent border-0 p-0 cursor-pointer font-semibold text-fg-accent row-control"
                   onClick={() => setEditing({ field: f })}>
                   {name()}<Show when={f.meta?.required}><span class="text-danger" aria-label={t("required")}> *</span></Show>
                 </button>
                 <code class="text-fg-subdued max-[600px]:hidden">{f.field}</code>
-                <span class="text-fg-subdued text-xs max-[960px]:hidden">{f.type}</span>
+                <span class="text-fg-subdued text-xs max-[960px]:hidden" title={f.type}>{typeName(f.type)}</span>
                 <Show when={f.meta?.hidden}><Icon name="visibility_off" label={t("Hidden on the item page")} size={18} /></Show>
                 <Show when={f.schema?.is_primary_key}><Icon name="vpn_key" label={t("Primary key")} size={18} /></Show>
-                <button type="button" class="btn-icon" id={`fmove-up-${f.field}`} aria-label={t("Move {name} up", { name: name() })}
-                  disabled={i() === 0} onClick={() => void move(f, -1)}><Icon name="arrow_upward" /></button>
-                <button type="button" class="btn-icon" id={`fmove-down-${f.field}`} aria-label={t("Move {name} down", { name: name() })}
-                  disabled={i() === list().length - 1} onClick={() => void move(f, 1)}><Icon name="arrow_downward" /></button>
                 <Show when={!f.schema?.is_primary_key}>
                   <button type="button" class="btn-icon" aria-label={t("Delete {name}", { name: name() })} onClick={() => setDeleting(f)}><Icon name="delete" /></button>
                 </Show>
@@ -218,8 +214,8 @@ function FieldDrawer(props: { collection: string; field?: Field; iface?: Interfa
                 <TextField label={t("Key")} mono required value={key()} readonly={!isNew} onInput={v => setKey(v.trim())} error={keyError()}
                   hint={isNew ? t("The column name. It can't be changed later.") : undefined} autofocus={isNew} />
                 <Show when={type() !== "alias"} fallback={<p class="text-fg-subdued m-0 self-end">{t("This field has no column: it's for layout or relations.")}</p>}>
-                  <SelectField label={t("Type")} value={type()} onChange={setType} disabled={!!relational()}
-                    options={(iface()?.types ?? [type()]).map(x => ({ value: x, text: x }))} />
+                  <SelectField label={t("Type")} value={type()} onChange={setType} disabled={!!relational()} hint={typeInfo(type()).about()}
+                    options={(iface()?.types ?? [type()]).map(x => ({ value: x, text: typeName(x) }))} />
                   <Show when={type() === "string"}>
                     <TextField label={t("Maximum length")} type="number" value={String(schemaOpts().max_length ?? 255)}
                       onInput={v => setSchemaOpts(s => ({ ...s, max_length: v ? Number(v) : null }))} />
@@ -230,8 +226,15 @@ function FieldDrawer(props: { collection: string; field?: Field; iface?: Interfa
                     <TextField label={t("Scale")} type="number" value={String(schemaOpts().numeric_scale ?? 5)}
                       onInput={v => setSchemaOpts(s => ({ ...s, numeric_scale: Number(v) }))} />
                   </Show>
-                  <TextField class="md:col-span-2" mono label={t("Default value")} value={schemaOpts().default_value === null || schemaOpts().default_value === undefined ? "" : String(schemaOpts().default_value)}
-                    onInput={v => setSchemaOpts(s => ({ ...s, default_value: v === "" ? null : type() === "boolean" ? v === "true" : v }))} />
+                  <Show when={type() === "boolean"} fallback={
+                    <TextField class="md:col-span-2" mono label={t("Default value")} type={typeInfo(type()).group === "number" ? "number" : undefined}
+                      value={schemaOpts().default_value === null || schemaOpts().default_value === undefined ? "" : String(schemaOpts().default_value)}
+                      onInput={v => setSchemaOpts(s => ({ ...s, default_value: v === "" ? null : v }))} />}>
+                    <SelectField class="md:col-span-2" label={t("Default value")}
+                      value={schemaOpts().default_value === true || schemaOpts().default_value === "true" ? "true" : schemaOpts().default_value === false || schemaOpts().default_value === "false" ? "false" : ""}
+                      onChange={v => setSchemaOpts(s => ({ ...s, default_value: v === "" ? null : v === "true" }))}
+                      options={[{ value: "", text: t("None") }, { value: "true", text: t("Yes") }, { value: "false", text: t("No") }]} />
+                  </Show>
                   <div class="md:col-span-2 grid md:grid-cols-2 gap-x-8">
                     <Checkbox label={t("Nullable")} hint={t("Allow empty (NULL) values.")} checked={schemaOpts().is_nullable !== false}
                       disabled={!!schemaOpts().is_primary_key} onChange={v => setSchemaOpts(s => ({ ...s, is_nullable: v }))} />

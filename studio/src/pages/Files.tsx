@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { Confirm, Drawer } from "../components/Drawer.tsx";
+import { FilePreview, Lightbox } from "../components/FilePreview.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
 import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
@@ -101,6 +102,7 @@ export function FileLibrary() {
   const [search, setSearch] = createSignal("");
   const [uploads, setUploads] = createSignal<Upload[]>([]);
   const [open, setOpen] = createSignal<FileRow | undefined>();
+  const [viewing, setViewing] = createSignal<number | undefined>();
   const [dragging, setDragging] = createSignal(false);
   const folder = createMemo(() => currentFolder());
 
@@ -164,29 +166,30 @@ export function FileLibrary() {
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
       <Show when={files()} fallback={<Loading />}>
         <Show when={files()!.length} fallback={<EmptyState icon="folder_open" title={t("No files here")}>{t("Upload files or drop them on this page.")}</EmptyState>}>
-          <ul class="list-none m-0 p-0 grid gap-4 grid-cols-[repeat(auto-fill,minmax(160px,1fr))]" aria-label={t("Files")}>
-            <For each={files()}>{f => (
-              <li class="card overflow-hidden">
-                <button type="button" class="grid w-full text-start bg-transparent border-0 p-0 cursor-pointer text-fg-accent" onClick={() => setOpen(f)}>
-                  <Show when={isImage(f.type)} fallback={<div class="aspect-square grid place-items-center bg-bg-normal text-fg-subdued"><Icon name={fileIcon(f.type)} size={48} /></div>}>
-                    <img class="aspect-square w-full object-cover bg-bg-normal" src={thumbURL(f.id)} alt="" loading="lazy" />
-                  </Show>
-                  <span class="p-3 grid gap-1">
-                    <strong class="truncate">{f.title || f.filename_download}</strong>
-                    <span class="text-xs text-fg truncate">{f.type ?? "—"} · {formatSize(f.filesize, lang())}</span>
-                  </span>
+          <ul class="file-grid library-grid list-none m-0 p-0" aria-label={t("Files")}>
+            <For each={files()}>{(f, i) => (
+              <li class="library-tile">
+                <button type="button" class="file-tile" onClick={() => setOpen(f)} title={f.title || f.filename_download}>
+                  <FilePreview class="file-thumb" file={f} size={220} />
+                  <span class="file-name">{f.title || f.filename_download}</span>
+                  <span class="file-meta">{[(f.filename_download?.split(".").pop() ?? f.type?.split("/").pop() ?? "").toUpperCase().slice(0, 5), f.width && f.height ? `${f.width}×${f.height}` : "", formatSize(f.filesize, lang())].filter(x => x && x !== "—").join(" · ")}</span>
                 </button>
+                <Show when={isImage(f.type)}>
+                  <button type="button" class="tile-view" aria-label={t("View {name}", { name: f.title || f.filename_download })} title={t("View")} onClick={() => setViewing(i())}><Icon name="open_in_full" /></button>
+                </Show>
               </li>
             )}</For>
           </ul>
         </Show>
       </Show>
-      <Show when={open()} keyed>{f => <FileDrawer file={f} onClose={() => setOpen(undefined)} onChanged={() => { setOpen(undefined); void load(); }} />}</Show>
+      <Show when={open()} keyed>{f => <FileDrawer file={f} onClose={() => setOpen(undefined)} onChanged={() => { setOpen(undefined); void load(); }}
+        onView={() => { const i = (files() ?? []).findIndex(x => x.id === f.id); if (i >= 0) setViewing(i); }} />}</Show>
+      <Show when={viewing() !== undefined}><Lightbox files={files() ?? []} index={viewing()!} onClose={() => setViewing(undefined)} /></Show>
     </div>
   );
 }
 
-export function FileDrawer(props: { file: FileRow; onClose: () => void; onChanged: () => void }) {
+export function FileDrawer(props: { file: FileRow; onClose: () => void; onChanged: () => void; onView?: () => void }) {
   const f = props.file;
   const [title, setTitle] = createSignal(f.title ?? "");
   const [description, setDescription] = createSignal(f.description ?? "");
@@ -215,15 +218,17 @@ export function FileDrawer(props: { file: FileRow; onClose: () => void; onChange
       onConfirm={writable ? () => void save() : undefined}>
       <div class="grid gap-6 max-w-[792px]">
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-        <Show when={isImage(f.type)} fallback={<div class="h-48 grid place-items-center bg-bg-normal rounded-[var(--theme--border-radius)]"><Icon name={fileIcon(f.type)} size={64} /></div>}>
-          <img class="max-h-80 w-auto mx-auto rounded-[var(--theme--border-radius)] bg-bg-normal" src={assetURL(f.id, { width: 800, fit: "inside", format: "auto" })}
-            alt={t("Preview of {name}", { name: f.title || f.filename_download })} />
+        <Show when={isImage(f.type) && props.onView} fallback={<FilePreview class="drawer-preview" file={f} size={720} fit="contain" alt={t("Preview of {name}", { name: f.title || f.filename_download })} />}>
+          <button type="button" class="drawer-preview-btn" aria-label={t("View {name}", { name: f.title || f.filename_download })} onClick={() => props.onView?.()}>
+            <FilePreview class="drawer-preview" file={f} size={720} fit="contain" alt={t("Preview of {name}", { name: f.title || f.filename_download })} />
+            <span class="preview-hint"><Icon name="open_in_full" />{t("View")}</span>
+          </button>
         </Show>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 m-0">
-          <dt class="font-semibold">{t("Type")}</dt><dd class="m-0">{f.type ?? "—"}</dd>
-          <dt class="font-semibold">{t("Size")}</dt><dd class="m-0">{formatSize(f.filesize, lang())}</dd>
-          <Show when={f.width}><dt class="font-semibold">{t("Dimensions")}</dt><dd class="m-0">{f.width} × {f.height}</dd></Show>
-          <dt class="font-semibold">{t("File name")}</dt><dd class="m-0 break-all">{f.filename_download}</dd>
+        <dl class="meta-list">
+          <div><dt>{t("Type")}</dt><dd>{f.type ?? "—"}</dd></div>
+          <div><dt>{t("Size")}</dt><dd>{formatSize(f.filesize, lang())}</dd></div>
+          <Show when={f.width}><div><dt>{t("Dimensions")}</dt><dd>{f.width} × {f.height}</dd></div></Show>
+          <div><dt>{t("File name")}</dt><dd title={f.filename_download}>{f.filename_download}</dd></div>
         </dl>
         <div class="flex flex-wrap gap-2">
           <a class="btn btn-secondary" href={assetURL(f.id, { download: "true" })} download><Icon name="download" />{t("Download")}</a>
@@ -232,7 +237,7 @@ export function FileDrawer(props: { file: FileRow; onClose: () => void; onChange
               <input type="file" class="sr-only" onChange={e => { const x = e.currentTarget.files?.[0]; if (x) void replace(x); }} /></label>
           </Show>
           <Show when={canWrite("tsuzuri_files", "delete")}>
-            <button type="button" class="btn btn-danger" onClick={() => setConfirm(true)}><Icon name="delete" />{t("Delete")}</button>
+            <button type="button" class="btn btn-secondary btn-danger-quiet" onClick={() => setConfirm(true)}><Icon name="delete" />{t("Delete")}</button>
           </Show>
         </div>
         <Show when={progress() !== undefined}><progress class="w-full" max="1" value={progress()} aria-label={t("Uploading the replacement")} /></Show>

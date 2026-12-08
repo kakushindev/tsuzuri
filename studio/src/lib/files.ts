@@ -64,3 +64,15 @@ export function fileIcon(type: string | null | undefined): string {
   if (type.startsWith("text/")) return "description";
   return "draft";
 }
+
+/**
+ * The pixel size to ask the server for: the box in CSS pixels times the screen's
+ * density (at most 2×), in steps of 160 so neighbours share cached copies, and never
+ * larger than the original.
+ */
+export function requestSize(box: number, file: { width?: number | null; height?: number | null }, dpr = typeof devicePixelRatio === "number" ? devicePixelRatio : 1): number {
+  const want = Math.ceil((box * Math.min(Math.max(dpr, 1), 2)) / 160) * 160;
+  const largest = Math.max(file.width ?? 0, file.height ?? 0);
+  return largest > 0 ? Math.min(want, largest) : want;
+}
+

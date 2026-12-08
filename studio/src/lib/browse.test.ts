@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { archiveFilter, columnPaths, defaultView, listQuery, rangeText, swapSort } from "./browse.ts";
+import { archiveFilter, columnPaths, defaultView, listQuery, moveSort, rangeText, swapSort } from "./browse.ts";
 import type { Schema } from "./schema.ts";
 
 const meta = (m: Record<string, unknown>) => ({ hidden: false, sort: null, group: null, ...m }) as never;
@@ -57,4 +57,12 @@ test("ranges and manual sort", () => {
   assert.deepEqual(swapSort(rows, 1, -1, "id", "sort"), [{ id: 2, sort: 1 }, { id: 1, sort: 2 }]);
   assert.deepEqual(swapSort(rows, 0, -1, "id", "sort"), []);
   assert.deepEqual(swapSort([{ id: 1, sort: null }, { id: 2, sort: null }], 0, 1, "id", "sort"), [{ id: 1, sort: 2 }, { id: 2, sort: 1 }]);
+});
+
+test("drag reorder hands the page's sort values out in the new order", () => {
+  const rows = [{ id: 1, sort: 10 }, { id: 2, sort: 20 }, { id: 3, sort: 30 }];
+  assert.deepEqual(moveSort(rows, 2, 0, "id", "sort"), [{ id: 3, sort: 10 }, { id: 1, sort: 20 }, { id: 2, sort: 30 }]);
+  assert.deepEqual(moveSort(rows, 0, 1, "id", "sort"), [{ id: 2, sort: 10 }, { id: 1, sort: 20 }]);
+  assert.deepEqual(moveSort(rows, 1, 1, "id", "sort"), []);
+  assert.deepEqual(moveSort([{ id: 1, sort: null }, { id: 2, sort: null }], 1, 0, "id", "sort"), [{ id: 2, sort: 1 }, { id: 1, sort: 2 }]);
 });

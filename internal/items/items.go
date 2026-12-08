@@ -116,7 +116,7 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	for _, name := range sortedKeys(values) {
 		cols = append(cols, query.Ident(name))
 		args = append(args, values[name])
-		placeholders = append(placeholders, fmt.Sprintf("$%d::%s", len(args), query.CastFor(c.Fields[name])))
+		placeholders = append(placeholders, query.Bind(c.Fields[name], len(args), values[name]))
 	}
 	sql := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s) RETURNING %s::text", query.Table(c.Name),
 		strings.Join(cols, ", "), strings.Join(placeholders, ", "), query.Ident(c.PrimaryKey))
@@ -219,7 +219,7 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, w Writer, user, collect
 	var sets []string
 	for _, name := range sortedKeys(values) {
 		args = append(args, values[name])
-		sets = append(sets, fmt.Sprintf("%s = $%d::%s", query.Ident(name), len(args), query.CastFor(c.Fields[name])))
+		sets = append(sets, fmt.Sprintf("%s = %s", query.Ident(name), query.Bind(c.Fields[name], len(args), values[name])))
 	}
 	tag, err := tx.Exec(ctx, fmt.Sprintf("UPDATE %s t SET %s WHERE %s", query.Table(c.Name), strings.Join(sets, ", "), where), args...)
 	if err != nil {
@@ -604,6 +604,21 @@ func (s *Service) convert(ctx context.Context, f *query.Field, v any) (any, erro
 			return parts, nil
 		}
 		return strings.Join(parts, ","), nil
+	case query.IsGeometry(f.Type):
+		switch t := v.(type) {
+		case map[string]any:
+			if _, ok := t["type"].(string); !ok {
+				return nil, bad(f.Name, fmt.Sprintf("field %q takes a GeoJSON geometry with a \"type\"", f.Name))
+			}
+			b, err := json.Marshal(t)
+			return query.GeoJSON(b), err
+		case string:
+			if strings.HasPrefix(strings.TrimSpace(t), "{") {
+				return query.GeoJSON(t), nil
+			}
+			return t, nil
+		}
+		return nil, bad(f.Name, fmt.Sprintf("field %q takes a GeoJSON geometry or WKT text", f.Name))
 	case f.Type == "hash":
 		plain, ok := v.(string)
 		if !ok || s.Hash == nil {

@@ -126,3 +126,16 @@ export function swapSort(rows: Array<Record<string, unknown>>, index: number, by
   const [na, nb] = av === bv ? [j + 1, index + 1] : [bv, av];
   return [{ [pk]: a[pk], [sortField]: na }, { [pk]: b[pk], [sortField]: nb }];
 }
+
+/** Manual sort: the sort values to save after moving the row at `from` to `to`. Rows keep the page's
+ *  own sort values, handed out in the new order; missing or repeated values fall back to positions. */
+export function moveSort(rows: Array<Record<string, unknown>>, from: number, to: number, pk: string, sortField: string) {
+  if (from === to || from < 0 || to < 0 || from >= rows.length || to >= rows.length) return [];
+  const order = [...rows];
+  const [moved] = order.splice(from, 1);
+  order.splice(to, 0, moved!);
+  const values = rows.map(r => (r[sortField] === null || r[sortField] === undefined ? NaN : Number(r[sortField])));
+  const usable = values.every(v => !Number.isNaN(v)) && new Set(values).size === values.length;
+  const slots = usable ? [...values].sort((a, b) => a - b) : rows.map((_, i) => i + 1);
+  return order.map((r, i) => ({ r, v: slots[i]! })).filter(x => x.r[sortField] !== x.v).map(x => ({ [pk]: x.r[pk], [sortField]: x.v }));
+}

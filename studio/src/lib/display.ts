@@ -2,6 +2,7 @@
 // functions returning text plus an optional color/icon, so tables, cards
 // and kanban share them and they can be unit-tested.
 import { lang, t } from "./i18n.ts";
+import { isGeometry, previewValue } from "./types.ts";
 
 export type FieldLike = {
   field: string;
@@ -90,6 +91,9 @@ export function show(f: FieldLike, value: unknown, relatedTemplate?: string | nu
     const i = n > 0 ? Math.min(units.length - 1, Math.floor(Math.log(n) / Math.log(1000))) : 0;
     return { text: `${(n / 1000 ** i).toLocaleString(lang(), { maximumFractionDigits: 1 })} ${units[i]}` };
   }
+  // Bytes and shapes are named, never dumped.
+  if (f.type === "binary" || isGeometry(f.type)) return { text: previewValue(f.type, value) ?? String(value) };
+  if (f.type === "csv" && Array.isArray(value)) return { text: value.join(", ") };
   if (typeof value === "object") return { text: JSON.stringify(value) };
   // Formatted text is listed as plain words, not as its markup.
   const widget = f.meta?.interface;
