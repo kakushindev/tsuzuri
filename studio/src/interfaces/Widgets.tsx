@@ -13,8 +13,9 @@ import { collectionFields, contentPath, fieldLabel, itemsPath } from "../lib/con
 import { renderTemplate, templateFields } from "../lib/display.ts";
 import { relation, type Item } from "../lib/item.ts";
 import { lang, t } from "../lib/i18n.ts";
+import { isGeometry } from "../lib/types.ts";
 import type { Field, Schema } from "../lib/schema.ts";
-import { assetURL, fileIcon, isImage, thumbURL, uploadFile } from "../lib/files.ts";
+import { assetURL, fileIcon, formatSize, isImage, thumbURL, uploadFile } from "../lib/files.ts";
 import { sanitizeHTML, safeURL } from "../lib/sanitize.ts";
 import { renderMarkdown } from "../lib/markdown.ts";
 import { project, tx } from "../lib/session.ts";
@@ -336,6 +337,27 @@ function Repeater(p: WidgetProps) {
 
 // ---------------------------------------------------------------- relations
 
+/** One file in the picker: its thumbnail (or a type icon), title and what it is. */
+function FileTile(props: { file: Item; picked: boolean; multiple: boolean; onPick: () => void }) {
+  const f = props.file as { id: string; title?: string | null; filename_download?: string | null; type?: string | null; filesize?: number | string | null; width?: number | null; height?: number | null };
+  const [broken, setBroken] = createSignal(false);
+  const name = () => f.title || f.filename_download || f.id;
+  const ext = () => (f.filename_download?.split(".").pop() ?? f.type?.split("/").pop() ?? "").toUpperCase().slice(0, 5);
+  const meta = () => [ext(), f.width && f.height ? `${f.width}×${f.height}` : "", formatSize(f.filesize, lang())].filter(x => x && x !== "—").join(" · ");
+  return (
+    <button type="button" class="file-tile" aria-pressed={props.multiple ? (props.picked ? "true" : "false") : undefined} title={name()} onClick={props.onPick}>
+      <span class="file-thumb">
+        <Show when={isImage(f.type) && !broken()} fallback={<Icon name={fileIcon(f.type)} />}>
+          <img src={thumbURL(f.id, 240)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+        </Show>
+        <Show when={props.multiple}><span class="file-check" aria-hidden="true"><Show when={props.picked}><Icon name="check" /></Show></span></Show>
+      </span>
+      <span class="file-name">{name()}</span>
+      <span class="file-meta">{meta()}</span>
+    </button>
+  );
+}
+
 /** The "Select Item" drawer (PRD EDT-3): search, a table with radios or checkboxes, confirm. */
 export function SelectItems(props: { schema: Schema; collection: string; multiple: boolean; template: string; exclude?: unknown[];
   filter?: Record<string, unknown> | null; onSelect: (rows: Item[]) => void; onClose: () => void }) {
@@ -344,10 +366,22 @@ export function SelectItems(props: { schema: Schema; collection: string; multipl
   const [rows, setRows] = createSignal<Item[] | undefined>();
   const [picked, setPicked] = createSignal<Item[]>([]);
   const [error, setError] = createSignal<string | undefined>();
-  const fields = () => [...new Set([pk, ...templateFields(props.template)])].join(",");
+  const gallery = props.collection === "tsuzuri_files";
+  const [kind, setKind] = createSignal<"" | "image" | "video" | "audio" | "document">("");
+  const kindFilter = (): Record<string, unknown> | undefined => {
+    const k = kind();
+    if (!k) return undefined;
+    if (k === "document") return { _and: [{ type: { _nstarts_with: "image/" } }, { type: { _nstarts_with: "video/" } }, { type: { _nstarts_with: "audio/" } }] };
+    return { type: { _starts_with: k + "/" } };
+  };
+  const filter = () => {
+    const parts = [props.filter, kindFilter()].filter(Boolean) as Record<string, unknown>[];
+    return parts.length === 0 ? undefined : parts.length === 1 ? parts[0] : { _and: parts };
+  };
+  const fields = () => [...new Set([pk, ...templateFields(props.template), ...(gallery ? ["title", "filename_download", "type", "filesize", "width", "height"] : [])])].join(",");
   let timer: number | undefined;
-  const load = () => get<Item[]>(itemsPath(props.collection), { fields: fields(), limit: 100, search: q() || undefined,
-    filter: props.filter ? JSON.stringify(props.filter) : undefined }).then(setRows, e => setError(e instanceof ApiError ? e.message : String(e)));
+  const load = () => get<Item[]>(itemsPath(props.collection), { fields: fields(), limit: 100, search: q() || undefined, sort: gallery ? "-uploaded_on" : undefined,
+    filter: filter() ? JSON.stringify(filter()) : undefined }).then(setRows, e => setError(e instanceof ApiError ? e.message : String(e)));
   onSettled(() => { void load(); });
   const label = (r: Item) => renderTemplate(props.template, r) || String(r[pk]);
   const isPicked = (r: Item) => picked().some(x => x[pk] === r[pk]);
@@ -358,14 +392,27 @@ export function SelectItems(props: { schema: Schema; collection: string; multipl
       confirmLabel={picked().length ? t("Add {n} selected", { n: picked().length }) : t("Select")}>
       <div class="grid gap-4">
         <label class="sr-only" for="select-search">{t("Search items")}</label>
-        <input id="select-search" type="search" class="input" placeholder={t("Search…")} autofocus
-          onInput={e => { setQ(e.currentTarget.value); window.clearTimeout(timer); timer = window.setTimeout(load, 300); }} />
+        <div class="picker-bar">
+          <div class="search-field">
+            <Icon name="search" />
+            <input id="select-search" type="search" class="input" placeholder={t("Search…")} autofocus
+              onInput={e => { setQ(e.currentTarget.value); window.clearTimeout(timer); timer = window.setTimeout(load, 300); }} />
+          </div>
+          <Show when={gallery && !props.filter}>
+            <div class="segmented" role="group" aria-label={t("File type")}>
+              <For each={[{ v: "", l: t("All") }, { v: "image", l: t("Images") }, { v: "video", l: t("Videos") }, { v: "audio", l: t("Audio") }, { v: "document", l: t("Documents") }] as const}>
+                {k => <button type="button" aria-pressed={kind() === k.v ? "true" : "false"} onClick={() => { setKind(k.v); void load(); }}>{k.l}</button>}
+              </For>
+            </div>
+          </Show>
+        </div>
         <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
         <Show when={rows()} fallback={<Loading />}>
           <Show when={shown().length} fallback={<p class="m-0 text-fg-subdued">{q() ? t("Nothing matches your search.") : t("No items")}</p>}>
-            <fieldset class="border-0 p-0 m-0 grid gap-1 min-w-0">
+            <fieldset class={"border-0 p-0 m-0 min-w-0 " + (gallery ? "file-grid" : "grid gap-1")}>
               <legend class="sr-only">{props.multiple ? t("Choose items") : t("Choose an item")}</legend>
               <For each={shown()}>{r => (
+                <Show when={gallery} fallback={
                 <Show when={props.multiple} fallback={
                   <button type="button" class="relation-row relation-option" onClick={() => props.onSelect([r])}>
                     <span class="flex-1 truncate">{label(r)}</span><Icon name="chevron_right" />
@@ -375,6 +422,9 @@ export function SelectItems(props: { schema: Schema; collection: string; multipl
                       onChange={e => setPicked(p => e.currentTarget.checked ? [...p, r] : p.filter(x => x[pk] !== r[pk]))} />
                     <span class="flex-1 truncate">{label(r)}</span>
                   </label>
+                </Show>}>
+                  <FileTile file={r} picked={isPicked(r)} multiple={props.multiple}
+                    onPick={() => props.multiple ? setPicked(p => isPicked(r) ? p.filter(x => x[pk] !== r[pk]) : [...p, r]) : props.onSelect([r])} />
                 </Show>
               )}</For>
             </fieldset>
@@ -694,12 +744,59 @@ function CollectionItem(p: WidgetProps) {
   );
 }
 
+/** A geometry as GeoJSON. A point is edited as latitude and longitude; other shapes as GeoJSON text. */
+function Location(p: WidgetProps) {
+  const point = () => p.field.type === "geometry.Point";
+  const value = () => (p.value && typeof p.value === "object" ? (p.value as { type?: string; coordinates?: unknown }) : undefined);
+  const coords = () => { const c = value()?.coordinates; return Array.isArray(c) && value()?.type === "Point" ? c as number[] : undefined; };
+  const [text, setText] = createSignal(p.value ? JSON.stringify(p.value, null, 2) : "");
+  const [error, setError] = createSignal<string | undefined>();
+  const setPoint = (lng: string, lat: string) => {
+    if (lng === "" && lat === "") { setError(undefined); p.onChange(null); return; }
+    const x = Number(lng), y = Number(lat);
+    if (lng === "" || lat === "" || !Number.isFinite(x) || !Number.isFinite(y) || Math.abs(y) > 90 || Math.abs(x) > 180) {
+      setError(t("Latitude is −90 to 90 and longitude −180 to 180.")); return;
+    }
+    setError(undefined);
+    p.onChange({ type: "Point", coordinates: [x, y] });
+  };
+  let lat!: HTMLInputElement, lng!: HTMLInputElement;
+  return (
+    <div class="grid gap-2 min-w-0" role="group" {...aria(p)}>
+      <Show when={point()} fallback={
+        <textarea class="input mono py-3 min-h-36" value={text()} disabled={p.disabled} spellcheck={false}
+          placeholder={'{ "type": "Polygon", "coordinates": [...] }'} aria-invalid={error() ? "true" : undefined}
+          onInput={e => {
+            const v = e.currentTarget.value; setText(v);
+            if (!v.trim()) { setError(undefined); p.onChange(null); return; }
+            try {
+              const g = JSON.parse(v);
+              if (!g || typeof g !== "object" || typeof g.type !== "string") throw new Error();
+              setError(undefined); p.onChange(g);
+            } catch { setError(t("Enter a GeoJSON geometry, for example {example}.", { example: '{"type":"Point","coordinates":[106.8,-6.2]}' })); }
+          }} />
+      }>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="field min-w-0"><span class="field-label">{t("Latitude")}</span>
+            <input ref={lat} class="input mono" inputmode="decimal" value={coords()?.[1] ?? ""} disabled={p.disabled} placeholder="-6.2" onInput={() => setPoint(lng.value.trim(), lat.value.trim())} /></label>
+          <label class="field min-w-0"><span class="field-label">{t("Longitude")}</span>
+            <input ref={lng} class="input mono" inputmode="decimal" value={coords()?.[0] ?? ""} disabled={p.disabled} placeholder="106.8" onInput={() => setPoint(lng.value.trim(), lat.value.trim())} /></label>
+        </div>
+      </Show>
+      <Show when={error()} fallback={<span class="field-hint">{point() ? t("Coordinates in WGS 84, as on most maps.") : t("GeoJSON geometry in WGS 84 (longitude, latitude).")}</span>}>
+        {m => <span class="field-error" role="alert">{m()}</span>}
+      </Show>
+    </div>
+  );
+}
+
 export function Widget(p: WidgetProps) {
   const id = () => p.field.meta?.interface ?? "";
   return (
     <Switch fallback={<Input {...p} />}>
       <Match when={id() === "input-multiline"}><Textarea {...p} /></Match>
       <Match when={id() === "input-rich-text-md"}><Markdown {...p} /></Match>
+      <Match when={id() === "map" || (isGeometry(p.field.type) && id() !== "input-code")}><Location {...p} /></Match>
       <Match when={id() === "input-code" || (p.field.type === "json" && !["tags", "list", "select-multiple-dropdown", "select-multiple-checkbox", "collection-item-dropdown"].includes(id()))}><Textarea {...p} mono /></Match>
       <Match when={id() === "input-rich-text-html"}><RichText {...p} /></Match>
       <Match when={id() === "tags"}><Tags {...p} /></Match>

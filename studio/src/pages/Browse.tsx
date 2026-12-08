@@ -6,10 +6,11 @@ import { Icon } from "../components/Icon.tsx";
 import { Select } from "../components/Select.tsx";
 import { SelectField, TextField } from "../components/Inputs.tsx";
 import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { SortHandle } from "../components/SortHandle.tsx";
 import { toast } from "../components/Toast.tsx";
 import { API, ApiError, get, request } from "../lib/api.ts";
 import {
-  columnTemplate, defaultView, listQuery, pageSizes, primaryKey, rangeText, relationOf, swapSort, type Layout, type View,
+  columnTemplate, defaultView, listQuery, moveSort, pageSizes, primaryKey, rangeText, relationOf, type Layout, type View,
 } from "../lib/browse.ts";
 import { canWrite, collectionFields, contentPath, fieldLabel, itemsPath, rowTitle } from "../lib/content.ts";
 import { renderTemplate, show } from "../lib/display.ts";
@@ -178,15 +179,12 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
     }
   }
 
-  async function move(index: number, by: -1 | 1) {
-    const list = b.rows() ?? [];
-    const body = swapSort(list, index, by, pk(), sortField()!);
+  async function move(from: number, to: number) {
+    const body = moveSort(b.rows() ?? [], from, to, pk(), sortField()!);
     if (!body.length) return;
     try {
       await request(itemsPath(name()), { method: "PATCH", body });
       b.reload();
-      const key = keyOf(list[index]);
-      queueMicrotask(() => setTimeout(() => document.getElementById(`sort-${by < 0 ? "up" : "down"}-${key}`)?.focus(), 150));
     } catch (e) {
       setActionError(errorText(e));
     }
@@ -309,7 +307,7 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
                             ref={el => createEffect(() => selected().length > 0 && selected().length < list().length, some => { el.indeterminate = some; })}
                             checked={selected().length === list().length} onChange={e => setSelected(e.currentTarget.checked ? list().map(keyOf) : [])} />
                         </th>
-                        <Show when={manual()}><th scope="col" class="w-24 p-2"><span class="sr-only">{t("Order")}</span></th></Show>
+                        <Show when={manual()}><th scope="col" class="sort-cell"><span class="sr-only">{t("Order")}</span></th></Show>
                         <For each={b.view().fields}>
                           {f => (
                             <th scope="col" class="text-start p-2 whitespace-nowrap" aria-sort={ariaSort(f)}>
@@ -326,15 +324,12 @@ export function BrowseBody(props: { b: Browse; schema: Schema; collection: Colle
                     <tbody>
                       <For each={list()}>
                         {(r, i) => (
-                          <tr class="border-b border-line-subdued" data-selected={selected().includes(keyOf(r)) ? "" : undefined}>
+                          <tr class="border-b border-line-subdued" data-sort-item data-selected={selected().includes(keyOf(r)) ? "" : undefined}>
                             <td class="p-2"><input type="checkbox" aria-label={t("Select {item}", { item: rowTitle(r, props.collection, fieldOf(pk())) })}
                               checked={selected().includes(keyOf(r))} onChange={e => setSelected(s => e.currentTarget.checked ? [...s, keyOf(r)] : s.filter(k => k !== keyOf(r)))} /></td>
                             <Show when={manual()}>
-                              <td class="p-1 whitespace-nowrap">
-                                <button type="button" class="btn-icon" id={`sort-up-${keyOf(r)}`} disabled={i() === 0}
-                                  aria-label={t("Move {item} up", { item: rowTitle(r, props.collection, fieldOf(pk())) })} onClick={() => void move(i(), -1)}><Icon name="arrow_upward" /></button>
-                                <button type="button" class="btn-icon" id={`sort-down-${keyOf(r)}`} disabled={i() === list().length - 1}
-                                  aria-label={t("Move {item} down", { item: rowTitle(r, props.collection, fieldOf(pk())) })} onClick={() => void move(i(), 1)}><Icon name="arrow_downward" /></button>
+                              <td class="sort-cell">
+                                <SortHandle id={`sort-${keyOf(r)}`} index={i()} count={list().length} name={rowTitle(r, props.collection, fieldOf(pk()))} onMove={move} />
                               </td>
                             </Show>
                             <For each={b.view().fields}>
@@ -505,6 +500,9 @@ function Kanban(props: { b: Browse; rows: Row[]; collection: Collection; schema:
   const choices = () => ((field()?.meta?.options?.choices ?? []) as Array<{ text: string; value: string }>);
   const pk = () => primaryKey(props.schema, name)?.field ?? "id";
   const [error, setError] = createSignal<string | undefined>();
+  const [dragging, setDragging] = createSignal<Row | undefined>();
+  const [over, setOver] = createSignal<string | undefined>();
+  const writable = () => canWrite(name, "update");
   async function moveTo(r: Row, value: string) {
     try {
       await request(itemsPath(name, String(r[pk()])), { method: "PATCH", body: { [field()!.field]: value || null } });
@@ -514,19 +512,29 @@ function Kanban(props: { b: Browse; rows: Row[]; collection: Collection; schema:
   return (
     <Show when={field()} fallback={<Notice>{t("Add a dropdown field with choices to group items on a board.")}</Notice>}>
       <Show when={error()}>{m => <Notice kind="danger" live>{m()}</Notice>}</Show>
-      <div class="flex gap-4 overflow-x-auto pb-2">
+      <div class="board">
         <For each={[...choices(), { text: t("None"), value: "" }]}>
           {col => {
             const items = () => props.rows.filter(r => String(r[field()!.field] ?? "") === col.value);
             return (
-              <section class="min-w-64 bg-bg-normal rounded-[var(--theme--border-radius)] p-2 grid gap-2 content-start" aria-label={col.text}>
+              <section class="board-column" aria-label={col.text} data-over={over() === col.value && dragging() ? "" : undefined}
+                onDragOver={e => { if (!dragging()) return; e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "move"; setOver(col.value); }}
+                onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setOver(undefined); }}
+                onDrop={e => {
+                  e.preventDefault();
+                  const r = dragging();
+                  setDragging(undefined); setOver(undefined);
+                  if (r && String(r[field()!.field] ?? "") !== col.value) void moveTo(r, col.value);
+                }}>
                 <h3 class="text-sm font-semibold m-0 px-1">{col.text} <span class="text-fg">({items().length})</span></h3>
                 {/* Keyed by primary key: a reload keeps each card, and an open select stays open. */}
                 <For each={items()} keyed={r => String(r[pk()])}>
                   {r => (
-                    <div class="card p-3 grid gap-2">
-                      <a class="font-semibold text-fg-accent" href={contentPath(name, String(r()[pk()]))}>{rowTitle(r(), props.collection, undefined)}</a>
-                      <Show when={canWrite(name, "update")}>
+                    <div class="card board-card" draggable={writable() ? "true" : "false"} data-dragging={dragging() === r() ? "" : undefined}
+                      onDragStart={e => { setDragging(r()); if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(r()[pk()])); } }}
+                      onDragEnd={() => { setDragging(undefined); setOver(undefined); }}>
+                      <a class="font-semibold text-fg-accent" draggable={false} href={contentPath(name, String(r()[pk()]))}>{rowTitle(r(), props.collection, undefined)}</a>
+                      <Show when={writable()}>
                         <Select compact aria-label={t("Move {item} to", { item: rowTitle(r(), props.collection, undefined) })}
                           value={col.value} onChange={v => void moveTo(r(), v)} options={[...choices(), { text: t("None"), value: "" }]} />
                       </Show>

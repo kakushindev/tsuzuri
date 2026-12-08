@@ -376,6 +376,9 @@ func format(expr string, f *Field) string {
 	if f == nil {
 		return expr
 	}
+	if IsGeometry(f.Type) {
+		return fmt.Sprintf("ST_AsGeoJSON(%s)::json", expr)
+	}
 	switch f.Type {
 	case "timestamp":
 		return fmt.Sprintf(`to_char(%s AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`, expr)
@@ -385,7 +388,7 @@ func format(expr string, f *Field) string {
 		return fmt.Sprintf(`to_char(%s, 'YYYY-MM-DD')`, expr)
 	case "time":
 		return fmt.Sprintf(`to_char(%s, 'HH24:MI:SS')`, expr)
-	case "bigInteger", "decimal", "unknown", "geometry", "binary":
+	case "bigInteger", "decimal", "unknown", "binary":
 		return expr + "::text"
 	case "csv":
 		if strings.HasSuffix(f.DataType, "[]") { // native arrays (system collections)

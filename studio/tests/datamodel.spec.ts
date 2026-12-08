@@ -121,8 +121,8 @@ test("an admin builds a schema in the browser only", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Reorder fields with the keyboard alternative.
-  await page.getByRole("button", { name: "Move Summary up" }).click();
-  await expect(page.getByRole("button", { name: "Move Summary up" })).toBeFocused();
+  await page.getByRole("button", { name: "Reorder Summary" }).press("ArrowUp");
+  await expect(page.getByRole("button", { name: "Reorder Summary" })).toBeFocused();
 
   // The schema works through the API right away.
   const api = page.request;

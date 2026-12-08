@@ -4,10 +4,10 @@
 // item editor (step 11); this registry is what the data model studio
 // configures.
 import { t } from "../lib/i18n.ts";
+import type { DataType } from "../lib/types.ts";
 
-export type FieldType =
-  | "string" | "text" | "integer" | "bigInteger" | "float" | "decimal" | "boolean" | "date" | "time" | "dateTime"
-  | "timestamp" | "json" | "csv" | "uuid" | "hash" | "binary" | "alias";
+/** Every data type a field can have; the list itself lives in lib/types.ts. */
+export type FieldType = DataType;
 
 export type OptionDef = {
   field: string;
@@ -62,6 +62,7 @@ const icon: OptionDef = { field: "icon", name: () => t("Icon"), type: "icon", wi
 const textTypes: FieldType[] = ["string", "text"];
 const numberTypes: FieldType[] = ["integer", "bigInteger", "float", "decimal"];
 const dateTypes: FieldType[] = ["dateTime", "timestamp", "date", "time"];
+const geoTypes: FieldType[] = ["geometry", "geometry.Point", "geometry.LineString", "geometry.Polygon", "geometry.MultiPoint", "geometry.MultiLineString", "geometry.MultiPolygon"];
 
 export const interfaces: InterfaceDef[] = [
   { id: "input", name: () => t("Input"), icon: "text_fields", group: "text", types: ["string", "uuid", ...numberTypes, "text"], options: [
@@ -87,7 +88,7 @@ export const interfaces: InterfaceDef[] = [
     { field: "editorFont", name: () => t("Editor font"), type: "select", choices: [
       { value: "sans-serif", text: () => t("Sans serif") }, { value: "monospace", text: () => t("Monospace") }] }] },
   { id: "input-block-editor", name: () => t("Block editor"), icon: "view_agenda", group: "text", types: ["json"], options: [], later: true },
-  { id: "input-code", name: () => t("Code"), icon: "code", group: "text", types: ["text", "string", "json"], options: [
+  { id: "input-code", name: () => t("Code"), icon: "code", group: "text", types: ["text", "string", "json", ...geoTypes], options: [
     { field: "language", name: () => t("Language"), type: "string", width: "half" },
     { field: "lineNumber", name: () => t("Show line numbers"), type: "boolean", default: true, width: "half" },
     { field: "template", name: () => t("Template"), type: "text" }] },
@@ -130,7 +131,7 @@ export const interfaces: InterfaceDef[] = [
     { field: "fields", name: () => t("Fields"), type: "json" }, template,
     { field: "addLabel", name: () => t("Create button label"), type: "string", width: "half" },
     { field: "limit", name: () => t("Limit"), type: "number", width: "half" }] },
-  { id: "map", name: () => t("Map"), icon: "map", group: "selection", types: ["json"], options: [], later: true },
+  { id: "map", name: () => t("Location"), icon: "location_on", group: "selection", types: geoTypes, options: [] },
 
   { id: "select-dropdown-m2o", name: () => t("Many to one"), icon: "call_merge", group: "relational", types: ["integer", "bigInteger", "uuid", "string"], special: ["m2o"], relational: "m2o",
     options: [template, enableCreate, enableSelect, filter, { field: "enableLink", name: () => t("Link to the item"), type: "boolean", width: "half" }] },

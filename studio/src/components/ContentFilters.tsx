@@ -3,6 +3,7 @@ import { collectionFields, fieldLabel } from "../lib/content.ts";
 import type { Filter } from "../lib/filter.ts";
 import { t } from "../lib/i18n.ts";
 import type { Field, Schema } from "../lib/schema.ts";
+import { filterKind } from "../lib/types.ts";
 import { Icon } from "./Icon.tsx";
 import { SelectField, TextField } from "./Inputs.tsx";
 
@@ -36,12 +37,10 @@ const textOperators: Operator[] = [
 ];
 
 type FieldOption = { value: string; text: string; field: Field };
-const dataTypes = ["string", "text", "integer", "bigInteger", "float", "decimal", "boolean", "date", "dateTime", "timestamp", "time", "uuid"];
-const numeric = ["integer", "bigInteger", "float", "decimal"];
 
 function filterFields(schema: Schema, collection: string, depth = 0): FieldOption[] {
   return collectionFields(schema, collection).flatMap(field => {
-    const choices: FieldOption[] = field.schema && dataTypes.includes(field.type) ? [{ value: field.field, text: fieldLabel(field), field }] : [];
+    const choices: FieldOption[] = field.schema && filterKind(field.type) !== "none" ? [{ value: field.field, text: fieldLabel(field), field }] : [];
     if (depth === 2) return choices;
     const direct = schema.relations.find(r => r.collection === collection && r.field === field.field);
     const reverse = schema.relations.find(r => r.related_collection === collection && r.meta?.one_field === field.field);
@@ -69,7 +68,7 @@ function ruleFilter(node: Extract<Tree, { kind: "rule" }>, fields: FieldOption[]
     const parts = lists.includes(node.operator) ? input.split(",").map(s => s.trim()) : [input];
     if (parts.some(p => !p)) return;
     if (["_between", "_nbetween"].includes(node.operator) && parts.length !== 2) return;
-    if (numeric.includes(option.field.type) && parts.some(p => !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(p) && !p.startsWith("$"))) return;
+    if (filterKind(option.field.type) === "number" && parts.some(p => !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(p) && !p.startsWith("$"))) return;
     value = lists.includes(node.operator) ? parts : input;
   }
   return node.field.split(".").reduceRight<Filter>((result, key) => ({ [key]: result }), { [node.operator]: value });
@@ -128,9 +127,9 @@ export function ContentFilters(props: { schema: Schema; collection: string; valu
     const rule = () => { const n = node(); return n.kind === "rule" ? n : undefined; };
     const selectedField = () => fields().find(f => f.value === rule()?.field)?.field;
     const operators = () => {
-      const type = selectedField()?.type ?? "";
-      if (["string", "text"].includes(type)) return [...comparisons, ...textOperators];
-      if ([...numeric, "date", "dateTime", "timestamp", "time"].includes(type)) return [...comparisons, ...ordering];
+      const kind = filterKind(selectedField()?.type);
+      if (kind === "text") return [...comparisons, ...textOperators];
+      if (kind === "number" || kind === "date") return [...comparisons, ...ordering];
       return comparisons;
     };
     const deleteControl = () => <Show when={nodeProps.parent !== undefined}>

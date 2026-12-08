@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon.tsx";
 import { Select } from "../components/Select.tsx";
 import { Checkbox, JSONField, SelectField, TextField } from "../components/Inputs.tsx";
 import { EmptyState, Notice, Loading } from "../components/Notice.tsx";
+import { reorder, SortHandle } from "../components/SortHandle.tsx";
 import { HeaderActions } from "../components/HeaderActions.tsx";
 import { ApiError, request } from "../lib/api.ts";
 import { lang, t } from "../lib/i18n.ts";
@@ -66,18 +67,14 @@ export function DataModel() {
   const roots = createMemo(() => (schema() ? tree(userCollections(schema()!)) : []));
 
   /** Moves a collection among its siblings: renumbers them, then swaps. */
-  async function move(node: Node, siblings: Node[], by: -1 | 1) {
-    const i = siblings.indexOf(node), j = i + by;
-    if (j < 0 || j >= siblings.length) return;
-    const order = siblings.map(n => n.c.collection);
-    [order[i], order[j]] = [order[j], order[i]];
+  async function move(siblings: Node[], from: number, to: number) {
+    const order = reorder(siblings.map(n => n.c.collection), from, to);
     try {
       for (const [k, name] of order.entries()) {
         const current = siblings.find(n => n.c.collection === name)!.c.meta?.sort;
         if (current !== k + 1) await request(`/collections/${name}`, { method: "PATCH", body: { meta: { sort: k + 1 } } });
       }
       await changed();
-      queueMicrotask(() => document.getElementById(`move-${by < 0 ? "up" : "down"}-${node.c.collection}`)?.focus());
     } catch (e) {
       setError(errorText(e));
     }
@@ -88,18 +85,15 @@ export function DataModel() {
     const folder = c.schema === null;
     const index = () => props.siblings.indexOf(props.node);
     return (
-      <li>
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-h-11 py-1 px-3 border-b border-line-subdued" style={{ "padding-inline-start": `${12 + props.depth * 24}px` }}>
+      <li data-sort-item>
+        <div class="sort-row flex flex-wrap items-center gap-x-2 gap-y-1 min-h-11 py-1 px-3 border-b border-line-subdued" style={{ "padding-inline-start": `${4 + props.depth * 24}px` }}>
+          <SortHandle id={`sort-${c.collection}`} index={index()} count={props.siblings.length} name={label(c)} onMove={(from, to) => move(props.siblings, from, to)} />
           <Icon name={c.meta?.icon ?? (folder ? "folder" : "database")} class="text-fg-subdued" />
           <Show when={!folder} fallback={<span class="flex-1 min-w-24 truncate font-medium text-fg-accent">{label(c)}</span>}>
             <a class="flex-1 min-w-24 truncate font-medium text-fg-accent no-underline hover:underline" href={`${BASE}/settings/data-model/${c.collection}`}>{label(c)}</a>
           </Show>
           <code class="text-fg-subdued max-[600px]:hidden">{c.collection}</code>
           <Show when={c.meta?.hidden}><span class="text-fg-subdued text-xs">{t("Hidden")}</span></Show>
-          <button type="button" class="btn-icon" id={`move-up-${c.collection}`} aria-label={t("Move {name} up", { name: label(c) })}
-            disabled={index() === 0} onClick={() => void move(props.node, props.siblings, -1)}><Icon name="arrow_upward" /></button>
-          <button type="button" class="btn-icon" id={`move-down-${c.collection}`} aria-label={t("Move {name} down", { name: label(c) })}
-            disabled={index() === props.siblings.length - 1} onClick={() => void move(props.node, props.siblings, 1)}><Icon name="arrow_downward" /></button>
           <Show when={folder}>
             <FolderActions c={c} />
           </Show>
